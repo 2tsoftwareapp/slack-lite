@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Loader2, Search, X } from "lucide-react";
+import { AlertTriangle, Loader2, Search, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate, formatSlackTs } from "@/components/ui";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
 
 export function SearchPanel() {
-  const { searchOpen, searchQuery, searchResults, searching, setSearchOpen, runSearch } =
+  const { searchOpen, searchQuery, searchResults, searchReq, searching, setSearchOpen, runSearch } =
     useAppStore();
   const [input, setInput] = useState(searchQuery);
 
@@ -48,6 +48,11 @@ export function SearchPanel() {
           <div className="flex items-center gap-2 py-6 text-xs text-[var(--sl-text-muted)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Searching...
+          </div>
+        ) : searchReq.status === "error" && searchReq.error ? (
+          <div className="flex items-start gap-2 rounded-lg border border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] p-3 text-xs text-[var(--sl-danger-text)]">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{searchReq.error.message}</span>
           </div>
         ) : searchResults.length === 0 ? (
           <p className="py-6 text-center text-xs text-[var(--sl-text-muted)]">

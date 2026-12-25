@@ -1,12 +1,13 @@
-import { Database, Hash, Info, Lock, RefreshCw, Users } from "lucide-react";
+import { AlertCircle, Database, Hash, Info, Loader2, Lock, RefreshCw, Users } from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import type { AsyncStatus } from "@/lib/asyncState";
 import type { Conversation } from "@/types";
 
 interface MessageHeaderProps {
   channel: Conversation;
+  status: AsyncStatus;
   fromCache: boolean;
-  loading: boolean;
   detailsOpen: boolean;
   onToggleDetails: () => void;
   onSync: () => void;
@@ -14,12 +15,13 @@ interface MessageHeaderProps {
 
 export function MessageHeader({
   channel,
+  status,
   fromCache,
-  loading,
   detailsOpen,
   onToggleDetails,
   onSync,
 }: MessageHeaderProps) {
+  const loading = status === "loading";
   const displayName = formatConversationName(channel);
   const isIm = channel.conversationType === "im";
   const ChannelIcon =
@@ -81,11 +83,32 @@ export function MessageHeader({
         <span
           className="inline-flex items-center gap-1 rounded border border-[var(--sl-badge-border)] bg-[var(--sl-badge-bg)] px-2 py-0.5 font-mono text-[10px]"
           style={{
-            color: fromCache ? "var(--sl-text-muted)" : "var(--sl-presence-online)",
+            color:
+              status === "loading"
+                ? "var(--sl-link)"
+                : status === "error"
+                  ? "var(--sl-danger-text)"
+                  : fromCache
+                    ? "var(--sl-text-muted)"
+                    : "var(--sl-presence-online)",
           }}
         >
-          <Database className="h-2.5 w-2.5" />
-          {fromCache ? "cached" : "synced"}
+          {status === "loading" ? (
+            <>
+              <Loader2 className="h-2.5 w-2.5 animate-spin" />
+              loading
+            </>
+          ) : status === "error" ? (
+            <>
+              <AlertCircle className="h-2.5 w-2.5" />
+              error
+            </>
+          ) : (
+            <>
+              <Database className="h-2.5 w-2.5" />
+              {fromCache ? "cached" : "synced"}
+            </>
+          )}
         </span>
 
         <button

@@ -1,5 +1,14 @@
-import { useState } from "react";
-import { Check, Download, ExternalLink, FileText, Image as ImageIcon, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Check,
+  Download,
+  ExternalLink,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+} from "lucide-react";
+import { runAsyncAction, type AsyncState } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
 import { formatFileSize } from "@/components/ui";
 import type { MessageAttachment, MessageFile } from "@/types";
@@ -15,20 +24,38 @@ export function MessageAttachments({
   files,
   attachments,
 }: MessageAttachmentsProps) {
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadStates, setDownloadStates] = useState<Record<string, AsyncState>>({});
   const [downloadedPath, setDownloadedPath] = useState<Record<string, string>>({});
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   if (files.length === 0 && attachments.length === 0) return null;
 
   const handleDownload = async (file: MessageFile) => {
-    if (!file.urlPrivate || downloadingId) return;
-    setDownloadingId(file.id);
-    try {
-      const saved = await tauriApi.downloadFile(workspaceId, file.urlPrivate, file.name);
-      setDownloadedPath((prev) => ({ ...prev, [file.id]: saved.path }));
-    } finally {
-      setDownloadingId(null);
-    }
+    if (!file.urlPrivate) return;
+    await runAsyncAction({
+      key: `file:download:${file.id}`,
+      mode: "drop",
+      timeoutMs: 60_000,
+      onStart: (next) => {
+        if (mountedRef.current) setDownloadStates((prev) => ({ ...prev, [file.id]: next }));
+      },
+      task: () => tauriApi.downloadFile(workspaceId, file.urlPrivate!, file.name),
+      onSuccess: (saved, next) => {
+        if (!mountedRef.current) return;
+        setDownloadedPath((prev) => ({ ...prev, [file.id]: saved.path }));
+        setDownloadStates((prev) => ({ ...prev, [file.id]: next }));
+      },
+      onError: (_err, next) => {
+        if (mountedRef.current) setDownloadStates((prev) => ({ ...prev, [file.id]: next }));
+      },
+    });
   };
 
   return (
@@ -37,7 +64,9 @@ export function MessageAttachments({
         <div className="flex flex-wrap gap-2">
           {files.map((file) => {
             const isImage = file.mimetype?.startsWith("image/");
-            const isBusy = downloadingId === file.id;
+            const dl = downloadStates[file.id];
+            const isBusy = dl?.status === "loading";
+            const dlError = dl?.status === "error" ? dl.error?.message : null;
             const savedTo = downloadedPath[file.id];
 
             return (
@@ -54,22 +83,37 @@ export function MessageAttachments({
                   <p className="truncate text-xs font-semibold text-[var(--sl-text-primary)]">
                     {file.title || file.name}
                   </p>
-                  <p className="truncate text-[11px] text-[var(--sl-text-muted)]">
-                    {[file.filetype?.toUpperCase(), formatFileSize(file.size)]
-                      .filter(Boolean)
-                      .join(" · ") || "Attachment"}
+                  <p
+                    className="truncate text-[11px]"
+                    style={{
+                      color: dlError ? "var(--sl-danger-text)" : "var(--sl-text-muted)",
+                    }}
+                  >
+                    {dlError ??
+                      ([file.filetype?.toUpperCase(), formatFileSize(file.size)]
+                        .filter(Boolean)
+                        .join(" · ") ||
+                        "Attachment")}
                   </p>
                 </div>
                 {file.urlPrivate && (
                   <button
                     type="button"
-                    title={savedTo ? `Saved to ${savedTo}` : `Download ${file.name}`}
+                    title={
+                      dlError
+                        ? `Failed: ${dlError} — click to retry`
+                        : savedTo
+                          ? `Saved to ${savedTo}`
+                          : `Download ${file.name}`
+                    }
                     onClick={() => void handleDownload(file)}
                     disabled={isBusy}
                     className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] disabled:opacity-50"
                   >
                     {isBusy ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : dlError ? (
+                      <AlertCircle className="h-3.5 w-3.5 text-[var(--sl-danger-text)]" />
                     ) : savedTo ? (
                       <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
                     ) : (

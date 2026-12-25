@@ -1,4 +1,5 @@
 import type { StateCreator } from "zustand";
+import type { AsyncState } from "@/lib/asyncState";
 import type { ThemeId } from "@/theme";
 import type {
   BrowserId,
@@ -20,6 +21,9 @@ export interface SessionImportSlice {
   selectedBrowserId: BrowserId | null;
   profiles: BrowserProfile[];
   selectedProfileDir: string | null;
+  browsersReq: AsyncState;
+  profilesReq: AsyncState;
+  importReq: AsyncState;
   loadingBrowsers: boolean;
   loadingProfiles: boolean;
   importing: boolean;
@@ -44,6 +48,8 @@ export interface WorkspaceSlice {
   workspaces: Workspace[];
   activeWorkspaceId: string | null;
   sessionStatus: SessionStatus | null;
+  validateSessionReq: AsyncState;
+  refreshSessionReq: AsyncState;
   refreshingSession: boolean;
   metrics: RuntimeMetrics | null;
 
@@ -58,6 +64,7 @@ export interface WorkspaceSlice {
 
 export interface MessagingSlice {
   conversations: Conversation[];
+  conversationsReq: AsyncState;
   loadingConversations: boolean;
   activeChannelId: string | null;
   lastChannelByWorkspace: Record<string, string>;
@@ -65,17 +72,12 @@ export interface MessagingSlice {
   messagesCursor: string | null;
   messagesHasMore: boolean;
   messagesFromCache: boolean;
+  messagesReq: AsyncState;
+  loadMoreReq: AsyncState;
+  sendReq: AsyncState;
   loadingMessages: boolean;
   sendingMessage: boolean;
   messageError: CommandError | null;
-
-  activeThreadTs: string | null;
-  threadMessages: Message[];
-  loadingThread: boolean;
-  searchOpen: boolean;
-  searchQuery: string;
-  searchResults: Message[];
-  searching: boolean;
 
   loadConversations: (workspaceId: string, forceRefresh?: boolean) => Promise<void>;
   selectChannel: (channelId: string, forceRefresh?: boolean) => Promise<void>;
@@ -84,6 +86,19 @@ export interface MessagingSlice {
   editMessage: (ts: string, text: string) => Promise<boolean>;
   deleteMessage: (ts: string) => Promise<void>;
   addReaction: (ts: string, name: string) => Promise<void>;
+}
+
+export interface ThreadSearchSlice {
+  activeThreadTs: string | null;
+  threadMessages: Message[];
+  threadReq: AsyncState;
+  loadingThread: boolean;
+  searchOpen: boolean;
+  searchQuery: string;
+  searchResults: Message[];
+  searchReq: AsyncState;
+  searching: boolean;
+
   openThread: (threadTs: string) => Promise<void>;
   closeThread: () => void;
   setSearchOpen: (open: boolean) => void;
@@ -95,6 +110,10 @@ export interface ThemeSlice {
   setThemeId: (themeId: ThemeId) => void;
 }
 
-export type AppStore = SessionImportSlice & WorkspaceSlice & MessagingSlice & ThemeSlice;
+export type AppStore = SessionImportSlice &
+  WorkspaceSlice &
+  MessagingSlice &
+  ThreadSearchSlice &
+  ThemeSlice;
 
 export type AppSliceCreator<T> = StateCreator<AppStore, [], [], T>;

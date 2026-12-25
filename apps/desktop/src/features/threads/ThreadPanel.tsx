@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Loader2, Send, X } from "lucide-react";
+import { AlertTriangle, Loader2, Send, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
@@ -8,9 +8,11 @@ export function ThreadPanel() {
   const {
     activeThreadTs,
     threadMessages,
+    threadReq,
     loadingThread,
     sendingMessage,
     closeThread,
+    openThread,
     sendMessage,
   } = useAppStore();
 
@@ -43,6 +45,21 @@ export function ThreadPanel() {
           <div className="flex items-center gap-2 py-6 text-xs text-[var(--sl-text-muted)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Loading thread...
+          </div>
+        ) : threadReq.status === "error" && threadReq.error ? (
+          <div className="space-y-2 rounded-lg border border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] p-3 text-xs text-[var(--sl-danger-text)]">
+            <div className="flex items-center gap-1.5 font-semibold">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              Failed to load thread
+            </div>
+            <p>{threadReq.error.message}</p>
+            <button
+              type="button"
+              onClick={() => void openThread(activeThreadTs)}
+              className="rounded border border-[var(--sl-danger-border)] px-2 py-1 font-semibold hover:bg-[var(--sl-canvas-hover)]"
+            >
+              Retry
+            </button>
           </div>
         ) : (
           threadMessages.map((msg) => {

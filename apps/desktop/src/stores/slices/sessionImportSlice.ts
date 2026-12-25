@@ -1,4 +1,5 @@
-import { normalizeCommandError, tauriApi } from "@/services/tauri";
+import { idleState, runAsyncAction } from "@/lib/asyncState";
+import { tauriApi } from "@/services/tauri";
 import type { AppSliceCreator, SessionImportSlice } from "./types";
 
 export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (set, get) => ({
@@ -6,6 +7,9 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
   selectedBrowserId: null,
   profiles: [],
   selectedProfileDir: null,
+  browsersReq: idleState(),
+  profilesReq: idleState(),
+  importReq: idleState(),
   loadingBrowsers: false,
   loadingProfiles: false,
   importing: false,
@@ -14,44 +18,58 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
   importError: null,
 
   refreshBrowsers: async () => {
-    set({ loadingBrowsers: true, importError: null });
-    try {
-      const browsers = await tauriApi.detectBrowsers();
-      const nextId = browsers[0]?.id ?? null;
-      set({ browsers, selectedBrowserId: nextId, loadingBrowsers: false });
-      if (nextId) {
-        await get().selectBrowser(nextId);
-      } else {
-        set({ profiles: [], selectedProfileDir: null });
-      }
-    } catch (err) {
-      set({ loadingBrowsers: false, importError: normalizeCommandError(err) });
+    const result = await runAsyncAction({
+      key: "import:browsers",
+      onStart: (browsersReq) => set({ browsersReq, loadingBrowsers: true, importError: null }),
+      task: () => tauriApi.detectBrowsers(),
+      onSuccess: (browsers, browsersReq) => {
+        const nextId = browsers[0]?.id ?? null;
+        set({
+          browsers,
+          selectedBrowserId: nextId,
+          browsersReq,
+          loadingBrowsers: false,
+          ...(nextId ? {} : { profiles: [], selectedProfileDir: null }),
+        });
+      },
+      onError: (err, browsersReq) =>
+        set({ browsersReq, loadingBrowsers: false, importError: err }),
+    });
+
+    if (result.ok && result.data?.[0]?.id) {
+      await get().selectBrowser(result.data[0].id);
     }
   },
 
   selectBrowser: async (browserId) => {
-    set({
-      selectedBrowserId: browserId,
-      loadingProfiles: true,
-      profiles: [],
-      selectedProfileDir: null,
-      importError: null,
+    await runAsyncAction({
+      key: "import:profiles",
+      onStart: (profilesReq) =>
+        set({
+          selectedBrowserId: browserId,
+          profilesReq,
+          loadingProfiles: true,
+          profiles: [],
+          selectedProfileDir: null,
+          importError: null,
+        }),
+      task: () => tauriApi.listBrowserProfiles(browserId),
+      onSuccess: (profiles, profilesReq) => {
+        const preferred =
+          profiles.find((p) => (p.slackCookieCount ?? 0) > 0) ??
+          profiles.find((p) => p.isLastUsed) ??
+          profiles[0] ??
+          null;
+        set({
+          profiles,
+          selectedProfileDir: preferred?.dir ?? null,
+          profilesReq,
+          loadingProfiles: false,
+        });
+      },
+      onError: (err, profilesReq) =>
+        set({ profilesReq, loadingProfiles: false, importError: err }),
     });
-    try {
-      const profiles = await tauriApi.listBrowserProfiles(browserId);
-      const preferred =
-        profiles.find((p) => (p.slackCookieCount ?? 0) > 0) ??
-        profiles.find((p) => p.isLastUsed) ??
-        profiles[0] ??
-        null;
-      set({
-        profiles,
-        selectedProfileDir: preferred?.dir ?? null,
-        loadingProfiles: false,
-      });
-    } catch (err) {
-      set({ loadingProfiles: false, importError: normalizeCommandError(err) });
-    }
   },
 
   selectProfile: (profileDir) => set({ selectedProfileDir: profileDir, importError: null }),
@@ -60,35 +78,41 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
     const { selectedBrowserId, selectedProfileDir } = get();
     if (!selectedBrowserId || !selectedProfileDir) return;
 
-    set({ importing: true, importError: null });
-    try {
-      const result = await tauriApi.importSession(
-        selectedBrowserId,
-        selectedProfileDir,
-        consentGranted,
-      );
-      await get().handleWebviewImported(result);
-    } catch (err) {
-      set({ importing: false, importError: normalizeCommandError(err) });
+    const result = await runAsyncAction({
+      key: "import:session",
+      mode: "drop",
+      timeoutMs: 45_000,
+      onStart: (importReq) => set({ importReq, importing: true, importError: null }),
+      task: () => tauriApi.importSession(selectedBrowserId, selectedProfileDir, consentGranted),
+      onSuccess: (_res, importReq) => set({ importReq }),
+      onError: (err, importReq) => set({ importReq, importing: false, importError: err }),
+    });
+
+    if (result.ok && result.data) {
+      await get().handleWebviewImported(result.data);
     }
   },
 
   startWebviewLogin: async (workspaceUrl?: string | null) => {
     set({ webviewLoginPending: true, importError: null });
-    try {
-      await tauriApi.startWebviewLogin(workspaceUrl);
-    } catch (err) {
-      set({ webviewLoginPending: false, importError: normalizeCommandError(err) });
-    }
+    await runAsyncAction({
+      key: "import:webview",
+      onStart: () => {},
+      task: () => tauriApi.startWebviewLogin(workspaceUrl),
+      onSuccess: () => {},
+      onError: (err) => set({ webviewLoginPending: false, importError: err }),
+    });
   },
 
   openSlackInBrowser: async (workspaceUrl?: string | null) => {
     set({ externalLoginPending: true, importError: null });
-    try {
-      await tauriApi.openSlackInBrowser(workspaceUrl);
-    } catch (err) {
-      set({ externalLoginPending: false, importError: normalizeCommandError(err) });
-    }
+    await runAsyncAction({
+      key: "import:browser",
+      onStart: () => {},
+      task: () => tauriApi.openSlackInBrowser(workspaceUrl),
+      onSuccess: () => {},
+      onError: (err) => set({ externalLoginPending: false, importError: err }),
+    });
   },
 
   clearExternalLoginPending: () => set({ externalLoginPending: false }),
@@ -126,7 +150,7 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
         ? {
             code: "session_expired",
             message: "Sign-in window timed out before Slack authentication completed.",
-            hint: "Try opening the Slack sign-in window again.",
+            hint: "Try opening Slack in your browser again.",
             fallbackAvailable: true,
           }
         : null,

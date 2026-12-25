@@ -17,6 +17,7 @@ export function ChannelSidebar() {
     conversations,
     loadingConversations,
     activeChannelId,
+    loadingMessages,
     selectWorkspace,
     loadConversations,
     selectChannel,
@@ -68,6 +69,7 @@ export function ChannelSidebar() {
       key={conv.id}
       conversation={conv}
       active={conv.id === activeChannelId}
+      loading={loadingMessages && conv.id === activeChannelId}
       isSelfDm={Boolean(conv.dmUserId && conv.dmUserId === activeWorkspace.userId)}
       starred={starredIds.includes(conv.id)}
       onSelect={() => handleSelectChannel(conv.id)}
@@ -115,9 +117,18 @@ export function ChannelSidebar() {
 
       <div className="flex-1 overflow-y-auto px-2 pb-4">
         {loadingConversations && conversations.length === 0 ? (
-          <div className="flex items-center gap-2 px-2 py-4 text-xs text-[var(--sl-sidebar-text-muted)]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Loading conversations...
+          <div className="space-y-2 px-2 py-3">
+            <div className="flex items-center gap-2 text-xs text-[var(--sl-sidebar-text-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Loading channels &amp; DMs...
+            </div>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="h-6 animate-pulse rounded-md bg-white/10"
+                style={{ width: `${65 + ((i * 13) % 30)}%` }}
+              />
+            ))}
           </div>
         ) : (
           <>

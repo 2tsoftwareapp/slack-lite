@@ -1,4 +1,4 @@
-import { Bot, Hash, Lock, Star, Users } from "lucide-react";
+import { Bot, Hash, Loader2, Lock, Star, Users } from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "./formatConversationName";
 import type { Conversation } from "@/types";
@@ -6,6 +6,7 @@ import type { Conversation } from "@/types";
 interface ConversationRowProps {
   conversation: Conversation;
   active: boolean;
+  loading?: boolean;
   isSelfDm: boolean;
   starred: boolean;
   onSelect: () => void;
@@ -15,6 +16,7 @@ interface ConversationRowProps {
 export function ConversationRow({
   conversation,
   active,
+  loading = false,
   isSelfDm,
   starred,
   onSelect,
@@ -72,11 +74,13 @@ export function ConversationRow({
         {isSelfDm && <span className="shrink-0 text-[11px] font-normal opacity-70">(you)</span>}
       </button>
 
-      {conversation.mentionCount > 0 && !active && (
+      {loading && active ? (
+        <Loader2 className="mr-1.5 h-3.5 w-3.5 shrink-0 animate-spin opacity-90" />
+      ) : conversation.mentionCount > 0 && !active ? (
         <span className="mr-1 shrink-0 rounded-full bg-[var(--sl-presence-error)] px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">
           {conversation.mentionCount}
         </span>
-      )}
+      ) : null}
 
       <button
         type="button"

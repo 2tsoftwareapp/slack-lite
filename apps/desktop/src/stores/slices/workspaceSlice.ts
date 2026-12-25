@@ -1,4 +1,5 @@
-import { normalizeCommandError, tauriApi } from "@/services/tauri";
+import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
+import { tauriApi } from "@/services/tauri";
 import type { AppSliceCreator, WorkspaceSlice } from "./types";
 
 export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) => ({
@@ -7,31 +8,40 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
   workspaces: [],
   activeWorkspaceId: null,
   sessionStatus: null,
+  validateSessionReq: idleState(),
+  refreshSessionReq: idleState(),
   refreshingSession: false,
   metrics: null,
 
   bootstrap: async () => {
-    try {
-      const workspaces = await tauriApi.listWorkspaces();
-      const active = workspaces.find((w) => w.isActive) ?? workspaces[0] ?? null;
+    const result = await runAsyncAction({
+      key: "workspace:bootstrap",
+      mode: "drop",
+      timeoutMs: 20_000,
+      onStart: () => {},
+      task: () => tauriApi.listWorkspaces(),
+      onSuccess: (workspaces) => {
+        const active = workspaces.find((w) => w.isActive) ?? workspaces[0] ?? null;
+        set({
+          workspaces,
+          activeWorkspaceId: active?.id ?? null,
+          activePanel: active ? "messages" : "import",
+          bootstrapped: true,
+        });
+      },
+      onError: () => {
+        set({ bootstrapped: true, activePanel: "import" });
+      },
+    });
 
-      set({
-        workspaces,
-        activeWorkspaceId: active?.id ?? null,
-        activePanel: active ? "messages" : "import",
-        bootstrapped: true,
-      });
+    if (result.dropped) return;
 
-      void get().refreshMetrics();
-
-      if (active) {
-        await get().validateActiveSession();
-        await get().loadConversations(active.id, false);
-      } else {
-        await get().refreshBrowsers();
-      }
-    } catch {
-      set({ bootstrapped: true, activePanel: "import" });
+    void get().refreshMetrics();
+    const activeId = get().activeWorkspaceId;
+    if (result.ok && activeId) {
+      await get().validateActiveSession();
+      await get().loadConversations(activeId, false);
+    } else {
       await get().refreshBrowsers();
     }
   },
@@ -47,101 +57,152 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
   },
 
   selectWorkspace: async (workspaceId) => {
-    try {
-      await tauriApi.setActiveWorkspace(workspaceId);
-      set((state) => ({
-        workspaces: state.workspaces.map((w) => ({
-          ...w,
-          isActive: w.id === workspaceId,
+    cancelAsyncActions(
+      "conversations",
+      "messages",
+      "messages:more",
+      "thread",
+      "search",
+      "session:validate",
+    );
+
+    const result = await runAsyncAction({
+      key: "workspace:select",
+      mode: "latest",
+      timeoutMs: 15_000,
+      onStart: () =>
+        set((state) => ({
+          workspaces: state.workspaces.map((w) => ({
+            ...w,
+            isActive: w.id === workspaceId,
+          })),
+          activeWorkspaceId: workspaceId,
+          activePanel: "messages",
+          conversations: [],
+          conversationsReq: idleState(),
+          loadingConversations: false,
+          activeChannelId: null,
+          messages: [],
+          messagesReq: idleState(),
+          loadMoreReq: idleState(),
+          loadingMessages: false,
+          activeThreadTs: null,
+          threadMessages: [],
+          threadReq: idleState(),
+          loadingThread: false,
+          searchResults: [],
+          searchReq: idleState(),
+          searching: false,
+          messageError: null,
         })),
-        activeWorkspaceId: workspaceId,
-        activePanel: "messages",
-        conversations: [],
-        activeChannelId: null,
-        messages: [],
-        activeThreadTs: null,
-        messageError: null,
-      }));
+      task: () => tauriApi.setActiveWorkspace(workspaceId),
+      onSuccess: () => {},
+      onError: (err) => set({ messageError: err }),
+    });
+
+    if (result.ok && get().activeWorkspaceId === workspaceId) {
       await get().validateActiveSession();
       await get().loadConversations(workspaceId, false);
       void get().refreshMetrics();
-    } catch (err) {
-      set({ messageError: normalizeCommandError(err) });
     }
   },
 
   validateActiveSession: async () => {
     const wsId = get().activeWorkspaceId;
     if (!wsId) return;
-    try {
-      const status = await tauriApi.validateSession(wsId);
-      set({ sessionStatus: status });
-    } catch (err) {
-      const normalized = normalizeCommandError(err);
-      set({
-        sessionStatus: {
-          health: "error",
-          workspace: null,
-          cookieExpiresAt: null,
-          errorCode: normalized.code,
-          message: normalized.message,
-        },
-      });
-    }
+
+    await runAsyncAction({
+      key: "session:validate",
+      timeoutMs: 20_000,
+      onStart: (validateSessionReq) => set({ validateSessionReq }),
+      task: () => tauriApi.validateSession(wsId),
+      onSuccess: (status, validateSessionReq) => {
+        if (get().activeWorkspaceId !== wsId) return;
+        set({ sessionStatus: status, validateSessionReq });
+      },
+      onError: (err, validateSessionReq) => {
+        if (get().activeWorkspaceId !== wsId) return;
+        set({
+          validateSessionReq,
+          sessionStatus: {
+            health: "error",
+            workspace: null,
+            cookieExpiresAt: null,
+            errorCode: err.code,
+            message: err.message,
+          },
+        });
+      },
+    });
   },
 
   refreshActiveSession: async () => {
     const wsId = get().activeWorkspaceId;
     if (!wsId || get().refreshingSession) return;
-    set({ refreshingSession: true });
-    try {
-      const status = await tauriApi.refreshSession(wsId);
-      set({ sessionStatus: status, refreshingSession: false });
-      if (status.health === "valid") {
-        void get().loadConversations(wsId, true);
-      }
-    } catch (err) {
-      const normalized = normalizeCommandError(err);
-      set({
-        refreshingSession: false,
-        sessionStatus: {
-          health: "error",
-          workspace: null,
-          cookieExpiresAt: null,
-          errorCode: normalized.code,
-          message: normalized.message,
-        },
-      });
-    } finally {
-      if (get().refreshingSession) {
-        set({ refreshingSession: false });
-      }
+
+    const result = await runAsyncAction({
+      key: "session:refresh",
+      mode: "drop",
+      timeoutMs: 45_000,
+      onStart: (refreshSessionReq) => set({ refreshSessionReq, refreshingSession: true }),
+      task: () => tauriApi.refreshSession(wsId),
+      onSuccess: (status, refreshSessionReq) =>
+        set({ sessionStatus: status, refreshSessionReq, refreshingSession: false }),
+      onError: (err, refreshSessionReq) =>
+        set({
+          refreshSessionReq,
+          refreshingSession: false,
+          sessionStatus: {
+            health: "error",
+            workspace: null,
+            cookieExpiresAt: null,
+            errorCode: err.code,
+            message: err.message,
+          },
+        }),
+    });
+
+    if (result.ok && result.data?.health === "valid" && get().activeWorkspaceId === wsId) {
+      void get().loadConversations(wsId, true);
     }
   },
 
   disconnectWorkspace: async (workspaceId) => {
-    try {
-      await tauriApi.disconnectWorkspace(workspaceId);
-      const workspaces = await tauriApi.listWorkspaces();
-      const next = workspaces.find((w) => w.isActive) ?? workspaces[0] ?? null;
-      set({
-        workspaces,
-        activeWorkspaceId: next?.id ?? null,
-        conversations: [],
-        activeChannelId: null,
-        messages: [],
-        activeThreadTs: null,
-        sessionStatus: null,
-        activePanel: next ? "messages" : "import",
-      });
-      if (next) {
-        await get().selectWorkspace(next.id);
+    cancelAsyncActions("conversations", "messages", "messages:more", "thread", "search");
+
+    const result = await runAsyncAction({
+      key: "workspace:disconnect",
+      mode: "drop",
+      timeoutMs: 20_000,
+      onStart: () => {},
+      task: async () => {
+        await tauriApi.disconnectWorkspace(workspaceId);
+        return tauriApi.listWorkspaces();
+      },
+      onSuccess: (workspaces) => {
+        const next = workspaces.find((w) => w.isActive) ?? workspaces[0] ?? null;
+        set({
+          workspaces,
+          activeWorkspaceId: next?.id ?? null,
+          conversations: [],
+          activeChannelId: null,
+          messages: [],
+          activeThreadTs: null,
+          sessionStatus: null,
+          activePanel: next ? "messages" : "import",
+        });
+      },
+      onError: (err) => set({ messageError: err }),
+    });
+
+    if (result.ok) {
+      const nextId = get().activeWorkspaceId;
+      if (nextId) {
+        await get().selectWorkspace(nextId);
       } else {
         await get().refreshBrowsers();
       }
       void get().refreshMetrics();
-    } catch (err) {
-      set({ messageError: normalizeCommandError(err) });
     }
   },
 

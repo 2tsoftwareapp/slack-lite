@@ -14,6 +14,7 @@ Follow these standards on every change in this repository.
   - Rust modules: target **≤ 250 lines** (hard ceiling **350 lines**). Split parsers, DB repositories, crypto, and orchestration into dedicated submodules.
 - **Zustand store convention:** Keep `src/stores/useAppStore.ts` as a thin slice composer only; put domain state and actions in `src/stores/slices/*Slice.ts`.
 - **Keyboard shortcuts:** Always use the shared `@/lib/keyboard` helpers (`KEYS`, `defineCommand`, `createNumberShortcutBindings`, `formatShortcut`) and `@/hooks/useKeyListener` (`useKeyListener`, `useKeyBindings`). Never attach raw `window.addEventListener("keydown", ...)` in components.
+- **Async Rust IPC wrapper:** Route every Tauri command through `tauriApi` (`invokeRust` in `src/services/tauri.ts`) and manage lifecycle (`idle -> loading -> success | error`), timeouts, cancellation, and concurrency (`latest` / `drop` / `queue` / `parallel`) via `@/lib/asyncState` (`runAsyncAction`, `cancelAsyncActions`) or `@/hooks/useAsyncAction` (`useAsyncAction`, `useActiveIpcCount`).
 - **Theme tokens only:** Never hardcode raw hex colors in feature components. Always use semantic CSS custom properties (`var(--sl-*)`) defined in `src/theme/`.
 
 ## 3. Security & Privacy Invariants

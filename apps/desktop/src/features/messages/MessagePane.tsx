@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowDown, Loader2, MessageSquare } from "lucide-react";
+import { ArrowDown, MessageSquare } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { MessageHeader } from "./MessageHeader";
+import { MessageErrorBanner } from "./MessageErrorBanner";
 import { MessageItem } from "./MessageItem";
 import { MessageComposer } from "./MessageComposer";
+import { MessageSkeleton } from "./MessageSkeleton";
 import { ChannelDetailsPanel } from "./ChannelDetailsPanel";
 
 const GROUP_WINDOW_SECS = 300;
@@ -19,7 +21,8 @@ export function MessagePane() {
     messages,
     messagesHasMore,
     messagesFromCache,
-    loadingMessages,
+    messagesReq,
+    loadMoreReq,
     sendingMessage,
     messageError,
     selectChannel,
@@ -77,25 +80,7 @@ export function MessagePane() {
     return (
       <main className="flex flex-1 flex-col bg-[var(--sl-canvas-bg)]">
         {messageError && (
-          <div className="flex items-center justify-between border-b border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-5 py-2.5 text-xs">
-            <div className="flex items-center gap-2 text-[var(--sl-danger-text)]">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <span>
-                {messageError.message}
-                {messageError.hint ? ` — ${messageError.hint}` : ""}
-              </span>
-            </div>
-            {(messageError.code === "session_expired" ||
-              messageError.code === "dbsc_cookie_invalid") && (
-              <button
-                type="button"
-                onClick={() => setActivePanel("import")}
-                className="shrink-0 rounded bg-[var(--sl-accent)] px-2.5 py-1 font-semibold text-[var(--sl-accent-fg)]"
-              >
-                Re-import / Sign in
-              </button>
-            )}
-          </div>
+          <MessageErrorBanner error={messageError} onReimport={() => setActivePanel("import")} />
         )}
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
           <MessageSquare className="mb-3 h-8 w-8 text-[var(--sl-text-muted)]" />
@@ -115,32 +100,25 @@ export function MessagePane() {
       <main className="relative flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]">
         <MessageHeader
           channel={channel}
+          status={messagesReq.status}
           fromCache={messagesFromCache}
-          loading={loadingMessages}
           detailsOpen={detailsOpen}
           onToggleDetails={() => setDetailsOpen((v) => !v)}
           onSync={() => void selectChannel(channel.id, true)}
         />
 
-        {messageError && (
-          <div className="flex items-center justify-between border-b border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-5 py-2.5 text-xs">
-            <div className="flex items-center gap-2 text-[var(--sl-danger-text)]">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <span>
-                {messageError.message}
-                {messageError.hint ? ` — ${messageError.hint}` : ""}
-              </span>
-            </div>
-            {messageError.code === "session_expired" && (
-              <button
-                type="button"
-                onClick={() => setActivePanel("import")}
-                className="shrink-0 rounded bg-[var(--sl-accent)] px-2.5 py-1 font-semibold text-[var(--sl-accent-fg)]"
-              >
-                Re-import
-              </button>
-            )}
+        {messagesReq.status === "loading" && (
+          <div className="h-0.5 w-full overflow-hidden bg-[var(--sl-canvas-border)]">
+            <div className="h-full w-1/2 animate-pulse bg-[var(--sl-link)]" />
           </div>
+        )}
+
+        {messageError && (
+          <MessageErrorBanner
+            error={messageError}
+            onReimport={() => setActivePanel("import")}
+            onRetry={() => void selectChannel(channel.id, true)}
+          />
         )}
 
         <div
@@ -153,19 +131,18 @@ export function MessagePane() {
               <button
                 type="button"
                 onClick={() => void loadMoreMessages()}
-                disabled={loadingMessages}
+                disabled={loadMoreReq.status === "loading"}
                 className="rounded-full border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3.5 py-1 text-xs font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
               >
-                {loadingMessages ? "Loading older messages..." : "Load older messages"}
+                {loadMoreReq.status === "loading"
+                  ? "Loading older messages..."
+                  : "Load older messages"}
               </button>
             </div>
           )}
 
-          {loadingMessages && messages.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-xs text-[var(--sl-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading message history...
-            </div>
+          {messagesReq.status === "loading" && messages.length === 0 ? (
+            <MessageSkeleton channelName={formatConversationName(channel)} />
           ) : messages.length === 0 ? (
             <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
               No messages returned for this channel yet. Click <strong>Sync</strong> to fetch from

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { beginIpcCall, endIpcCall } from "@/lib/asyncState/tracker";
 import type {
   BrowserId,
   BrowserProfile,
@@ -33,48 +34,73 @@ export function normalizeCommandError(error: unknown): CommandError {
   };
 }
 
+interface InvokeOptions {
+  /** Skip incrementing the global active-IPC indicator (used for background telemetry). */
+  silent?: boolean;
+}
+
+/**
+ * Single wrapped IPC boundary for every Rust command.
+ * Tracks global in-flight calls and normalizes all errors into `CommandError`.
+ */
+async function invokeRust<T>(
+  command: string,
+  args?: Record<string, unknown>,
+  options?: InvokeOptions,
+): Promise<T> {
+  const track = !options?.silent;
+  if (track) beginIpcCall();
+  try {
+    return await invoke<T>(command, args);
+  } catch (err) {
+    throw normalizeCommandError(err);
+  } finally {
+    if (track) endIpcCall();
+  }
+}
+
 export const tauriApi = {
-  detectBrowsers: () => invoke<DetectedBrowser[]>("detect_browsers"),
+  detectBrowsers: () => invokeRust<DetectedBrowser[]>("detect_browsers"),
 
   listBrowserProfiles: (browserId: BrowserId) =>
-    invoke<BrowserProfile[]>("list_browser_profiles", { browserId }),
+    invokeRust<BrowserProfile[]>("list_browser_profiles", { browserId }),
 
   importSession: (browserId: BrowserId, profileDir: string, consentGranted: boolean) =>
-    invoke<ImportSessionResult>("import_session", {
+    invokeRust<ImportSessionResult>("import_session", {
       browserId,
       profileDir,
       consentGranted,
     }),
 
   startWebviewLogin: (workspaceUrl?: string | null) =>
-    invoke<void>("start_webview_login", { workspaceUrl: workspaceUrl ?? null }),
+    invokeRust<void>("start_webview_login", { workspaceUrl: workspaceUrl ?? null }),
 
   openSlackInBrowser: (workspaceUrl?: string | null) =>
-    invoke<void>("open_slack_in_browser", { workspaceUrl: workspaceUrl ?? null }),
+    invokeRust<void>("open_slack_in_browser", { workspaceUrl: workspaceUrl ?? null }),
 
   validateSession: (workspaceId?: string) =>
-    invoke<SessionStatus>("validate_session", { workspaceId: workspaceId ?? null }),
+    invokeRust<SessionStatus>("validate_session", { workspaceId: workspaceId ?? null }),
 
   refreshSession: (workspaceId?: string) =>
-    invoke<SessionStatus>("refresh_session", { workspaceId: workspaceId ?? null }),
+    invokeRust<SessionStatus>("refresh_session", { workspaceId: workspaceId ?? null }),
 
   disconnectWorkspace: (workspaceId: string) =>
-    invoke<void>("disconnect_workspace", { workspaceId }),
+    invokeRust<void>("disconnect_workspace", { workspaceId }),
 
-  listWorkspaces: () => invoke<Workspace[]>("list_workspaces"),
+  listWorkspaces: () => invokeRust<Workspace[]>("list_workspaces"),
 
   setActiveWorkspace: (workspaceId: string) =>
-    invoke<Workspace>("set_active_workspace", { workspaceId }),
+    invokeRust<Workspace>("set_active_workspace", { workspaceId }),
 
   listConversations: (workspaceId: string, forceRefresh = false) =>
-    invoke<Conversation[]>("list_conversations", { workspaceId, forceRefresh }),
+    invokeRust<Conversation[]>("list_conversations", { workspaceId, forceRefresh }),
 
   getMessages: (
     workspaceId: string,
     channelId: string,
     options?: { cursor?: string | null; limit?: number; forceRefresh?: boolean },
   ) =>
-    invoke<MessagePage>("get_messages", {
+    invokeRust<MessagePage>("get_messages", {
       workspaceId,
       channelId,
       cursor: options?.cursor ?? null,
@@ -83,7 +109,7 @@ export const tauriApi = {
     }),
 
   sendMessage: (workspaceId: string, channelId: string, text: string, threadTs?: string) =>
-    invoke<Message>("send_message", {
+    invokeRust<Message>("send_message", {
       workspaceId,
       channelId,
       text,
@@ -91,16 +117,16 @@ export const tauriApi = {
     }),
 
   editMessage: (workspaceId: string, channelId: string, ts: string, text: string) =>
-    invoke<Message>("edit_message", { workspaceId, channelId, ts, text }),
+    invokeRust<Message>("edit_message", { workspaceId, channelId, ts, text }),
 
   deleteMessage: (workspaceId: string, channelId: string, ts: string) =>
-    invoke<void>("delete_message", { workspaceId, channelId, ts }),
+    invokeRust<void>("delete_message", { workspaceId, channelId, ts }),
 
   addReaction: (workspaceId: string, channelId: string, ts: string, name: string) =>
-    invoke<void>("add_reaction", { workspaceId, channelId, ts, name }),
+    invokeRust<void>("add_reaction", { workspaceId, channelId, ts, name }),
 
   getThread: (workspaceId: string, channelId: string, threadTs: string, cursor?: string) =>
-    invoke<MessagePage>("get_thread", {
+    invokeRust<MessagePage>("get_thread", {
       workspaceId,
       channelId,
       threadTs,
@@ -108,12 +134,13 @@ export const tauriApi = {
     }),
 
   searchMessages: (workspaceId: string, query: string) =>
-    invoke<Message[]>("search_messages", { workspaceId, query }),
+    invokeRust<Message[]>("search_messages", { workspaceId, query }),
 
   downloadFile: (workspaceId: string, fileUrl: string, fileName: string) =>
-    invoke<DownloadedFile>("download_file", { workspaceId, fileUrl, fileName }),
+    invokeRust<DownloadedFile>("download_file", { workspaceId, fileUrl, fileName }),
 
-  getRuntimeMetrics: () => invoke<RuntimeMetrics>("get_runtime_metrics"),
+  getRuntimeMetrics: () =>
+    invokeRust<RuntimeMetrics>("get_runtime_metrics", undefined, { silent: true }),
 
   onWebviewSessionImported: (cb: (result: ImportSessionResult) => void): Promise<UnlistenFn> =>
     listen<ImportSessionResult>("session:imported", (event) => cb(event.payload)),

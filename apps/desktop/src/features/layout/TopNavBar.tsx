@@ -1,4 +1,5 @@
-import { Activity, Palette, Search, Settings } from "lucide-react";
+import { Activity, Loader2, Palette, Search, Settings } from "lucide-react";
+import { useActiveIpcCount } from "@/hooks/useAsyncAction";
 import { useAppStore } from "@/stores/useAppStore";
 import { KEYS, formatShortcut } from "@/lib/keyboard";
 import { THEME_PRESETS } from "@/theme";
@@ -15,6 +16,7 @@ export function TopNavBar() {
     setActivePanel,
   } = useAppStore();
 
+  const activeIpcCount = useActiveIpcCount();
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   const searchShortcut = formatShortcut({ key: KEYS.K, mod: true });
   const rssMb = metrics?.rssMb ?? null;
@@ -30,6 +32,15 @@ export function TopNavBar() {
     <header className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--sl-topbar-border)] bg-[var(--sl-topbar-bg)] px-3 text-[var(--sl-topbar-text)]">
       <div className="flex w-44 items-center gap-2">
         <span className="text-xs font-semibold tracking-tight opacity-90">SlackLite</span>
+        {activeIpcCount > 0 && (
+          <span
+            title={`${activeIpcCount} background Rust request${activeIpcCount === 1 ? "" : "s"} in flight`}
+            className="inline-flex items-center gap-1 rounded bg-[var(--sl-topbar-search-bg)] px-1.5 py-0.5 text-[10px] opacity-85"
+          >
+            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+            {activeIpcCount > 1 ? `Syncing (${activeIpcCount})` : "Syncing"}
+          </span>
+        )}
       </div>
 
       {/* Centered Slack-style search bar */}

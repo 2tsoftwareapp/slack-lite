@@ -1,8 +1,11 @@
-import { normalizeCommandError, tauriApi } from "@/services/tauri";
+import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
+import { tauriApi } from "@/services/tauri";
+import { createMessageMutations } from "./messageMutations";
 import type { AppSliceCreator, MessagingSlice } from "./types";
 
 export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) => ({
   conversations: [],
+  conversationsReq: idleState(),
   loadingConversations: false,
   activeChannelId: null,
   lastChannelByWorkspace: {},
@@ -10,51 +13,51 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
   messagesCursor: null,
   messagesHasMore: false,
   messagesFromCache: false,
+  messagesReq: idleState(),
+  loadMoreReq: idleState(),
+  sendReq: idleState(),
   loadingMessages: false,
   sendingMessage: false,
   messageError: null,
 
-  activeThreadTs: null,
-  threadMessages: [],
-  loadingThread: false,
-  searchOpen: false,
-  searchQuery: "",
-  searchResults: [],
-  searching: false,
-
   loadConversations: async (workspaceId, forceRefresh = false) => {
-    set({ loadingConversations: true, messageError: null });
-    try {
-      const conversations = await tauriApi.listConversations(workspaceId, forceRefresh);
-      const currentChannel = get().activeChannelId;
-      const rememberedChannel = get().lastChannelByWorkspace[workspaceId] ?? null;
-      const candidateChannel = currentChannel ?? rememberedChannel;
-      const stillPresent = candidateChannel
-        ? conversations.some((c) => c.id === candidateChannel)
-        : false;
-      const preferredDefault =
-        conversations.find((c) => c.isMember && c.name.toLowerCase() === "general") ??
-        conversations.find((c) => c.isMember) ??
-        conversations[0] ??
-        null;
-      const nextChannelId = stillPresent ? candidateChannel : (preferredDefault?.id ?? null);
+    const result = await runAsyncAction({
+      key: "conversations",
+      mode: "latest",
+      timeoutMs: 30_000,
+      onStart: (conversationsReq) =>
+        set({ conversationsReq, loadingConversations: true, messageError: null }),
+      task: () => tauriApi.listConversations(workspaceId, forceRefresh),
+      onSuccess: (conversations, conversationsReq) => {
+        if (get().activeWorkspaceId !== workspaceId) return;
+        const candidate = get().activeChannelId ?? get().lastChannelByWorkspace[workspaceId] ?? null;
+        const stillPresent = candidate ? conversations.some((c) => c.id === candidate) : false;
+        const preferred =
+          conversations.find((c) => c.isMember && c.name.toLowerCase() === "general") ??
+          conversations.find((c) => c.isMember) ??
+          conversations[0] ??
+          null;
 
-      set({
-        conversations,
-        loadingConversations: false,
-        activeChannelId: nextChannelId,
-      });
+        set({
+          conversations,
+          conversationsReq,
+          loadingConversations: false,
+          activeChannelId: stillPresent ? candidate : (preferred?.id ?? null),
+        });
+      },
+      onError: (err, conversationsReq) => {
+        if (get().activeWorkspaceId !== workspaceId) return;
+        set({ conversationsReq, loadingConversations: false, messageError: err });
+        if (err.code === "session_expired" || err.code === "dbsc_cookie_invalid") {
+          void get().validateActiveSession();
+        }
+      },
+    });
 
-      if (nextChannelId) {
-        await get().selectChannel(nextChannelId, forceRefresh);
-      }
+    if (result.ok && get().activeWorkspaceId === workspaceId) {
+      const nextChannelId = get().activeChannelId;
+      if (nextChannelId) await get().selectChannel(nextChannelId, forceRefresh);
       void get().refreshMetrics();
-    } catch (err) {
-      const normalized = normalizeCommandError(err);
-      set({ loadingConversations: false, messageError: normalized });
-      if (normalized.code === "session_expired") {
-        void get().validateActiveSession();
-      }
     }
   },
 
@@ -62,177 +65,111 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
     const workspaceId = get().activeWorkspaceId;
     if (!workspaceId) return;
 
-    set((state) => ({
-      activeChannelId: channelId,
-      lastChannelByWorkspace: {
-        ...state.lastChannelByWorkspace,
-        [workspaceId]: channelId,
-      },
-      loadingMessages: true,
-      messageError: null,
-      activeThreadTs: null,
-      threadMessages: [],
-      conversations: state.conversations.map((c) =>
-        c.id === channelId ? { ...c, hasUnreads: false, mentionCount: 0 } : c,
-      ),
-    }));
-
-    try {
-      const page = await tauriApi.getMessages(workspaceId, channelId, {
-        limit: 50,
-        forceRefresh,
-      });
-      set({
-        messages: page.messages,
-        messagesCursor: page.nextCursor,
-        messagesHasMore: page.hasMore,
-        messagesFromCache: page.fromCache,
-        loadingMessages: false,
-      });
-      void get().refreshMetrics();
-    } catch (err) {
-      const normalized = normalizeCommandError(err);
-      set({ loadingMessages: false, messageError: normalized });
-      if (normalized.code === "session_expired") {
-        void get().validateActiveSession();
-      }
+    const switchingChannel = get().activeChannelId !== channelId;
+    if (switchingChannel) {
+      cancelAsyncActions("messages:more", "thread");
     }
+
+    const result = await runAsyncAction({
+      key: "messages",
+      mode: "latest",
+      timeoutMs: 30_000,
+      onStart: (messagesReq) =>
+        set((state) => ({
+          activeChannelId: channelId,
+          lastChannelByWorkspace: { ...state.lastChannelByWorkspace, [workspaceId]: channelId },
+          ...(switchingChannel
+            ? {
+                messages: [],
+                messagesCursor: null,
+                messagesHasMore: false,
+                loadMoreReq: idleState(),
+                activeThreadTs: null,
+                threadMessages: [],
+                threadReq: idleState(),
+                loadingThread: false,
+              }
+            : {}),
+          messagesReq,
+          loadingMessages: true,
+          messageError: null,
+          conversations: state.conversations.map((c) =>
+            c.id === channelId ? { ...c, hasUnreads: false, mentionCount: 0 } : c,
+          ),
+        })),
+      task: () => tauriApi.getMessages(workspaceId, channelId, { limit: 50, forceRefresh }),
+      onSuccess: (page, messagesReq) => {
+        if (get().activeWorkspaceId !== workspaceId || get().activeChannelId !== channelId) return;
+        set({
+          messages: page.messages,
+          messagesCursor: page.nextCursor,
+          messagesHasMore: page.hasMore,
+          messagesFromCache: page.fromCache,
+          messagesReq,
+          loadingMessages: false,
+        });
+      },
+      onError: (err, messagesReq) => {
+        if (get().activeWorkspaceId !== workspaceId || get().activeChannelId !== channelId) return;
+        set({ messagesReq, loadingMessages: false, messageError: err });
+        if (err.code === "session_expired" || err.code === "dbsc_cookie_invalid") {
+          void get().validateActiveSession();
+        }
+      },
+    });
+
+    if (result.ok) void get().refreshMetrics();
   },
 
   loadMoreMessages: async () => {
-    const { activeWorkspaceId, activeChannelId, messagesCursor, messages } = get();
+    const { activeWorkspaceId, activeChannelId, messagesCursor } = get();
     if (!activeWorkspaceId || !activeChannelId || !messagesCursor) return;
 
-    set({ loadingMessages: true });
-    try {
-      const older = await tauriApi.getMessages(activeWorkspaceId, activeChannelId, {
-        cursor: messagesCursor,
-        limit: 50,
-        forceRefresh: true,
-      });
-      const existingTs = new Set(messages.map((m) => m.ts));
-      const merged = [
-        ...older.messages.filter((m) => !existingTs.has(m.ts)),
-        ...messages,
-      ];
-      set({
-        messages: merged,
-        messagesCursor: older.nextCursor,
-        messagesHasMore: older.hasMore,
-        messagesFromCache: false,
-        loadingMessages: false,
-      });
-      void get().refreshMetrics();
-    } catch (err) {
-      set({ loadingMessages: false, messageError: normalizeCommandError(err) });
-    }
+    const result = await runAsyncAction({
+      key: "messages:more",
+      mode: "drop",
+      timeoutMs: 30_000,
+      onStart: (loadMoreReq) => set({ loadMoreReq }),
+      task: () =>
+        tauriApi.getMessages(activeWorkspaceId, activeChannelId, {
+          cursor: messagesCursor,
+          limit: 50,
+          forceRefresh: true,
+        }),
+      onSuccess: (older, loadMoreReq) => {
+        if (
+          get().activeWorkspaceId !== activeWorkspaceId ||
+          get().activeChannelId !== activeChannelId
+        ) {
+          return;
+        }
+        set((state) => {
+          const existingTs = new Set(state.messages.map((m) => m.ts));
+          return {
+            messages: [
+              ...older.messages.filter((m) => !existingTs.has(m.ts)),
+              ...state.messages,
+            ],
+            messagesCursor: older.nextCursor,
+            messagesHasMore: older.hasMore,
+            messagesFromCache: false,
+            loadMoreReq,
+          };
+        });
+      },
+      onError: (err, loadMoreReq) => {
+        if (
+          get().activeWorkspaceId !== activeWorkspaceId ||
+          get().activeChannelId !== activeChannelId
+        ) {
+          return;
+        }
+        set({ loadMoreReq, messageError: err });
+      },
+    });
+
+    if (result.ok) void get().refreshMetrics();
   },
 
-  sendMessage: async (text, threadTs) => {
-    const { activeWorkspaceId, activeChannelId } = get();
-    const trimmed = text.trim();
-    if (!activeWorkspaceId || !activeChannelId || !trimmed) return false;
-
-    set({ sendingMessage: true, messageError: null });
-    try {
-      const created = await tauriApi.sendMessage(
-        activeWorkspaceId,
-        activeChannelId,
-        trimmed,
-        threadTs,
-      );
-      if (threadTs) {
-        set((state) => ({
-          threadMessages: [...state.threadMessages, created],
-          sendingMessage: false,
-        }));
-      } else {
-        set((state) => ({
-          messages: [...state.messages, created],
-          sendingMessage: false,
-        }));
-      }
-      void get().refreshMetrics();
-      return true;
-    } catch (err) {
-      set({ sendingMessage: false, messageError: normalizeCommandError(err) });
-      return false;
-    }
-  },
-
-  editMessage: async (ts, text) => {
-    const { activeWorkspaceId, activeChannelId } = get();
-    const trimmed = text.trim();
-    if (!activeWorkspaceId || !activeChannelId || !trimmed) return false;
-    try {
-      const updated = await tauriApi.editMessage(activeWorkspaceId, activeChannelId, ts, trimmed);
-      set((state) => ({
-        messages: state.messages.map((m) =>
-          m.ts === ts ? { ...m, text: updated.text, editedTs: updated.editedTs ?? ts } : m,
-        ),
-      }));
-      return true;
-    } catch (err) {
-      set({ messageError: normalizeCommandError(err) });
-      return false;
-    }
-  },
-
-  deleteMessage: async (ts) => {
-    const { activeWorkspaceId, activeChannelId } = get();
-    if (!activeWorkspaceId || !activeChannelId) return;
-    try {
-      await tauriApi.deleteMessage(activeWorkspaceId, activeChannelId, ts);
-      set((state) => ({ messages: state.messages.filter((m) => m.ts !== ts) }));
-    } catch (err) {
-      set({ messageError: normalizeCommandError(err) });
-    }
-  },
-
-  addReaction: async (ts, name) => {
-    const { activeWorkspaceId, activeChannelId } = get();
-    if (!activeWorkspaceId || !activeChannelId) return;
-    try {
-      await tauriApi.addReaction(activeWorkspaceId, activeChannelId, ts, name);
-      await get().selectChannel(activeChannelId, true);
-    } catch (err) {
-      set({ messageError: normalizeCommandError(err) });
-    }
-  },
-
-  openThread: async (threadTs) => {
-    const { activeWorkspaceId, activeChannelId } = get();
-    if (!activeWorkspaceId || !activeChannelId) return;
-    set({ activeThreadTs: threadTs, loadingThread: true, threadMessages: [] });
-    try {
-      const page = await tauriApi.getThread(activeWorkspaceId, activeChannelId, threadTs);
-      set({ threadMessages: page.messages, loadingThread: false });
-    } catch (err) {
-      set({ loadingThread: false, messageError: normalizeCommandError(err) });
-    }
-  },
-
-  closeThread: () => set({ activeThreadTs: null, threadMessages: [] }),
-
-  setSearchOpen: (open) =>
-    set({
-      searchOpen: open,
-      ...(open ? {} : { searchQuery: "", searchResults: [] }),
-    }),
-
-  runSearch: async (query) => {
-    const { activeWorkspaceId } = get();
-    set({ searchQuery: query });
-    if (!activeWorkspaceId || !query.trim()) {
-      set({ searchResults: [], searching: false });
-      return;
-    }
-    set({ searching: true });
-    try {
-      const results = await tauriApi.searchMessages(activeWorkspaceId, query.trim());
-      set({ searchResults: results, searching: false });
-    } catch (err) {
-      set({ searching: false, messageError: normalizeCommandError(err) });
-    }
-  },
+  ...createMessageMutations(set, get),
 });
