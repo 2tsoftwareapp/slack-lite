@@ -160,3 +160,16 @@ pub async fn download_file(
         .download_file(&workspace_id, &file_url, &destination)
         .await
 }
+
+#[tauri::command]
+pub async fn set_channel_starred(
+    workspace_id: String,
+    channel_id: String,
+    starred: bool,
+    state: State<'_, AppState>,
+) -> AppResult<()> {
+    state
+        .provider
+        .set_channel_starred(&workspace_id, &channel_id, starred)
+        .await
+}

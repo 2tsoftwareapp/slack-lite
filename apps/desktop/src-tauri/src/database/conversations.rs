@@ -125,6 +125,81 @@ impl LocalDatabase {
         Ok(())
     }
 
+    /// Upserts live conversations from Slack and marks previously cached conversations
+    /// no longer in the live membership list as `is_member = 0`.
+    pub async fn sync_conversations(
+        &self,
+        workspace_id: &str,
+        conversations: &[Conversation],
+    ) -> AppResult<()> {
+        let now = Utc::now().timestamp();
+        let mut tx = self.pool.begin().await?;
+        sqlx::query("UPDATE conversations SET is_member = 0, updated_at = ?2 WHERE workspace_id = ?1")
+            .bind(workspace_id)
+            .bind(now)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        self.upsert_conversations(conversations).await
+    }
+
+    pub async fn has_unread_conversation(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<bool> {
+        let row: Option<(i64, i64)> = sqlx::query_as(
+            "SELECT has_unreads, mention_count FROM conversations WHERE workspace_id = ?1 AND id = ?2",
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row.map(|(u, m)| u != 0 || m > 0).unwrap_or(false))
+    }
+
+    pub async fn mark_conversation_read(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            r#"
+            UPDATE conversations
+            SET has_unreads = 0, mention_count = 0, updated_at = ?3
+            WHERE workspace_id = ?1 AND id = ?2
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn set_conversation_section(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        section_name: Option<&str>,
+    ) -> AppResult<()> {
+        sqlx::query(
+            r#"
+            UPDATE conversations
+            SET section_name = ?3, updated_at = ?4
+            WHERE workspace_id = ?1 AND id = ?2
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(section_name)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     pub async fn touch_conversation_latest_ts(
         &self,
         workspace_id: &str,

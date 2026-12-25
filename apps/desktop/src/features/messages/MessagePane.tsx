@@ -19,6 +19,7 @@ export function MessagePane() {
     conversations,
     activeChannelId,
     messages,
+    messagesCursor,
     messagesHasMore,
     messagesFromCache,
     messagesReq,
@@ -136,7 +137,9 @@ export function MessagePane() {
               >
                 {loadMoreReq.status === "loading"
                   ? "Loading older messages..."
-                  : "Load older messages"}
+                  : messagesCursor?.startsWith("local:")
+                    ? "Load older archived messages (local DB)"
+                    : "Load older messages"}
               </button>
             </div>
           )}

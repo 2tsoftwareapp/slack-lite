@@ -86,6 +86,7 @@ export interface MessagingSlice {
   editMessage: (ts: string, text: string) => Promise<boolean>;
   deleteMessage: (ts: string) => Promise<void>;
   addReaction: (ts: string, name: string) => Promise<void>;
+  toggleStarConversation: (channelId: string, starred: boolean) => Promise<void>;
 }
 
 export interface ThreadSearchSlice {

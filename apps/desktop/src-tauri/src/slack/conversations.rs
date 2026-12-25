@@ -110,6 +110,15 @@ impl SlackApiClient {
             from_cache: false,
         })
     }
+
+    pub async fn mark_conversation(&self, channel_id: &str, ts: &str) -> AppResult<()> {
+        let params = vec![
+            ("channel", channel_id.to_string()),
+            ("ts", ts.to_string()),
+        ];
+        let _ = self.call("conversations.mark", &params).await?;
+        Ok(())
+    }
 }
 
 fn extract_messages(

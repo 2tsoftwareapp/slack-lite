@@ -1,4 +1,6 @@
 pub mod browser_session;
+mod browser_session_queries;
+mod browser_session_sync;
 
 use std::path::Path;
 
@@ -77,4 +79,11 @@ pub trait SlackProvider: Send + Sync {
         file_url: &str,
         destination: &Path,
     ) -> AppResult<DownloadedFile>;
+
+    async fn set_channel_starred(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        starred: bool,
+    ) -> AppResult<()>;
 }

@@ -120,6 +120,60 @@ impl LocalDatabase {
         Ok(messages)
     }
 
+    /// Loads older archived messages strictly before `before_ts` from local SQLite
+    /// (preserves message history beyond Slack's 90-day free-plan retention limit).
+    pub async fn list_messages_before(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        before_ts: &str,
+        limit: i64,
+    ) -> AppResult<Vec<Message>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND CAST(ts AS REAL) < CAST(?3 AS REAL)
+            ORDER BY CAST(ts AS REAL) DESC
+            LIMIT ?4
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(before_ts)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?;
+
+        let mut messages: Vec<Message> = rows.iter().map(row_to_message).collect();
+        messages.reverse();
+        Ok(messages)
+    }
+
+    pub async fn has_messages_before(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        before_ts: &str,
+    ) -> AppResult<bool> {
+        let count: i64 = sqlx::query_scalar(
+            r#"
+            SELECT COUNT(*) FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND CAST(ts AS REAL) < CAST(?3 AS REAL)
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(before_ts)
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(count > 0)
+    }
+
     pub async fn mark_message_deleted(
         &self,
         workspace_id: &str,
@@ -162,5 +216,75 @@ impl LocalDatabase {
         .await?;
 
         Ok(rows.iter().map(row_to_message).collect())
+    }
+
+    pub async fn list_thread_messages(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        thread_ts: &str,
+    ) -> AppResult<Vec<Message>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (ts = ?3 OR thread_ts = ?3)
+            ORDER BY CAST(ts AS REAL) ASC
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(thread_ts)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows.iter().map(row_to_message).collect())
+    }
+
+    pub async fn update_parent_reply_count(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        parent_ts: &str,
+        reply_count: i64,
+    ) -> AppResult<()> {
+        sqlx::query(
+            r#"
+            UPDATE messages
+            SET reply_count = MAX(reply_count, ?4)
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND ts = ?3
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(parent_ts)
+        .bind(reply_count)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn increment_parent_reply_count(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        parent_ts: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            r#"
+            UPDATE messages
+            SET reply_count = reply_count + 1
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND ts = ?3
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(parent_ts)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 }

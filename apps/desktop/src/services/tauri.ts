@@ -139,6 +139,9 @@ export const tauriApi = {
   downloadFile: (workspaceId: string, fileUrl: string, fileName: string) =>
     invokeRust<DownloadedFile>("download_file", { workspaceId, fileUrl, fileName }),
 
+  setChannelStarred: (workspaceId: string, channelId: string, starred: boolean) =>
+    invokeRust<void>("set_channel_starred", { workspaceId, channelId, starred }),
+
   getRuntimeMetrics: () =>
     invokeRust<RuntimeMetrics>("get_runtime_metrics", undefined, { silent: true }),
 

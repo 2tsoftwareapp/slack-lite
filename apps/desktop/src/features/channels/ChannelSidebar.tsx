@@ -5,7 +5,7 @@ import type { Conversation } from "@/types";
 import { WorkspaceDropdown } from "./WorkspaceDropdown";
 import { SidebarSection } from "./SidebarSection";
 import { ConversationRow } from "./ConversationRow";
-import { useSidebarFavorites, useSidebarWidth } from "./useSidebarFavorites";
+import { useSidebarWidth } from "./useSidebarFavorites";
 import { useSidebarSections } from "./useSidebarSections";
 
 export function ChannelSidebar() {
@@ -21,6 +21,7 @@ export function ChannelSidebar() {
     selectWorkspace,
     loadConversations,
     selectChannel,
+    toggleStarConversation,
     refreshActiveSession,
     openSlackInBrowser,
     setActivePanel,
@@ -32,7 +33,6 @@ export function ChannelSidebar() {
   const toggleSection = (name: string) =>
     setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }));
 
-  const { starredIds, toggleStar } = useSidebarFavorites(activeWorkspaceId);
   const { width, updateWidth } = useSidebarWidth();
 
   const handleSelectChannel = useCallback(
@@ -45,7 +45,6 @@ export function ChannelSidebar() {
   const { starred, customSections, channels, directMessages, apps } = useSidebarSections({
     conversations,
     filter,
-    starredIds,
     activeChannelId,
     onSelectChannel: handleSelectChannel,
   });
@@ -64,18 +63,21 @@ export function ChannelSidebar() {
     window.addEventListener("mouseup", onUp);
   };
 
-  const renderRow = (conv: Conversation) => (
-    <ConversationRow
-      key={conv.id}
-      conversation={conv}
-      active={conv.id === activeChannelId}
-      loading={loadingMessages && conv.id === activeChannelId}
-      isSelfDm={Boolean(conv.dmUserId && conv.dmUserId === activeWorkspace.userId)}
-      starred={starredIds.includes(conv.id)}
-      onSelect={() => handleSelectChannel(conv.id)}
-      onToggleStar={() => toggleStar(conv.id)}
-    />
-  );
+  const renderRow = (conv: Conversation) => {
+    const isStarred = conv.sectionName === "Starred";
+    return (
+      <ConversationRow
+        key={conv.id}
+        conversation={conv}
+        active={conv.id === activeChannelId}
+        loading={loadingMessages && conv.id === activeChannelId}
+        isSelfDm={Boolean(conv.dmUserId && conv.dmUserId === activeWorkspace.userId)}
+        starred={isStarred}
+        onSelect={() => handleSelectChannel(conv.id)}
+        onToggleStar={() => void toggleStarConversation(conv.id, !isStarred)}
+      />
+    );
+  };
 
   return (
     <aside

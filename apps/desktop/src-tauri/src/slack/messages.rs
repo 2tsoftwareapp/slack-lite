@@ -121,14 +121,21 @@ impl SlackApiClient {
         Ok(())
     }
 
-    pub async fn add_reaction(&self, channel_id: &str, ts: &str, name: &str) -> AppResult<()> {
+    pub async fn toggle_reaction(&self, channel_id: &str, ts: &str, name: &str) -> AppResult<()> {
+        let clean = name.trim_matches(':').to_string();
         let params = vec![
             ("channel", channel_id.to_string()),
             ("timestamp", ts.to_string()),
-            ("name", name.trim_matches(':').to_string()),
+            ("name", clean),
         ];
-        let _ = self.call("reactions.add", &params).await?;
-        Ok(())
+        match self.call("reactions.add", &params).await {
+            Ok(_) => Ok(()),
+            Err(AppError::SlackApi { ref code, .. }) if code == "already_reacted" => {
+                let _ = self.call("reactions.remove", &params).await?;
+                Ok(())
+            }
+            Err(err) => Err(err),
+        }
     }
 
     pub async fn search_messages(

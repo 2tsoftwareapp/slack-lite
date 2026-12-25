@@ -9,7 +9,7 @@ type StoreGet = () => AppStore;
 
 export type MessageMutationActions = Pick<
   MessagingSlice,
-  "sendMessage" | "editMessage" | "deleteMessage" | "addReaction"
+  "sendMessage" | "editMessage" | "deleteMessage" | "addReaction" | "toggleStarConversation"
 >;
 
 export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMutationActions {
@@ -106,7 +106,7 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
     },
 
     addReaction: async (ts, name) => {
-      const { activeWorkspaceId, activeChannelId } = get();
+      const { activeWorkspaceId, activeChannelId, activeThreadTs } = get();
       if (!activeWorkspaceId || !activeChannelId) return;
 
       const result = await runAsyncAction({
@@ -124,7 +124,32 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
         get().activeChannelId === activeChannelId
       ) {
         await get().selectChannel(activeChannelId, true);
+        if (activeThreadTs && get().activeThreadTs === activeThreadTs) {
+          await get().openThread(activeThreadTs);
+        }
       }
+    },
+
+    toggleStarConversation: async (channelId, starred) => {
+      const { activeWorkspaceId } = get();
+      if (!activeWorkspaceId) return;
+
+      await runAsyncAction({
+        key: `conversations:star:${channelId}`,
+        mode: "drop",
+        timeoutMs: 15_000,
+        onStart: () => {},
+        task: () => tauriApi.setChannelStarred(activeWorkspaceId, channelId, starred),
+        onSuccess: () => {
+          if (get().activeWorkspaceId !== activeWorkspaceId) return;
+          set((state) => ({
+            conversations: state.conversations.map((c) =>
+              c.id === channelId ? { ...c, sectionName: starred ? "Starred" : null } : c,
+            ),
+          }));
+        },
+        onError: (err) => set({ messageError: err }),
+      });
     },
   };
 }

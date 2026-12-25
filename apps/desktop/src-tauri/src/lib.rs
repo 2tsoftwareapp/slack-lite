@@ -61,6 +61,7 @@ pub fn run() {
             commands::slack::get_thread,
             commands::slack::search_messages,
             commands::slack::download_file,
+            commands::slack::set_channel_starred,
             commands::metrics::get_runtime_metrics,
         ])
         .run(tauri::generate_context!())

@@ -5,8 +5,16 @@ import { formatSlackDate, formatSlackTs } from "@/components/ui";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
 
 export function SearchPanel() {
-  const { searchOpen, searchQuery, searchResults, searchReq, searching, setSearchOpen, runSearch } =
-    useAppStore();
+  const {
+    searchOpen,
+    searchQuery,
+    searchResults,
+    searchReq,
+    searching,
+    setSearchOpen,
+    runSearch,
+    selectChannel,
+  } = useAppStore();
   const [input, setInput] = useState(searchQuery);
 
   if (!searchOpen) return null;
@@ -37,7 +45,7 @@ export function SearchPanel() {
             autoFocus
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Search Slack or local cache..."
+            placeholder="Search live Slack & local >90d archive..."
             className="flex-1 bg-transparent text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
           />
         </div>
@@ -60,9 +68,15 @@ export function SearchPanel() {
           </p>
         ) : (
           searchResults.map((msg) => (
-            <div
+            <button
               key={`${msg.channelId}-${msg.ts}`}
-              className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3 text-xs"
+              type="button"
+              onClick={() => {
+                if (msg.channelId && msg.channelId !== "unknown") {
+                  void selectChannel(msg.channelId, false);
+                }
+              }}
+              className="block w-full rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3 text-left text-xs transition-colors hover:border-[var(--sl-link)]"
             >
               <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--sl-text-muted)]">
                 <span className="font-semibold text-[var(--sl-text-primary)]">
@@ -75,7 +89,7 @@ export function SearchPanel() {
               <div className="line-clamp-4">
                 <SlackMessageText text={msg.text} />
               </div>
-            </div>
+            </button>
           ))
         )}
       </div>

@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
+use crate::error::AppResult;
 use crate::slack::client::SlackApiClient;
 
 #[derive(Debug, Default, Clone)]
@@ -42,6 +43,41 @@ impl SlackApiClient {
 
         meta
     }
+
+    /// Stars or unstars a conversation directly on Slack using sidebar sections
+    /// (`users.channelSections.channels.bulkUpdate`) with fallback to `stars.add`/`stars.remove`.
+    pub async fn set_channel_starred(&self, channel_id: &str, starred: bool) -> AppResult<()> {
+        if let Ok(sections) = self.call("users.channelSections.list", &[]).await {
+            if let Some(stars_section_id) = find_stars_section_id(&sections) {
+                let payload = json!([{
+                    "channel_section_id": stars_section_id,
+                    "channel_ids": [channel_id],
+                }])
+                .to_string();
+                let key = if starred { "insert" } else { "remove" };
+                if self
+                    .call("users.channelSections.channels.bulkUpdate", &[(key, payload)])
+                    .await
+                    .is_ok()
+                {
+                    return Ok(());
+                }
+            }
+        }
+
+        let method = if starred { "stars.add" } else { "stars.remove" };
+        let _ = self.call(method, &[("channel", channel_id.to_string())]).await?;
+        Ok(())
+    }
+}
+
+fn find_stars_section_id(data: &Value) -> Option<String> {
+    data.get("channel_sections")?
+        .as_array()?
+        .iter()
+        .find(|s| s.get("type").and_then(Value::as_str) == Some("stars"))
+        .and_then(|s| s.get("channel_section_id").and_then(Value::as_str))
+        .map(str::to_string)
 }
 
 fn parse_counts_group(

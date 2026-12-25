@@ -106,6 +106,21 @@ impl LocalDatabase {
         Ok(())
     }
 
+    pub async fn get_sync_cursor(
+        &self,
+        workspace_id: &str,
+        resource_id: &str,
+    ) -> AppResult<Option<String>> {
+        let cursor: Option<Option<String>> = sqlx::query_scalar(
+            "SELECT cursor FROM sync_cursors WHERE workspace_id = ?1 AND resource_id = ?2",
+        )
+        .bind(workspace_id)
+        .bind(resource_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(cursor.flatten().filter(|s| !s.trim().is_empty()))
+    }
+
     pub async fn counts(&self) -> AppResult<(i64, i64, i64)> {
         let ws: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM workspaces")
             .fetch_one(&self.pool)
@@ -200,5 +215,51 @@ mod tests {
             .map(|w| w.id)
             .collect();
         assert_eq!(ordered, vec!["T1", "T2"]);
+    }
+
+    #[tokio::test]
+    async fn archive_pagination_preserves_messages_beyond_90_day_window() {
+        let db = LocalDatabase::connect_in_memory().await.unwrap();
+        let make_msg = |ts: &str, text: &str, created_at: i64| Message {
+            workspace_id: "T1".into(),
+            channel_id: "C1".into(),
+            ts: ts.into(),
+            user_id: Some("U1".into()),
+            user_name: Some("alice".into()),
+            avatar_url: None,
+            text: text.into(),
+            thread_ts: None,
+            reply_count: 0,
+            edited_ts: None,
+            deleted: false,
+            reactions: vec![],
+            files: vec![],
+            attachments: vec![],
+            created_at,
+        };
+
+        // 120-day-old archived message + recent message
+        let old = make_msg("1600000000.000100", "old-archived-msg", 1600000000);
+        let mid = make_msg("1700000000.000100", "mid-msg", 1700000000);
+        let fresh = make_msg("1750000000.000100", "fresh-live-msg", 1750000000);
+        db.upsert_messages(&[old, mid]).await.unwrap();
+
+        // Syncing only fresh live message must NOT erase older archived messages.
+        db.upsert_messages(&[fresh]).await.unwrap();
+        let latest_page = db.list_messages("T1", "C1", 2).await.unwrap();
+        assert_eq!(
+            latest_page.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(),
+            vec!["mid-msg", "fresh-live-msg"]
+        );
+
+        let oldest_in_page = latest_page.first().unwrap().ts.as_str();
+        assert!(db.has_messages_before("T1", "C1", oldest_in_page).await.unwrap());
+
+        let archived_page = db
+            .list_messages_before("T1", "C1", oldest_in_page, 10)
+            .await
+            .unwrap();
+        assert_eq!(archived_page.len(), 1);
+        assert_eq!(archived_page[0].text, "old-archived-msg");
     }
 }

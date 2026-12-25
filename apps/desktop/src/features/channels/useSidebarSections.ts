@@ -12,15 +12,13 @@ export interface CustomSidebarSection {
 export function useSidebarSections(params: {
   conversations: Conversation[];
   filter: string;
-  starredIds: string[];
   activeChannelId: string | null;
   onSelectChannel: (channelId: string) => void;
 }) {
-  const { conversations, filter, starredIds, activeChannelId, onSelectChannel } = params;
+  const { conversations, filter, activeChannelId, onSelectChannel } = params;
 
   const grouped = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    const localStarred = new Set(starredIds);
     const matches = q
       ? conversations.filter((c) => formatConversationName(c).toLowerCase().includes(q))
       : conversations;
@@ -33,7 +31,7 @@ export function useSidebarSections(params: {
 
     // Preserve the exact backend/Slack order inside each bucket.
     for (const conv of matches) {
-      if (localStarred.has(conv.id) || conv.sectionName === "Starred") {
+      if (conv.sectionName === "Starred") {
         starred.push(conv);
         continue;
       }
@@ -66,7 +64,7 @@ export function useSidebarSections(params: {
     ].map((c) => c.id);
 
     return { starred, customSections, channels, directMessages, apps, orderedIds };
-  }, [conversations, filter, starredIds]);
+  }, [conversations, filter]);
 
   const navBindings = useMemo<KeyBinding[]>(
     () => [
