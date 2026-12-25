@@ -9,6 +9,8 @@ export type {
   DownloadedFile,
   ImportSessionResult,
   Message,
+  MessageAttachment,
+  MessageFile,
   MessagePage,
   Reaction,
   RuntimeMetrics,

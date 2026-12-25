@@ -80,6 +80,27 @@ export interface Reaction {
   users: string[];
 }
 
+export interface MessageFile {
+  id: string;
+  name: string;
+  title: string | null;
+  mimetype: string | null;
+  filetype: string | null;
+  size: number | null;
+  urlPrivate: string | null;
+  thumbUrl: string | null;
+}
+
+export interface MessageAttachment {
+  title: string | null;
+  titleLink: string | null;
+  text: string | null;
+  fallback: string | null;
+  serviceName: string | null;
+  authorName: string | null;
+  imageUrl: string | null;
+}
+
 export interface Message {
   workspaceId: string;
   channelId: string;
@@ -93,6 +114,8 @@ export interface Message {
   editedTs: string | null;
   deleted: boolean;
   reactions: Reaction[];
+  files: MessageFile[];
+  attachments: MessageAttachment[];
   createdAt: number;
 }
 

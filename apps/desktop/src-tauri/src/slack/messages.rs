@@ -62,6 +62,8 @@ impl SlackApiClient {
             edited_ts: None,
             deleted: false,
             reactions: vec![],
+            files: vec![],
+            attachments: vec![],
             created_at,
         })
     }
@@ -104,6 +106,8 @@ impl SlackApiClient {
             edited_ts: Some(ts.to_string()),
             deleted: false,
             reactions: vec![],
+            files: vec![],
+            attachments: vec![],
             created_at,
         })
     }

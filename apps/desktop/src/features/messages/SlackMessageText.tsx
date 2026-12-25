@@ -1,19 +1,48 @@
 import { useMemo } from "react";
-import { parseSlackText } from "@/lib/slackFormat";
+import { parseSlackText, splitSlackBlocks } from "@/lib/slackFormat";
 
 interface SlackMessageTextProps {
   text: string;
+  hasAttachments?: boolean;
 }
 
-export function SlackMessageText({ text }: SlackMessageTextProps) {
-  const tokens = useMemo(() => parseSlackText(text), [text]);
+export function SlackMessageText({ text, hasAttachments = false }: SlackMessageTextProps) {
+  const blocks = useMemo(() => splitSlackBlocks(text), [text]);
 
-  if (tokens.length === 0) {
+  if (blocks.length === 0) {
+    if (hasAttachments) return null;
     return <span className="italic text-[var(--sl-text-muted)]">(empty message)</span>;
   }
 
   return (
-    <div className="whitespace-pre-wrap break-words text-[14px] leading-[1.46] text-[var(--sl-text-secondary)]">
+    <div className="space-y-1 text-[14px] leading-[1.46] text-[var(--sl-text-secondary)]">
+      {blocks.map((block, bIdx) => {
+        const content = <InlineTokens text={block.content} />;
+        if (block.kind === "quote") {
+          return (
+            <blockquote
+              key={bIdx}
+              className="my-1 border-l border-[var(--sl-text-muted)]/60 pl-3 text-[var(--sl-text-muted)]"
+            >
+              {content}
+            </blockquote>
+          );
+        }
+        return (
+          <div key={bIdx} className="whitespace-pre-wrap break-words">
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function InlineTokens({ text }: { text: string }) {
+  const tokens = useMemo(() => parseSlackText(text), [text]);
+
+  return (
+    <>
       {tokens.map((token, idx) => {
         switch (token.type) {
           case "bold":
@@ -70,10 +99,16 @@ export function SlackMessageText({ text }: SlackMessageTextProps) {
                 {token.label}
               </span>
             );
+          case "emoji":
+            return (
+              <span key={idx} className="text-[15px] leading-none">
+                {token.value}
+              </span>
+            );
           default:
             return <span key={idx}>{token.value}</span>;
         }
       })}
-    </div>
+    </>
   );
 }

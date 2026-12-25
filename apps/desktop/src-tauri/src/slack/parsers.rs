@@ -1,8 +1,11 @@
 use std::collections::HashMap;
 
+use regex::Regex;
 use serde_json::Value;
 
-use crate::models::{CachedUser, Conversation, ConversationType, Message, Reaction};
+use crate::models::{
+    CachedUser, Conversation, ConversationType, Message, MessageAttachment, MessageFile, Reaction,
+};
 
 pub fn parse_conversation(
     workspace_id: &str,
@@ -52,24 +55,13 @@ pub fn parse_conversation(
         false
     };
 
-    let topic = ch
-        .pointer("/topic/value")
-        .and_then(Value::as_str)
-        .filter(|s| !s.trim().is_empty())
-        .map(str::to_string);
-    let purpose = ch
-        .pointer("/purpose/value")
-        .and_then(Value::as_str)
-        .filter(|s| !s.trim().is_empty())
-        .map(str::to_string);
-
     Some(Conversation {
         id,
         workspace_id: workspace_id.to_string(),
         name,
         conversation_type,
-        topic,
-        purpose,
+        topic: non_empty_str(ch.pointer("/topic/value")),
+        purpose: non_empty_str(ch.pointer("/purpose/value")),
         is_archived: ch
             .get("is_archived")
             .and_then(Value::as_bool)
@@ -82,10 +74,7 @@ pub fn parse_conversation(
         dm_user_id,
         avatar_url,
         is_bot,
-        last_message_ts: ch
-            .pointer("/latest/ts")
-            .and_then(Value::as_str)
-            .map(str::to_string),
+        last_message_ts: non_empty_str(ch.pointer("/latest/ts")),
         sort_order: None,
         has_unreads: false,
         mention_count: 0,
@@ -109,35 +98,63 @@ pub fn parse_message(
     let cached_user = user_id.as_deref().and_then(|id| users.get(id));
     let user_name = cached_user
         .map(CachedUser::preferred_name)
-        .or_else(|| item.get("username").and_then(Value::as_str).map(str::to_string))
-        .or_else(|| {
-            item.pointer("/bot_profile/name")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        })
+        .or_else(|| non_empty_str(item.get("username")))
+        .or_else(|| non_empty_str(item.pointer("/bot_profile/name")))
         .or_else(|| user_id.clone());
 
     let avatar_url = cached_user.and_then(|u| u.avatar_url.clone());
-    let text = item
-        .get("text")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
-    let thread_ts = item
-        .get("thread_ts")
-        .and_then(Value::as_str)
-        .map(str::to_string);
-    let reply_count = item
-        .get("reply_count")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
-    let edited_ts = item
-        .pointer("/edited/ts")
-        .and_then(Value::as_str)
-        .map(str::to_string);
+    let raw_text = item.get("text").and_then(Value::as_str).unwrap_or("");
+    let text = resolve_user_mentions(raw_text, users);
 
-    let reactions = item
-        .get("reactions")
+    let created_at = ts
+        .split('.')
+        .next()
+        .and_then(|sec| sec.parse::<i64>().ok())
+        .unwrap_or(0);
+
+    Some(Message {
+        workspace_id: workspace_id.to_string(),
+        channel_id: channel_id.to_string(),
+        ts,
+        user_id,
+        user_name,
+        avatar_url,
+        text,
+        thread_ts: non_empty_str(item.get("thread_ts")),
+        reply_count: item.get("reply_count").and_then(Value::as_i64).unwrap_or(0),
+        edited_ts: non_empty_str(item.pointer("/edited/ts")),
+        deleted: false,
+        reactions: parse_reactions(item),
+        files: parse_files(item),
+        attachments: parse_attachments(item),
+        created_at,
+    })
+}
+
+fn non_empty_str(val: Option<&Value>) -> Option<String> {
+    val.and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_string)
+}
+
+fn resolve_user_mentions(raw: &str, users: &HashMap<String, CachedUser>) -> String {
+    if !raw.contains("<@") || users.is_empty() {
+        return raw.to_string();
+    }
+    let re = Regex::new(r"<@([UW][A-Z0-9]+)>").expect("valid mention regex");
+    re.replace_all(raw, |caps: &regex::Captures| {
+        let uid = &caps[1];
+        if let Some(user) = users.get(uid) {
+            format!("<@{}|{}>", uid, user.preferred_name())
+        } else {
+            caps[0].to_string()
+        }
+    })
+    .into_owned()
+}
+
+fn parse_reactions(item: &Value) -> Vec<Reaction> {
+    item.get("reactions")
         .and_then(Value::as_array)
         .map(|arr| {
             arr.iter()
@@ -162,27 +179,63 @@ pub fn parse_message(
                 })
                 .collect()
         })
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
 
-    let created_at = ts
-        .split('.')
-        .next()
-        .and_then(|sec| sec.parse::<i64>().ok())
-        .unwrap_or(0);
+fn parse_files(item: &Value) -> Vec<MessageFile> {
+    item.get("files")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|f| {
+                    let id = f.get("id").and_then(Value::as_str)?.to_string();
+                    let name = non_empty_str(f.get("name"))
+                        .or_else(|| non_empty_str(f.get("title")))
+                        .unwrap_or_else(|| id.clone());
+                    let url_private = non_empty_str(f.get("url_private_download"))
+                        .or_else(|| non_empty_str(f.get("url_private")));
+                    let thumb_url = non_empty_str(f.get("thumb_480"))
+                        .or_else(|| non_empty_str(f.get("thumb_360")))
+                        .or_else(|| non_empty_str(f.get("thumb_160")));
+                    Some(MessageFile {
+                        id,
+                        name,
+                        title: non_empty_str(f.get("title")),
+                        mimetype: non_empty_str(f.get("mimetype")),
+                        filetype: non_empty_str(f.get("filetype")),
+                        size: f.get("size").and_then(Value::as_i64),
+                        url_private,
+                        thumb_url,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
 
-    Some(Message {
-        workspace_id: workspace_id.to_string(),
-        channel_id: channel_id.to_string(),
-        ts,
-        user_id,
-        user_name,
-        avatar_url,
-        text,
-        thread_ts,
-        reply_count,
-        edited_ts,
-        deleted: false,
-        reactions,
-        created_at,
-    })
+fn parse_attachments(item: &Value) -> Vec<MessageAttachment> {
+    item.get("attachments")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .map(|a| MessageAttachment {
+                    title: non_empty_str(a.get("title")),
+                    title_link: non_empty_str(a.get("title_link"))
+                        .or_else(|| non_empty_str(a.get("from_url"))),
+                    text: non_empty_str(a.get("text")),
+                    fallback: non_empty_str(a.get("fallback")),
+                    service_name: non_empty_str(a.get("service_name")),
+                    author_name: non_empty_str(a.get("author_name")),
+                    image_url: non_empty_str(a.get("image_url"))
+                        .or_else(|| non_empty_str(a.get("thumb_url"))),
+                })
+                .filter(|a| {
+                    a.title.is_some()
+                        || a.text.is_some()
+                        || a.fallback.is_some()
+                        || a.image_url.is_some()
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }

@@ -1,0 +1,83 @@
+const EMOJI_MAP: Record<string, string> = {
+  "+1": "👍",
+  thumbsup: "👍",
+  "-1": "👎",
+  thumbsdown: "👎",
+  eyes: "👀",
+  heart: "❤️",
+  fire: "🔥",
+  tada: "🎉",
+  rocket: "🚀",
+  white_check_mark: "✅",
+  heavy_check_mark: "✔️",
+  x: "❌",
+  warning: "⚠️",
+  clown_face: "🤡",
+  joy: "😂",
+  rofl: "🤣",
+  sob: "😭",
+  smile: "😄",
+  grinning: "😀",
+  laughing: "😆",
+  sweat_smile: "😅",
+  slightly_smiling_face: "🙂",
+  wink: "😉",
+  thinking_face: "🤔",
+  dizzy_face: "😵",
+  exploding_head: "🤯",
+  sunglasses: "😎",
+  skull: "💀",
+  pray: "🙏",
+  clap: "👏",
+  raised_hands: "🙌",
+  wave: "👋",
+  ok_hand: "👌",
+  muscle: "💪",
+  "100": "💯",
+  sparkles: "✨",
+  star: "⭐",
+  zap: "⚡",
+  bulb: "💡",
+  bug: "🐛",
+  memo: "📝",
+  wrench: "🔧",
+  hammer: "🔨",
+  lock: "🔒",
+  key: "🔑",
+  link: "🔗",
+  pin: "📌",
+  pushpin: "📌",
+  bell: "🔔",
+  speech_balloon: "💬",
+  point_right: "👉",
+  point_up: "☝️",
+  shrug: "🤷",
+  facepalm: "🤦",
+  coffee: "☕",
+  beer: "🍺",
+  party_popper: "🎉",
+  cry: "😢",
+  angry: "😠",
+  confused: "😕",
+  neutral_face: "😐",
+  scream: "😱",
+};
+
+export const QUICK_REACTIONS = [
+  { name: "+1", emoji: "👍" },
+  { name: "eyes", emoji: "👀" },
+  { name: "white_check_mark", emoji: "✅" },
+  { name: "heart", emoji: "❤️" },
+  { name: "tada", emoji: "🎉" },
+  { name: "joy", emoji: "😂" },
+] as const;
+
+export function resolveSlackEmoji(shortcode: string): string | null {
+  const base = shortcode.replace(/^:+|:+$/g, "").split("::")[0]?.toLowerCase();
+  if (!base) return null;
+  return EMOJI_MAP[base] ?? null;
+}
+
+export function formatReactionLabel(name: string): string {
+  return resolveSlackEmoji(name) ?? `:${name}:`;
+}

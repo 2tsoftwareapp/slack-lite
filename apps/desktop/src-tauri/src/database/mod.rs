@@ -56,6 +56,8 @@ impl LocalDatabase {
             "ALTER TABLE conversations ADD COLUMN has_unreads INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE conversations ADD COLUMN mention_count INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE conversations ADD COLUMN section_name TEXT",
+            "ALTER TABLE messages ADD COLUMN files_json TEXT",
+            "ALTER TABLE messages ADD COLUMN attachments_json TEXT",
         ] {
             let _ = sqlx::query(alter).execute(&self.pool).await;
         }
@@ -155,6 +157,8 @@ mod tests {
             edited_ts: None,
             deleted: false,
             reactions: vec![],
+            files: vec![],
+            attachments: vec![],
             created_at: 1700000000,
         };
         db.upsert_messages(&[msg]).await.unwrap();

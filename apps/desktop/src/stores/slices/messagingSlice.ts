@@ -160,6 +160,24 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
     }
   },
 
+  editMessage: async (ts, text) => {
+    const { activeWorkspaceId, activeChannelId } = get();
+    const trimmed = text.trim();
+    if (!activeWorkspaceId || !activeChannelId || !trimmed) return false;
+    try {
+      const updated = await tauriApi.editMessage(activeWorkspaceId, activeChannelId, ts, trimmed);
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m.ts === ts ? { ...m, text: updated.text, editedTs: updated.editedTs ?? ts } : m,
+        ),
+      }));
+      return true;
+    } catch (err) {
+      set({ messageError: normalizeCommandError(err) });
+      return false;
+    }
+  },
+
   deleteMessage: async (ts) => {
     const { activeWorkspaceId, activeChannelId } = get();
     if (!activeWorkspaceId || !activeChannelId) return;

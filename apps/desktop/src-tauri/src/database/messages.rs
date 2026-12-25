@@ -2,11 +2,19 @@ use sqlx::{sqlite::SqliteRow, Row};
 
 use crate::database::LocalDatabase;
 use crate::error::AppResult;
-use crate::models::{Message, Reaction};
+use crate::models::{Message, MessageAttachment, MessageFile, Reaction};
 
 fn row_to_message(row: &SqliteRow) -> Message {
     let reactions: Vec<Reaction> = row
         .get::<Option<String>, _>("reactions_json")
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    let files: Vec<MessageFile> = row
+        .get::<Option<String>, _>("files_json")
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    let attachments: Vec<MessageAttachment> = row
+        .get::<Option<String>, _>("attachments_json")
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
 
@@ -23,6 +31,8 @@ fn row_to_message(row: &SqliteRow) -> Message {
         edited_ts: row.get("edited_ts"),
         deleted: row.get::<i64, _>("deleted") != 0,
         reactions,
+        files,
+        attachments,
         created_at: row.get("created_at"),
     }
 }
@@ -36,12 +46,16 @@ impl LocalDatabase {
         for msg in messages {
             let reactions_json =
                 serde_json::to_string(&msg.reactions).unwrap_or_else(|_| "[]".into());
+            let files_json = serde_json::to_string(&msg.files).unwrap_or_else(|_| "[]".into());
+            let attachments_json =
+                serde_json::to_string(&msg.attachments).unwrap_or_else(|_| "[]".into());
             sqlx::query(
                 r#"
                 INSERT INTO messages (
                     workspace_id, channel_id, ts, user_id, user_name, avatar_url,
-                    text, thread_ts, reply_count, edited_ts, deleted, reactions_json, created_at
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                    text, thread_ts, reply_count, edited_ts, deleted,
+                    reactions_json, files_json, attachments_json, created_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
                 ON CONFLICT(workspace_id, channel_id, ts) DO UPDATE SET
                     user_id = COALESCE(excluded.user_id, messages.user_id),
                     user_name = COALESCE(excluded.user_name, messages.user_name),
@@ -51,7 +65,9 @@ impl LocalDatabase {
                     reply_count = excluded.reply_count,
                     edited_ts = COALESCE(excluded.edited_ts, messages.edited_ts),
                     deleted = excluded.deleted,
-                    reactions_json = excluded.reactions_json
+                    reactions_json = excluded.reactions_json,
+                    files_json = excluded.files_json,
+                    attachments_json = excluded.attachments_json
                 "#,
             )
             .bind(&msg.workspace_id)
@@ -66,6 +82,8 @@ impl LocalDatabase {
             .bind(&msg.edited_ts)
             .bind(if msg.deleted { 1 } else { 0 })
             .bind(reactions_json)
+            .bind(files_json)
+            .bind(attachments_json)
             .bind(msg.created_at)
             .execute(&mut *tx)
             .await?;
@@ -83,7 +101,8 @@ impl LocalDatabase {
         let rows = sqlx::query(
             r#"
             SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
-                   text, thread_ts, reply_count, edited_ts, deleted, reactions_json, created_at
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
             FROM messages
             WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
             ORDER BY CAST(ts AS REAL) DESC
@@ -128,7 +147,8 @@ impl LocalDatabase {
         let rows = sqlx::query(
             r#"
             SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
-                   text, thread_ts, reply_count, edited_ts, deleted, reactions_json, created_at
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
             FROM messages
             WHERE workspace_id = ?1 AND deleted = 0 AND text LIKE ?2
             ORDER BY CAST(ts AS REAL) DESC

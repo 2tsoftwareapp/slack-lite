@@ -76,6 +76,7 @@ export interface MessagingSlice {
   selectChannel: (channelId: string, forceRefresh?: boolean) => Promise<void>;
   loadMoreMessages: () => Promise<void>;
   sendMessage: (text: string, threadTs?: string) => Promise<boolean>;
+  editMessage: (ts: string, text: string) => Promise<boolean>;
   deleteMessage: (ts: string) => Promise<void>;
   addReaction: (ts: string, name: string) => Promise<void>;
   openThread: (threadTs: string) => Promise<void>;

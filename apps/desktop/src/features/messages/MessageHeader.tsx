@@ -1,4 +1,4 @@
-import { Database, Hash, Lock, RefreshCw, Users } from "lucide-react";
+import { Database, Hash, Info, Lock, RefreshCw, Users } from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import type { Conversation } from "@/types";
@@ -7,10 +7,19 @@ interface MessageHeaderProps {
   channel: Conversation;
   fromCache: boolean;
   loading: boolean;
+  detailsOpen: boolean;
+  onToggleDetails: () => void;
   onSync: () => void;
 }
 
-export function MessageHeader({ channel, fromCache, loading, onSync }: MessageHeaderProps) {
+export function MessageHeader({
+  channel,
+  fromCache,
+  loading,
+  detailsOpen,
+  onToggleDetails,
+  onSync,
+}: MessageHeaderProps) {
   const displayName = formatConversationName(channel);
   const isIm = channel.conversationType === "im";
   const ChannelIcon =
@@ -21,9 +30,14 @@ export function MessageHeader({ channel, fromCache, loading, onSync }: MessageHe
         : Hash;
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-5">
+    <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-4">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={onToggleDetails}
+          title="View conversation details"
+          className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-[var(--sl-canvas-hover)]"
+        >
           {isIm ? (
             channel.avatarUrl ? (
               <img
@@ -42,7 +56,8 @@ export function MessageHeader({ channel, fromCache, loading, onSync }: MessageHe
           <h1 className="truncate text-[15px] font-bold text-[var(--sl-text-primary)]">
             {displayName}
           </h1>
-        </div>
+        </button>
+
         {channel.topic && (
           <p className="hidden truncate border-l border-[var(--sl-canvas-border)] pl-2.5 text-xs text-[var(--sl-text-muted)] md:block">
             {channel.topic}
@@ -50,7 +65,19 @@ export function MessageHeader({ channel, fromCache, loading, onSync }: MessageHe
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
+        {channel.numMembers && channel.numMembers > 0 && (
+          <button
+            type="button"
+            onClick={onToggleDetails}
+            title={`${channel.numMembers} members`}
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2 py-1 font-mono text-[11px] text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
+          >
+            <Users className="h-3 w-3" />
+            {channel.numMembers}
+          </button>
+        )}
+
         <span
           className="inline-flex items-center gap-1 rounded border border-[var(--sl-badge-border)] bg-[var(--sl-badge-bg)] px-2 py-0.5 font-mono text-[10px]"
           style={{
@@ -70,6 +97,20 @@ export function MessageHeader({ channel, fromCache, loading, onSync }: MessageHe
         >
           <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
           Sync
+        </button>
+
+        <button
+          type="button"
+          title="Conversation details"
+          onClick={onToggleDetails}
+          className={cn(
+            "rounded-md p-1.5 transition-colors",
+            detailsOpen
+              ? "bg-[var(--sl-canvas-elevated)] text-[var(--sl-link)]"
+              : "text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]",
+          )}
+        >
+          <Info className="h-4 w-4" />
         </button>
       </div>
     </header>

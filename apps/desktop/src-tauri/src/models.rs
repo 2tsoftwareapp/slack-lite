@@ -155,6 +155,31 @@ pub struct Reaction {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct MessageFile {
+    pub id: String,
+    pub name: String,
+    pub title: Option<String>,
+    pub mimetype: Option<String>,
+    pub filetype: Option<String>,
+    pub size: Option<i64>,
+    pub url_private: Option<String>,
+    pub thumb_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MessageAttachment {
+    pub title: Option<String>,
+    pub title_link: Option<String>,
+    pub text: Option<String>,
+    pub fallback: Option<String>,
+    pub service_name: Option<String>,
+    pub author_name: Option<String>,
+    pub image_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Message {
     pub workspace_id: String,
     pub channel_id: String,
@@ -168,6 +193,10 @@ pub struct Message {
     pub edited_ts: Option<String>,
     pub deleted: bool,
     pub reactions: Vec<Reaction>,
+    #[serde(default)]
+    pub files: Vec<MessageFile>,
+    #[serde(default)]
+    pub attachments: Vec<MessageAttachment>,
     pub created_at: i64,
 }
 
