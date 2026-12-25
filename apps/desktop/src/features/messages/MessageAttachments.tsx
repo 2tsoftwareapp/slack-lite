@@ -11,18 +11,21 @@ import {
 import { runAsyncAction, type AsyncState } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
 import { formatFileSize } from "@/components/ui";
+import { SlackMessageText } from "./SlackMessageText";
 import type { MessageAttachment, MessageFile } from "@/types";
 
 interface MessageAttachmentsProps {
   workspaceId: string;
   files: MessageFile[];
   attachments: MessageAttachment[];
+  highlightTokens?: string[];
 }
 
 export function MessageAttachments({
   workspaceId,
   files,
   attachments,
+  highlightTokens,
 }: MessageAttachmentsProps) {
   const [downloadStates, setDownloadStates] = useState<Record<string, AsyncState>>({});
   const [downloadedPath, setDownloadedPath] = useState<Record<string, string>>({});
@@ -127,13 +130,14 @@ export function MessageAttachments({
         </div>
       )}
 
+      {/* Real Slack 4px left-bar attachments (link unfurls, GitHub/Jira cards, bots) */}
       {attachments.map((att, idx) => (
         <div
           key={idx}
-          className="max-w-lg rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3.5 py-2.5 text-xs"
+          className="max-w-xl rounded-r-md border-l-4 border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]/50 py-1.5 pr-3 pl-3.5 text-xs"
         >
           {(att.serviceName || att.authorName) && (
-            <p className="mb-0.5 text-[11px] font-semibold text-[var(--sl-text-muted)]">
+            <p className="mb-0.5 text-[11px] font-bold text-[var(--sl-text-muted)]">
               {att.serviceName || att.authorName}
             </p>
           )}
@@ -143,18 +147,29 @@ export function MessageAttachments({
                 href={att.titleLink}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-[var(--sl-link)] hover:underline"
+                className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--sl-link)] hover:underline"
               >
                 <span>{att.title}</span>
                 <ExternalLink className="h-3 w-3 shrink-0" />
               </a>
             ) : (
-              <p className="font-semibold text-[var(--sl-text-primary)]">{att.title}</p>
+              <p className="text-[13px] font-bold text-[var(--sl-text-primary)]">{att.title}</p>
             ))}
           {(att.text || att.fallback) && (
-            <p className="mt-1 whitespace-pre-wrap text-[var(--sl-text-secondary)]">
-              {att.text || att.fallback}
-            </p>
+            <div className="mt-1">
+              <SlackMessageText
+                text={att.text || att.fallback || ""}
+                highlightTokens={highlightTokens}
+              />
+            </div>
+          )}
+          {att.imageUrl && (
+            <img
+              src={att.imageUrl}
+              alt={att.title || "Attachment preview"}
+              loading="lazy"
+              className="mt-2 max-h-60 rounded-md border border-[var(--sl-canvas-border)] object-contain"
+            />
           )}
         </div>
       ))}

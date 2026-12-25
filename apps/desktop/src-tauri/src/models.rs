@@ -209,6 +209,8 @@ pub struct MessagePage {
     pub messages: Vec<Message>,
     pub next_cursor: Option<String>,
     pub has_more: bool,
+    #[serde(default)]
+    pub has_newer: bool,
     pub from_cache: bool,
 }
 

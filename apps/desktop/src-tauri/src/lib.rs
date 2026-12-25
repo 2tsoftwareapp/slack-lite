@@ -54,6 +54,7 @@ pub fn run() {
             commands::slack::set_active_workspace,
             commands::slack::list_conversations,
             commands::slack::get_messages,
+            commands::slack::get_messages_around,
             commands::slack::send_message,
             commands::slack::edit_message,
             commands::slack::delete_message,

@@ -32,6 +32,14 @@ pub trait SlackProvider: Send + Sync {
         force_refresh: bool,
     ) -> AppResult<MessagePage>;
 
+    async fn get_messages_around(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        target_ts: &str,
+        limit: u32,
+    ) -> AppResult<MessagePage>;
+
     async fn send_message(
         &self,
         workspace_id: &str,

@@ -72,6 +72,7 @@ export interface MessagingSlice {
   messages: Message[];
   messagesCursor: string | null;
   messagesHasMore: boolean;
+  messagesHasNewer: boolean;
   messagesFromCache: boolean;
   messagesReq: AsyncState;
   loadMoreReq: AsyncState;

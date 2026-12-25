@@ -53,6 +53,20 @@ pub async fn get_messages(
 }
 
 #[tauri::command]
+pub async fn get_messages_around(
+    workspace_id: String,
+    channel_id: String,
+    target_ts: String,
+    limit: Option<u32>,
+    state: State<'_, AppState>,
+) -> AppResult<MessagePage> {
+    state
+        .provider
+        .get_messages_around(&workspace_id, &channel_id, &target_ts, limit.unwrap_or(50))
+        .await
+}
+
+#[tauri::command]
 pub async fn send_message(
     workspace_id: String,
     channel_id: String,

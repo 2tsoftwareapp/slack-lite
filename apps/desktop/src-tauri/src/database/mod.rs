@@ -273,5 +273,16 @@ mod tests {
             .unwrap();
         assert_eq!(archived_page.len(), 1);
         assert_eq!(archived_page[0].text, "old-archived-msg");
+
+        // Centered window around `mid` should include `old`, `mid`, `fresh` in order.
+        let around = db
+            .list_messages_around("T1", "C1", "1700000000.000100", 5, 5)
+            .await
+            .unwrap();
+        assert_eq!(
+            around.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(),
+            vec!["old-archived-msg", "mid-msg", "fresh-live-msg"]
+        );
+        assert!(db.has_messages_after("T1", "C1", "1700000000.000100").await.unwrap());
     }
 }

@@ -124,6 +124,7 @@ export interface MessagePage {
   messages: Message[];
   nextCursor: string | null;
   hasMore: boolean;
+  hasNewer?: boolean;
   fromCache: boolean;
 }
 

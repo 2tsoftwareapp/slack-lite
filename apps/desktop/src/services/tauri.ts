@@ -108,6 +108,14 @@ export const tauriApi = {
       forceRefresh: options?.forceRefresh ?? false,
     }),
 
+  getMessagesAround: (workspaceId: string, channelId: string, targetTs: string, limit = 50) =>
+    invokeRust<MessagePage>("get_messages_around", {
+      workspaceId,
+      channelId,
+      targetTs,
+      limit,
+    }),
+
   sendMessage: (workspaceId: string, channelId: string, text: string, threadTs?: string) =>
     invokeRust<Message>("send_message", {
       workspaceId,

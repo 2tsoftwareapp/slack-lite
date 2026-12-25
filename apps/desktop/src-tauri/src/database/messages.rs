@@ -177,6 +177,81 @@ impl LocalDatabase {
         Ok(count > 0)
     }
 
+    pub async fn has_messages_after(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        after_ts: &str,
+    ) -> AppResult<bool> {
+        let count: i64 = sqlx::query_scalar(
+            r#"
+            SELECT COUNT(*) FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND CAST(ts AS REAL) > CAST(?3 AS REAL)
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(after_ts)
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(count > 0)
+    }
+
+    /// Loads a window of messages centered around `target_ts` for instant jump-to-message
+    /// without paging through hundreds of intermediate messages.
+    pub async fn list_messages_around(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        target_ts: &str,
+        before_limit: i64,
+        after_limit: i64,
+    ) -> AppResult<Vec<Message>> {
+        let before_rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND CAST(ts AS REAL) <= CAST(?3 AS REAL)
+            ORDER BY CAST(ts AS REAL) DESC
+            LIMIT ?4
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(target_ts)
+        .bind(before_limit)
+        .fetch_all(&self.pool)
+        .await?;
+
+        let after_rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND CAST(ts AS REAL) > CAST(?3 AS REAL)
+            ORDER BY CAST(ts AS REAL) ASC
+            LIMIT ?4
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(target_ts)
+        .bind(after_limit)
+        .fetch_all(&self.pool)
+        .await?;
+
+        let mut combined: Vec<Message> = before_rows.iter().map(row_to_message).collect();
+        combined.reverse();
+        combined.extend(after_rows.iter().map(row_to_message));
+        Ok(combined)
+    }
+
     pub async fn mark_message_deleted(
         &self,
         workspace_id: &str,

@@ -130,6 +130,7 @@ impl BrowserSessionProvider {
                     return Ok(MessagePage {
                         messages: cached,
                         has_more: next_cursor.is_some(),
+                        has_newer: false,
                         next_cursor,
                         from_cache: true,
                     });
@@ -167,6 +168,7 @@ impl BrowserSessionProvider {
             return Ok(MessagePage {
                 messages: merged,
                 has_more: next_cursor.is_some(),
+                has_newer: false,
                 next_cursor,
                 from_cache: false,
             });
@@ -179,6 +181,7 @@ impl BrowserSessionProvider {
         Ok(MessagePage {
             messages: page.messages,
             has_more: next_cursor.is_some(),
+            has_newer: false,
             next_cursor,
             from_cache: false,
         })
@@ -201,6 +204,7 @@ impl BrowserSessionProvider {
         Ok(MessagePage {
             messages,
             has_more: next_cursor.is_some(),
+            has_newer: false,
             next_cursor,
             from_cache: true,
         })

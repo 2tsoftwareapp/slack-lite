@@ -79,8 +79,48 @@ impl SlackApiClient {
             messages,
             next_cursor: next_cursor_from(&data),
             has_more: data.get("has_more").and_then(Value::as_bool).unwrap_or(false),
+            has_newer: false,
             from_cache: false,
         })
+    }
+
+    /// Fetches a window centered around `target_ts` from Slack `conversations.history`
+    /// (`latest=target_ts&inclusive=true` + `oldest=target_ts`).
+    pub async fn conversations_history_around(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        target_ts: &str,
+        half_limit: u32,
+        users: &HashMap<String, CachedUser>,
+    ) -> AppResult<Vec<crate::models::Message>> {
+        let count = half_limit.clamp(5, 100).to_string();
+        let before_params = vec![
+            ("channel", channel_id.to_string()),
+            ("latest", target_ts.to_string()),
+            ("inclusive", "true".to_string()),
+            ("limit", count.clone()),
+        ];
+        let before_data = self.call("conversations.history", &before_params).await?;
+        let mut messages = extract_messages(workspace_id, channel_id, &before_data, users);
+        messages.reverse();
+
+        let after_params = vec![
+            ("channel", channel_id.to_string()),
+            ("oldest", target_ts.to_string()),
+            ("inclusive", "false".to_string()),
+            ("limit", count),
+        ];
+        if let Ok(after_data) = self.call("conversations.history", &after_params).await {
+            let mut newer = extract_messages(workspace_id, channel_id, &after_data, users);
+            newer.reverse();
+            for msg in newer {
+                if !messages.iter().any(|m| m.ts == msg.ts) {
+                    messages.push(msg);
+                }
+            }
+        }
+        Ok(messages)
     }
 
     pub async fn conversations_replies(
@@ -107,6 +147,7 @@ impl SlackApiClient {
             messages,
             next_cursor: next_cursor_from(&data),
             has_more: data.get("has_more").and_then(Value::as_bool).unwrap_or(false),
+            has_newer: false,
             from_cache: false,
         })
     }

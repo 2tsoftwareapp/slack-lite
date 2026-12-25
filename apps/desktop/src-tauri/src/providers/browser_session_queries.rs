@@ -45,6 +45,7 @@ impl BrowserSessionProvider {
                         messages: cached,
                         next_cursor: None,
                         has_more: false,
+                        has_newer: false,
                         from_cache: true,
                     });
                 }
@@ -74,7 +75,87 @@ impl BrowserSessionProvider {
             messages: merged,
             next_cursor: page.next_cursor,
             has_more: page.has_more,
+            has_newer: false,
             from_cache: false,
+        })
+    }
+
+    /// Loads a window of messages centered directly around `target_ts` so jumping from search
+    /// lands on the target immediately (no 20-page scroll loop). Uses local SQLite archive first
+    /// and hydrates from Slack `conversations.history` if the target isn't cached locally yet.
+    pub(super) async fn sync_messages_around(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        target_ts: &str,
+        limit: u32,
+    ) -> AppResult<MessagePage> {
+        let half = (limit.clamp(10, 120) / 2) as i64;
+        let mut window = self
+            .db
+            .list_messages_around(workspace_id, channel_id, target_ts, half, half)
+            .await?;
+
+        let has_target = window.iter().any(|m| m.ts == target_ts);
+        let mut from_cache = true;
+
+        if !has_target || window.len() < 5 {
+            let live = self
+                .with_client(workspace_id, |client| async move {
+                    let users = self.ensure_users(workspace_id, &client, false).await?;
+                    client
+                        .conversations_history_around(
+                            workspace_id,
+                            channel_id,
+                            target_ts,
+                            half as u32,
+                            &users,
+                        )
+                        .await
+                })
+                .await;
+
+            if let Ok(fetched) = live {
+                if !fetched.is_empty() {
+                    let _ = self.db.upsert_messages(&fetched).await;
+                    window = self
+                        .db
+                        .list_messages_around(workspace_id, channel_id, target_ts, half, half)
+                        .await?;
+                    from_cache = false;
+                }
+            }
+        }
+
+        let oldest_ts = window.first().map(|m| m.ts.clone());
+        let newest_ts = window.last().map(|m| m.ts.clone());
+        let next_cursor = match oldest_ts {
+            Some(ts)
+                if self
+                    .db
+                    .has_messages_before(workspace_id, channel_id, &ts)
+                    .await
+                    .unwrap_or(false) =>
+            {
+                Some(format!("local:{ts}"))
+            }
+            _ => None,
+        };
+        let has_newer = match newest_ts {
+            Some(ts) => self
+                .db
+                .has_messages_after(workspace_id, channel_id, &ts)
+                .await
+                .unwrap_or(false),
+            None => false,
+        };
+
+        Ok(MessagePage {
+            messages: window,
+            has_more: next_cursor.is_some(),
+            has_newer,
+            next_cursor,
+            from_cache,
         })
     }
 

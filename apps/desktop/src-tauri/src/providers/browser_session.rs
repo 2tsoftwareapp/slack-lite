@@ -124,6 +124,17 @@ impl SlackProvider for BrowserSessionProvider {
             .await
     }
 
+    async fn get_messages_around(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        target_ts: &str,
+        limit: u32,
+    ) -> AppResult<MessagePage> {
+        self.sync_messages_around(workspace_id, channel_id, target_ts, limit)
+            .await
+    }
+
     async fn send_message(
         &self,
         workspace_id: &str,
