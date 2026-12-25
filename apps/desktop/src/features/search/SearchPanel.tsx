@@ -1,96 +1,153 @@
-import { useState, type FormEvent } from "react";
-import { AlertTriangle, Loader2, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
-import { formatSlackDate, formatSlackTs } from "@/components/ui";
-import { SlackMessageText } from "@/features/messages/SlackMessageText";
+import { formatConversationName } from "@/features/channels/formatConversationName";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useKeyBindings } from "@/hooks/useKeyListener";
+import { KEYS } from "@/lib/keyboard";
+import { SearchInputBar } from "./SearchInputBar";
+import { SearchRecents } from "./SearchRecents";
+import { SearchResultRow } from "./SearchResultRow";
+import { SearchScopeTabs } from "./SearchScopeTabs";
+import { useRecentSearches } from "./useRecentSearches";
+import { useSearchHits } from "./useSearchHits";
+
+const DEBOUNCE_MS = 300;
 
 export function SearchPanel() {
   const {
     searchOpen,
     searchQuery,
-    searchResults,
-    searchReq,
-    searching,
+    searchScope,
+    searchLocalReq,
+    searchLiveReq,
+    conversations,
     setSearchOpen,
+    setSearchScope,
     runSearch,
-    selectChannel,
+    openSearchHit,
   } = useAppStore();
-  const [input, setInput] = useState(searchQuery);
+  const { hits, counts, tokens } = useSearchHits();
+  const { recent, remember, clear } = useRecentSearches();
+
+  const [input, setInput] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const debounced = useDebouncedValue(input, DEBOUNCE_MS);
+  // Tracks the last query sent so a late debounce tick never overrides a newer Enter-submit.
+  const lastRunRef = useRef("");
+
+  useEffect(() => {
+    if (!searchOpen) {
+      setInput("");
+      lastRunRef.current = "";
+      return;
+    }
+    if (debounced === lastRunRef.current) return;
+    lastRunRef.current = debounced;
+    void runSearch(debounced);
+  }, [debounced, searchOpen, runSearch]);
+
+  useEffect(() => setActiveIndex(-1), [searchQuery, searchScope]);
+
+  const channelsById = useMemo(
+    () => new Map(conversations.map((c) => [c.id, c])),
+    [conversations],
+  );
+
+  const openHit = (index: number) => {
+    const hit = hits[index];
+    if (!hit || !channelsById.has(hit.message.channelId)) return;
+    remember(searchQuery);
+    void openSearchHit(hit.message.channelId, hit.message.ts, hit.message.threadTs);
+  };
+
+  useKeyBindings(
+    [
+      {
+        key: KEYS.ARROW_DOWN,
+        allowInInput: true,
+        enabled: searchOpen && hits.length > 0,
+        handler: () => setActiveIndex((i) => Math.min(hits.length - 1, i + 1)),
+      },
+      {
+        key: KEYS.ARROW_UP,
+        allowInInput: true,
+        enabled: searchOpen && hits.length > 0,
+        handler: () => setActiveIndex((i) => Math.max(-1, i - 1)),
+      },
+    ],
+    { enabled: searchOpen },
+  );
 
   if (!searchOpen) return null;
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const loadingLocal = searchLocalReq.status === "loading";
+  const loadingLive = searchLiveReq.status === "loading";
+  const liveError = searchLiveReq.status === "error" ? searchLiveReq.error : null;
+  const hasQuery = searchQuery.trim().length > 0;
+
+  const handleSubmit = () => {
+    if (activeIndex >= 0) {
+      openHit(activeIndex);
+      return;
+    }
+    lastRunRef.current = input;
+    remember(input);
     void runSearch(input);
   };
 
   return (
     <aside className="flex h-full w-96 shrink-0 flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]">
-      <div className="flex h-12 items-center justify-between border-b border-[var(--sl-canvas-border)] px-4">
-        <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Search messages</h2>
-        <button
-          type="button"
-          onClick={() => setSearchOpen(false)}
-          className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <SearchInputBar
+        value={input}
+        busy={loadingLocal || loadingLive}
+        onChange={setInput}
+        onSubmit={handleSubmit}
+        onClose={() => setSearchOpen(false)}
+      />
+      <SearchScopeTabs scope={searchScope} counts={counts} onChange={setSearchScope} />
 
-      <form onSubmit={handleSubmit} className="border-b border-[var(--sl-canvas-border)] p-3">
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--sl-composer-border)] bg-[var(--sl-composer-bg)] px-3 py-2 focus-within:border-[var(--sl-composer-focus-border)]">
-          <Search className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
-          <input
-            type="text"
-            autoFocus
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Search live Slack & local >90d archive..."
-            className="flex-1 bg-transparent text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
-          />
+      {liveError && (
+        <div className="flex items-start gap-2 border-b border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3 py-2 text-[11px] text-[var(--sl-danger-text)]">
+          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+          <span>Slack search unavailable ({liveError.message}). Showing local archive only.</span>
         </div>
-      </form>
+      )}
 
       <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
-        {searching ? (
-          <div className="flex items-center gap-2 py-6 text-xs text-[var(--sl-text-muted)]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Searching...
-          </div>
-        ) : searchReq.status === "error" && searchReq.error ? (
-          <div className="flex items-start gap-2 rounded-lg border border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] p-3 text-xs text-[var(--sl-danger-text)]">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{searchReq.error.message}</span>
-          </div>
-        ) : searchResults.length === 0 ? (
-          <p className="py-6 text-center text-xs text-[var(--sl-text-muted)]">
-            {searchQuery ? "No matching messages." : "Enter a keyword and press Enter."}
-          </p>
+        {!hasQuery ? (
+          <SearchRecents recent={recent} onPick={setInput} onClear={clear} />
+        ) : hits.length === 0 ? (
+          loadingLocal || loadingLive ? (
+            <div className="flex items-center gap-2 py-6 text-xs text-[var(--sl-text-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Searching {loadingLocal ? "local archive" : "Slack"}...
+            </div>
+          ) : (
+            <p className="py-6 text-center text-xs text-[var(--sl-text-muted)]">
+              No matching messages{searchScope !== "all" ? " in this scope" : ""}.
+            </p>
+          )
         ) : (
-          searchResults.map((msg) => (
-            <button
-              key={`${msg.channelId}-${msg.ts}`}
-              type="button"
-              onClick={() => {
-                if (msg.channelId && msg.channelId !== "unknown") {
-                  void selectChannel(msg.channelId, false);
-                }
-              }}
-              className="block w-full rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3 text-left text-xs transition-colors hover:border-[var(--sl-link)]"
-            >
-              <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--sl-text-muted)]">
-                <span className="font-semibold text-[var(--sl-text-primary)]">
-                  {msg.userName || msg.userId || "Unknown"}
-                </span>
-                <span className="font-mono text-[10px]">
-                  {formatSlackDate(msg.ts)} {formatSlackTs(msg.ts)}
-                </span>
-              </div>
-              <div className="line-clamp-4">
-                <SlackMessageText text={msg.text} />
-              </div>
-            </button>
-          ))
+          hits.map((hit, index) => {
+            const channel = channelsById.get(hit.message.channelId);
+            return (
+              <SearchResultRow
+                key={`${hit.message.channelId}-${hit.message.ts}`}
+                hit={hit}
+                tokens={tokens}
+                active={index === activeIndex}
+                channelLabel={channel ? formatConversationName(channel) : null}
+                onOpen={channel ? () => openHit(index) : null}
+              />
+            );
+          })
+        )}
+        {hasQuery && hits.length > 0 && loadingLive && (
+          <p className="flex items-center gap-1.5 text-[11px] text-[var(--sl-text-muted)]">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            Fetching official Slack results...
+          </p>
         )}
       </div>
     </aside>

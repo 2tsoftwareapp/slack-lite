@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use crate::error::AppResult;
 use crate::models::{Message, MessagePage};
 use crate::providers::browser_session::BrowserSessionProvider;
@@ -80,8 +78,9 @@ impl BrowserSessionProvider {
         })
     }
 
-    /// Searches live Slack `search.messages`, caches matches in SQLite, and merges with the full
-    /// local SQLite archive so messages older than Slack's 90-day cutoff are always searchable.
+    /// Searches live Slack `search.messages` and archives every match into SQLite so it stays
+    /// searchable locally after Slack's 90-day window. Offline falls back to the local archive.
+    /// (The UI runs the local search separately and merges both result sets.)
     pub(super) async fn sync_search(
         &self,
         workspace_id: &str,
@@ -94,24 +93,16 @@ impl BrowserSessionProvider {
             })
             .await;
 
-        let live_matches = match live_result {
+        match live_result {
             Ok(results) => {
-                let _ = self.db.upsert_messages(&results).await;
-                results
+                self.db.upsert_messages(&results).await?;
+                Ok(results)
             }
             Err(err) if is_offline_error(&err) => {
-                return self.db.search_cached_messages(workspace_id, query, 50).await;
+                self.db.search_cached_messages(workspace_id, query, 100).await
             }
-            Err(err) => return Err(err),
-        };
-
-        let local_matches = self
-            .db
-            .search_cached_messages(workspace_id, query, 50)
-            .await
-            .unwrap_or_default();
-
-        Ok(merge_dedup_messages(live_matches, local_matches))
+            Err(err) => Err(err),
+        }
     }
 
     /// Stars or unstars a conversation directly on Slack and persists the synced section in SQLite.
@@ -132,20 +123,4 @@ impl BrowserSessionProvider {
             .await?;
         Ok(())
     }
-}
-
-fn merge_dedup_messages(live: Vec<Message>, local: Vec<Message>) -> Vec<Message> {
-    let mut seen = HashSet::with_capacity(live.len() + local.len());
-    let mut combined = Vec::with_capacity(live.len() + local.len());
-    for msg in live.into_iter().chain(local.into_iter()) {
-        if seen.insert((msg.channel_id.clone(), msg.ts.clone())) {
-            combined.push(msg);
-        }
-    }
-    combined.sort_by(|a, b| {
-        let ta = a.ts.parse::<f64>().unwrap_or(0.0);
-        let tb = b.ts.parse::<f64>().unwrap_or(0.0);
-        tb.total_cmp(&ta)
-    });
-    combined
 }

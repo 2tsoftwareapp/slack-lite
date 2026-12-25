@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, MessageSquare } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate } from "@/components/ui";
+import { tokenizeQuery } from "@/lib/searchHits";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { MessageHeader } from "./MessageHeader";
 import { MessageErrorBanner } from "./MessageErrorBanner";
@@ -19,6 +20,10 @@ export function MessagePane() {
     conversations,
     activeChannelId,
     messages,
+    focusMessageTs,
+    highlightedMessageTs,
+    highlightQuery,
+    clearFocusMessage,
     messagesCursor,
     messagesHasMore,
     messagesFromCache,
@@ -44,6 +49,7 @@ export function MessagePane() {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   const channel = conversations.find((c) => c.id === activeChannelId) ?? null;
+  const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
 
   const scrollToBottom = (behavior: ScrollBehavior = "auto") => {
     const el = scrollRef.current;
@@ -69,6 +75,16 @@ export function MessagePane() {
     prevChannelRef.current = activeChannelId;
     prevLastTsRef.current = lastTs;
   }, [activeChannelId, messages]);
+
+  // Jump to a message chosen from search results once it is rendered.
+  useEffect(() => {
+    if (!focusMessageTs || messagesReq.status === "loading") return;
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-ts="${focusMessageTs}"]`);
+    if (el) {
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    clearFocusMessage();
+  }, [focusMessageTs, messages, messagesReq.status, clearFocusMessage]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -172,6 +188,8 @@ export function MessagePane() {
                     message={msg}
                     compact={withinWindow}
                     isOwn={Boolean(msg.userId && msg.userId === activeWorkspace?.userId)}
+                    focused={msg.ts === highlightedMessageTs}
+                    highlightTokens={highlightTokens}
                     dateDivider={dateDivider}
                     onAddReaction={(ts, name) => void addReaction(ts, name)}
                     onOpenThread={(ts) => void openThread(ts)}

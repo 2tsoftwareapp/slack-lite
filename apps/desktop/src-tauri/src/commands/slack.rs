@@ -130,6 +130,20 @@ pub async fn search_messages(
     state.provider.search_messages(&workspace_id, &query).await
 }
 
+/// Instant search over the full local SQLite archive (works offline, includes >90-day history).
+#[tauri::command]
+pub async fn search_local_messages(
+    workspace_id: String,
+    query: String,
+    limit: Option<i64>,
+    state: State<'_, AppState>,
+) -> AppResult<Vec<Message>> {
+    state
+        .db
+        .search_cached_messages(&workspace_id, &query, limit.unwrap_or(100).clamp(1, 500))
+        .await
+}
+
 #[tauri::command]
 pub async fn download_file(
     workspace_id: String,

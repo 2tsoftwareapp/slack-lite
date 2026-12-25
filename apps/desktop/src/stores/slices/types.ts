@@ -1,5 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { AsyncState } from "@/lib/asyncState";
+import type { SearchScope } from "@/lib/searchHits";
 import type { ThemeId } from "@/theme";
 import type {
   BrowserId,
@@ -94,16 +95,43 @@ export interface ThreadSearchSlice {
   threadMessages: Message[];
   threadReq: AsyncState;
   loadingThread: boolean;
-  searchOpen: boolean;
-  searchQuery: string;
-  searchResults: Message[];
-  searchReq: AsyncState;
-  searching: boolean;
 
   openThread: (threadTs: string) => Promise<void>;
   closeThread: () => void;
+}
+
+export interface SearchSlice {
+  /** Quick-find dropdown under the top bar (recent places, quick matches, top hits). */
+  searchInlineOpen: boolean;
+  /** Full "Results for: ..." page that replaces the message pane. */
+  searchOpen: boolean;
+  searchQuery: string;
+  searchScope: SearchScope;
+  searchLocal: Message[];
+  searchLive: Message[];
+  searchLocalReq: AsyncState;
+  searchLiveReq: AsyncState;
+  focusMessageTs: string | null;
+  highlightedMessageTs: string | null;
+  highlightQuery: string;
+  recentPlaces: Record<string, string[]>;
+
+  setSearchInlineOpen: (open: boolean) => void;
   setSearchOpen: (open: boolean) => void;
+  setSearchScope: (scope: SearchScope) => void;
+  /** Called on every keystroke: local archive immediately, official Slack debounced. */
+  typeSearch: (text: string) => void;
+  /** Runs local + official search right now (Enter / "Show results"). */
   runSearch: (query: string) => Promise<void>;
+  showSearchResults: () => void;
+  openSearchHit: (
+    channelId: string,
+    ts: string,
+    threadTs?: string | null,
+  ) => Promise<void>;
+  openPlace: (channelId: string) => Promise<void>;
+  trackRecentPlace: (channelId: string) => void;
+  clearFocusMessage: () => void;
 }
 
 export interface ThemeSlice {
@@ -115,6 +143,7 @@ export type AppStore = SessionImportSlice &
   WorkspaceSlice &
   MessagingSlice &
   ThreadSearchSlice &
+  SearchSlice &
   ThemeSlice;
 
 export type AppSliceCreator<T> = StateCreator<AppStore, [], [], T>;

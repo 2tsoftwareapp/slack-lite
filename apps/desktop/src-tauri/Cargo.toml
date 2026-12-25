@@ -41,6 +41,7 @@ tempfile = "3"
 dirs = "6"
 chrono = { version = "0.4", features = ["serde"] }
 sysinfo = "0.33"
+unicode-normalization = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Security_Cryptography", "Win32_Foundation"] }

@@ -14,8 +14,10 @@ export function useGlobalShortcuts(): void {
     activeWorkspaceId,
     activeChannelId,
     activeThreadTs,
+    searchInlineOpen,
     searchOpen,
     setActivePanel,
+    setSearchInlineOpen,
     setSearchOpen,
     closeThread,
     selectWorkspace,
@@ -42,14 +44,16 @@ export function useGlobalShortcuts(): void {
         mod: true,
         allowInInput: true,
         enabled: activePanel === "messages" && Boolean(activeWorkspaceId),
-        handler: () => setSearchOpen(!searchOpen),
+        handler: () => setSearchInlineOpen(!searchInlineOpen),
       },
       {
         key: KEYS.ESCAPE,
         allowInInput: true,
-        enabled: searchOpen || Boolean(activeThreadTs),
+        enabled: searchInlineOpen || searchOpen || Boolean(activeThreadTs),
         handler: () => {
-          if (searchOpen) {
+          if (searchInlineOpen) {
+            setSearchInlineOpen(false);
+          } else if (searchOpen) {
             setSearchOpen(false);
           } else if (activeThreadTs) {
             closeThread();
@@ -85,10 +89,12 @@ export function useGlobalShortcuts(): void {
     activeWorkspaceId,
     closeThread,
     loadConversations,
+    searchInlineOpen,
     searchOpen,
     selectChannel,
     selectWorkspace,
     setActivePanel,
+    setSearchInlineOpen,
     setSearchOpen,
     workspaces,
   ]);

@@ -5,7 +5,7 @@ import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
 import { ChannelSidebar } from "@/features/channels/ChannelSidebar";
 import { MessagePane } from "@/features/messages/MessagePane";
 import { ThreadPanel } from "@/features/threads/ThreadPanel";
-import { SearchPanel } from "@/features/search/SearchPanel";
+import { SearchResultsView } from "@/features/search/SearchResultsView";
 import { SessionImportView } from "@/features/session-import/SessionImportView";
 import { SettingsView } from "@/features/settings/SettingsView";
 import { useAppLifecycle } from "./useAppLifecycle";
@@ -14,6 +14,7 @@ import { useGlobalShortcuts } from "./useGlobalShortcuts";
 export function App() {
   const bootstrapped = useAppStore((s) => s.bootstrapped);
   const activePanel = useAppStore((s) => s.activePanel);
+  const searchOpen = useAppStore((s) => s.searchOpen);
 
   useAppLifecycle();
   useGlobalShortcuts();
@@ -41,9 +42,8 @@ export function App() {
         ) : (
           <>
             <ChannelSidebar />
-            <MessagePane />
+            {searchOpen ? <SearchResultsView /> : <MessagePane />}
             <ThreadPanel />
-            <SearchPanel />
           </>
         )}
       </div>

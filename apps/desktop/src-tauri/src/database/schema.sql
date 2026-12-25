@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS messages (
     reactions_json TEXT,
     files_json TEXT,
     attachments_json TEXT,
+    search_text TEXT,
     created_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_id, channel_id, ts)
 );

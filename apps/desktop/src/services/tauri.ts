@@ -136,6 +136,9 @@ export const tauriApi = {
   searchMessages: (workspaceId: string, query: string) =>
     invokeRust<Message[]>("search_messages", { workspaceId, query }),
 
+  searchLocalMessages: (workspaceId: string, query: string, limit = 100) =>
+    invokeRust<Message[]>("search_local_messages", { workspaceId, query, limit }),
+
   downloadFile: (workspaceId: string, fileUrl: string, fileName: string) =>
     invokeRust<DownloadedFile>("download_file", { workspaceId, fileUrl, fileName }),
 

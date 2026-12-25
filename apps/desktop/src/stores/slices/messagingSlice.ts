@@ -65,6 +65,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
     const workspaceId = get().activeWorkspaceId;
     if (!workspaceId) return;
 
+    get().trackRecentPlace(channelId);
     const switchingChannel = get().activeChannelId !== channelId;
     if (switchingChannel) {
       cancelAsyncActions("messages:more", "thread");
@@ -76,6 +77,8 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
       timeoutMs: 30_000,
       onStart: (messagesReq) =>
         set((state) => ({
+          searchOpen: false,
+          searchInlineOpen: false,
           activeChannelId: channelId,
           lastChannelByWorkspace: { ...state.lastChannelByWorkspace, [workspaceId]: channelId },
           ...(switchingChannel
@@ -88,6 +91,8 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
                 threadMessages: [],
                 threadReq: idleState(),
                 loadingThread: false,
+                highlightedMessageTs: null,
+                highlightQuery: "",
               }
             : {}),
           messagesReq,

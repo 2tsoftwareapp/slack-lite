@@ -7,11 +7,6 @@ export const createThreadSearchSlice: AppSliceCreator<ThreadSearchSlice> = (set,
   threadMessages: [],
   threadReq: idleState(),
   loadingThread: false,
-  searchOpen: false,
-  searchQuery: "",
-  searchResults: [],
-  searchReq: idleState(),
-  searching: false,
 
   openThread: async (threadTs) => {
     const { activeWorkspaceId, activeChannelId } = get();
@@ -38,38 +33,6 @@ export const createThreadSearchSlice: AppSliceCreator<ThreadSearchSlice> = (set,
       threadMessages: [],
       threadReq: idleState(),
       loadingThread: false,
-    });
-  },
-
-  setSearchOpen: (open) => {
-    if (!open) cancelAsyncActions("search");
-    set({
-      searchOpen: open,
-      ...(open
-        ? {}
-        : { searchQuery: "", searchResults: [], searchReq: idleState(), searching: false }),
-    });
-  },
-
-  runSearch: async (query) => {
-    const { activeWorkspaceId } = get();
-    set({ searchQuery: query });
-    if (!activeWorkspaceId || !query.trim()) {
-      cancelAsyncActions("search");
-      set({ searchResults: [], searchReq: idleState(), searching: false });
-      return;
-    }
-
-    await runAsyncAction({
-      key: "search",
-      mode: "latest",
-      timeoutMs: 25_000,
-      onStart: (searchReq) => set({ searchReq, searching: true }),
-      task: () => tauriApi.searchMessages(activeWorkspaceId, query.trim()),
-      onSuccess: (results, searchReq) =>
-        set({ searchResults: results, searchReq, searching: false }),
-      onError: (err, searchReq) =>
-        set({ searchReq, searching: false, messageError: err }),
     });
   },
 });

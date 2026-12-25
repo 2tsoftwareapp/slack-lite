@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, Loader2, Send, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
+import { tokenizeQuery } from "@/lib/searchHits";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
 
 export function ThreadPanel() {
@@ -11,12 +12,15 @@ export function ThreadPanel() {
     threadReq,
     loadingThread,
     sendingMessage,
+    highlightedMessageTs,
+    highlightQuery,
     closeThread,
     openThread,
     sendMessage,
   } = useAppStore();
 
   const [reply, setReply] = useState("");
+  const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
 
   if (!activeThreadTs) return null;
 
@@ -64,8 +68,16 @@ export function ThreadPanel() {
         ) : (
           threadMessages.map((msg) => {
             const name = msg.userName || msg.userId || "Unknown";
+            const focused = msg.ts === highlightedMessageTs;
             return (
-              <div key={msg.ts} className="flex items-start gap-2.5">
+              <div
+                key={msg.ts}
+                className={
+                  focused
+                    ? "sl-msg-focused -mx-2 flex items-start gap-2.5 rounded-md px-2 py-1.5"
+                    : "flex items-start gap-2.5"
+                }
+              >
                 {msg.avatarUrl ? (
                   <img
                     src={msg.avatarUrl}
@@ -86,7 +98,7 @@ export function ThreadPanel() {
                       {formatSlackTs(msg.ts)}
                     </span>
                   </div>
-                  <SlackMessageText text={msg.text} />
+                  <SlackMessageText text={msg.text} highlightTokens={highlightTokens} />
                 </div>
               </div>
             );

@@ -89,6 +89,7 @@ export interface MessageFile {
   size: number | null;
   urlPrivate: string | null;
   thumbUrl: string | null;
+  textPreview?: string | null;
 }
 
 export interface MessageAttachment {

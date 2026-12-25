@@ -164,6 +164,9 @@ pub struct MessageFile {
     pub size: Option<i64>,
     pub url_private: Option<String>,
     pub thumb_url: Option<String>,
+    /// Text Slack extracted from snippets/docs (searchable). Never contains credentials.
+    #[serde(default)]
+    pub text_preview: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

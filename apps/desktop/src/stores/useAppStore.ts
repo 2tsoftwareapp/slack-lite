@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createMessagingSlice } from "./slices/messagingSlice";
+import { createSearchSlice } from "./slices/searchSlice";
 import { createSessionImportSlice } from "./slices/sessionImportSlice";
 import { createThemeSlice } from "./slices/themeSlice";
 import { createThreadSearchSlice } from "./slices/threadSearchSlice";
@@ -13,5 +14,6 @@ export const useAppStore = create<AppStore>()((...args) => ({
   ...createWorkspaceSlice(...args),
   ...createMessagingSlice(...args),
   ...createThreadSearchSlice(...args),
+  ...createSearchSlice(...args),
   ...createThemeSlice(...args),
 }));

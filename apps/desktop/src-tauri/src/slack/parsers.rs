@@ -206,11 +206,20 @@ fn parse_files(item: &Value) -> Vec<MessageFile> {
                         size: f.get("size").and_then(Value::as_i64),
                         url_private,
                         thumb_url,
+                        text_preview: file_text_preview(f),
                     })
                 })
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Text Slack already extracted for snippets, posts and documents (cheap full-text content).
+fn file_text_preview(f: &Value) -> Option<String> {
+    ["plain_text", "preview_plain_text", "preview"]
+        .iter()
+        .find_map(|key| non_empty_str(f.get(*key)))
+        .map(|text| text.chars().take(4000).collect())
 }
 
 fn parse_attachments(item: &Value) -> Vec<MessageAttachment> {

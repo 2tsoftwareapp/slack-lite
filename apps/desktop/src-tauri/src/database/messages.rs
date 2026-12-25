@@ -2,9 +2,10 @@ use sqlx::{sqlite::SqliteRow, Row};
 
 use crate::database::LocalDatabase;
 use crate::error::AppResult;
+use crate::database::search::build_search_text;
 use crate::models::{Message, MessageAttachment, MessageFile, Reaction};
 
-fn row_to_message(row: &SqliteRow) -> Message {
+pub(super) fn row_to_message(row: &SqliteRow) -> Message {
     let reactions: Vec<Reaction> = row
         .get::<Option<String>, _>("reactions_json")
         .and_then(|s| serde_json::from_str(&s).ok())
@@ -54,8 +55,8 @@ impl LocalDatabase {
                 INSERT INTO messages (
                     workspace_id, channel_id, ts, user_id, user_name, avatar_url,
                     text, thread_ts, reply_count, edited_ts, deleted,
-                    reactions_json, files_json, attachments_json, created_at
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+                    reactions_json, files_json, attachments_json, created_at, search_text
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
                 ON CONFLICT(workspace_id, channel_id, ts) DO UPDATE SET
                     user_id = COALESCE(excluded.user_id, messages.user_id),
                     user_name = COALESCE(excluded.user_name, messages.user_name),
@@ -67,7 +68,8 @@ impl LocalDatabase {
                     deleted = excluded.deleted,
                     reactions_json = excluded.reactions_json,
                     files_json = excluded.files_json,
-                    attachments_json = excluded.attachments_json
+                    attachments_json = excluded.attachments_json,
+                    search_text = excluded.search_text
                 "#,
             )
             .bind(&msg.workspace_id)
@@ -85,6 +87,7 @@ impl LocalDatabase {
             .bind(files_json)
             .bind(attachments_json)
             .bind(msg.created_at)
+            .bind(build_search_text(msg))
             .execute(&mut *tx)
             .await?;
         }
@@ -189,33 +192,6 @@ impl LocalDatabase {
         .execute(&self.pool)
         .await?;
         Ok(())
-    }
-
-    pub async fn search_cached_messages(
-        &self,
-        workspace_id: &str,
-        query: &str,
-        limit: i64,
-    ) -> AppResult<Vec<Message>> {
-        let pattern = format!("%{query}%");
-        let rows = sqlx::query(
-            r#"
-            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
-                   text, thread_ts, reply_count, edited_ts, deleted,
-                   reactions_json, files_json, attachments_json, created_at
-            FROM messages
-            WHERE workspace_id = ?1 AND deleted = 0 AND text LIKE ?2
-            ORDER BY CAST(ts AS REAL) DESC
-            LIMIT ?3
-            "#,
-        )
-        .bind(workspace_id)
-        .bind(pattern)
-        .bind(limit)
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows.iter().map(row_to_message).collect())
     }
 
     pub async fn list_thread_messages(

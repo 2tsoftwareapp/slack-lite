@@ -1,5 +1,6 @@
 mod conversations;
 mod messages;
+mod search;
 mod workspaces;
 
 use std::path::Path;
@@ -15,6 +16,8 @@ const SCHEMA_SQL: &str = include_str!("schema.sql");
 #[derive(Clone)]
 pub struct LocalDatabase {
     pub(super) pool: SqlitePool,
+    /// True when the FTS5 trigram index is available (falls back to LIKE scans otherwise).
+    pub(super) fts_enabled: bool,
 }
 
 impl LocalDatabase {
@@ -33,8 +36,12 @@ impl LocalDatabase {
             .connect_with(options)
             .await?;
 
-        let db = Self { pool };
+        let mut db = Self {
+            pool,
+            fts_enabled: false,
+        };
         db.init_schema().await?;
+        db.fts_enabled = db.migrate_search_index().await?;
         Ok(db)
     }
 
@@ -43,8 +50,12 @@ impl LocalDatabase {
             .max_connections(1)
             .connect("sqlite::memory:")
             .await?;
-        let db = Self { pool };
+        let mut db = Self {
+            pool,
+            fts_enabled: false,
+        };
         db.init_schema().await?;
+        db.fts_enabled = db.migrate_search_index().await?;
         Ok(db)
     }
 
@@ -58,6 +69,7 @@ impl LocalDatabase {
             "ALTER TABLE conversations ADD COLUMN section_name TEXT",
             "ALTER TABLE messages ADD COLUMN files_json TEXT",
             "ALTER TABLE messages ADD COLUMN attachments_json TEXT",
+            "ALTER TABLE messages ADD COLUMN search_text TEXT",
         ] {
             let _ = sqlx::query(alter).execute(&self.pool).await;
         }

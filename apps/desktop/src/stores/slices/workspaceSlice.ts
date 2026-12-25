@@ -62,7 +62,8 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
       "messages",
       "messages:more",
       "thread",
-      "search",
+      "search:local",
+      "search:live",
       "session:validate",
     );
 
@@ -90,9 +91,15 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
           threadMessages: [],
           threadReq: idleState(),
           loadingThread: false,
-          searchResults: [],
-          searchReq: idleState(),
-          searching: false,
+          searchInlineOpen: false,
+          searchOpen: false,
+          searchLocal: [],
+          searchLive: [],
+          searchLocalReq: idleState(),
+          searchLiveReq: idleState(),
+          focusMessageTs: null,
+          highlightedMessageTs: null,
+          highlightQuery: "",
           messageError: null,
         })),
       task: () => tauriApi.setActiveWorkspace(workspaceId),
@@ -168,7 +175,7 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
   },
 
   disconnectWorkspace: async (workspaceId) => {
-    cancelAsyncActions("conversations", "messages", "messages:more", "thread", "search");
+    cancelAsyncActions("conversations", "messages", "messages:more", "thread", "search:local", "search:live");
 
     const result = await runAsyncAction({
       key: "workspace:disconnect",

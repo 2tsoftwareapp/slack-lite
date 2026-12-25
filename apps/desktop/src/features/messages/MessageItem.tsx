@@ -10,6 +10,8 @@ interface MessageItemProps {
   message: Message;
   compact: boolean;
   isOwn: boolean;
+  focused?: boolean;
+  highlightTokens?: string[];
   dateDivider: string | null;
   onAddReaction: (ts: string, name: string) => void;
   onOpenThread: (threadTs: string) => void;
@@ -21,6 +23,8 @@ export function MessageItem({
   message,
   compact,
   isOwn,
+  focused = false,
+  highlightTokens,
   dateDivider,
   onAddReaction,
   onOpenThread,
@@ -65,10 +69,12 @@ export function MessageItem({
       )}
 
       <article
+        data-ts={message.ts}
         className={
-          compact
+          (compact
             ? "group relative flex items-start gap-2.5 px-5 py-0.5 hover:bg-[var(--sl-canvas-hover)]"
-            : "group relative mt-2 flex items-start gap-2.5 px-5 py-1.5 hover:bg-[var(--sl-canvas-hover)]"
+            : "group relative mt-2 flex items-start gap-2.5 px-5 py-1.5 hover:bg-[var(--sl-canvas-hover)]") +
+          (focused ? " sl-msg-focused" : "")
         }
       >
         {compact ? (
@@ -137,7 +143,11 @@ export function MessageItem({
             </div>
           ) : (
             <>
-              <SlackMessageText text={message.text} hasAttachments={hasAttachments} />
+              <SlackMessageText
+                text={message.text}
+                hasAttachments={hasAttachments}
+                highlightTokens={highlightTokens}
+              />
               <MessageAttachments
                 workspaceId={message.workspaceId}
                 files={message.files}

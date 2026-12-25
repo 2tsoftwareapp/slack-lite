@@ -1,12 +1,18 @@
 import { useMemo } from "react";
+import { HighlightedText } from "@/features/search/HighlightedText";
 import { parseSlackText, splitSlackBlocks } from "@/lib/slackFormat";
 
 interface SlackMessageTextProps {
   text: string;
   hasAttachments?: boolean;
+  highlightTokens?: string[];
 }
 
-export function SlackMessageText({ text, hasAttachments = false }: SlackMessageTextProps) {
+export function SlackMessageText({
+  text,
+  hasAttachments = false,
+  highlightTokens = [],
+}: SlackMessageTextProps) {
   const blocks = useMemo(() => splitSlackBlocks(text), [text]);
 
   if (blocks.length === 0) {
@@ -17,7 +23,7 @@ export function SlackMessageText({ text, hasAttachments = false }: SlackMessageT
   return (
     <div className="space-y-1 text-[14px] leading-[1.46] text-[var(--sl-text-secondary)]">
       {blocks.map((block, bIdx) => {
-        const content = <InlineTokens text={block.content} />;
+        const content = <InlineTokens text={block.content} highlightTokens={highlightTokens} />;
         if (block.kind === "quote") {
           return (
             <blockquote
@@ -38,8 +44,16 @@ export function SlackMessageText({ text, hasAttachments = false }: SlackMessageT
   );
 }
 
-function InlineTokens({ text }: { text: string }) {
+function InlineTokens({
+  text,
+  highlightTokens,
+}: {
+  text: string;
+  highlightTokens: string[];
+}) {
   const tokens = useMemo(() => parseSlackText(text), [text]);
+  const renderText = (value: string) =>
+    highlightTokens.length > 0 ? <HighlightedText text={value} tokens={highlightTokens} /> : value;
 
   return (
     <>
@@ -48,15 +62,15 @@ function InlineTokens({ text }: { text: string }) {
           case "bold":
             return (
               <strong key={idx} className="font-semibold text-[var(--sl-text-primary)]">
-                {token.value}
+                {renderText(token.value)}
               </strong>
             );
           case "italic":
-            return <em key={idx}>{token.value}</em>;
+            return <em key={idx}>{renderText(token.value)}</em>;
           case "strike":
             return (
               <del key={idx} className="opacity-75">
-                {token.value}
+                {renderText(token.value)}
               </del>
             );
           case "code":
@@ -65,7 +79,7 @@ function InlineTokens({ text }: { text: string }) {
                 key={idx}
                 className="rounded border border-[var(--sl-badge-border)] bg-[var(--sl-badge-bg)] px-1 py-0.5 font-mono text-[12px] text-[var(--sl-danger-text)]"
               >
-                {token.value}
+                {renderText(token.value)}
               </code>
             );
           case "codeblock":
@@ -74,7 +88,7 @@ function InlineTokens({ text }: { text: string }) {
                 key={idx}
                 className="my-1.5 overflow-x-auto rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-2.5 font-mono text-[12px] leading-relaxed text-[var(--sl-text-primary)]"
               >
-                <code>{token.value}</code>
+                <code>{renderText(token.value)}</code>
               </pre>
             );
           case "link":
@@ -86,7 +100,7 @@ function InlineTokens({ text }: { text: string }) {
                 rel="noreferrer"
                 className="text-[var(--sl-link)] hover:underline"
               >
-                {token.label}
+                {renderText(token.label)}
               </a>
             );
           case "mention":
@@ -96,7 +110,7 @@ function InlineTokens({ text }: { text: string }) {
                 key={idx}
                 className="rounded bg-[var(--sl-link)]/15 px-1 py-0.5 font-medium text-[var(--sl-link)]"
               >
-                {token.label}
+                {renderText(token.label)}
               </span>
             );
           case "emoji":
@@ -106,7 +120,7 @@ function InlineTokens({ text }: { text: string }) {
               </span>
             );
           default:
-            return <span key={idx}>{token.value}</span>;
+            return <span key={idx}>{renderText(token.value)}</span>;
         }
       })}
     </>

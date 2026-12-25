@@ -146,7 +146,9 @@ impl SlackApiClient {
     ) -> AppResult<Vec<Message>> {
         let params = vec![
             ("query", query.to_string()),
-            ("count", "40".to_string()),
+            ("count", "100".to_string()),
+            ("sort", "timestamp".to_string()),
+            ("sort_dir", "desc".to_string()),
         ];
         let data = self.call("search.messages", &params).await?;
         let mut out = Vec::new();
