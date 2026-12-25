@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
+import { TopNavBar } from "@/features/layout/TopNavBar";
 import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
 import { ChannelSidebar } from "@/features/channels/ChannelSidebar";
 import { MessagePane } from "@/features/messages/MessagePane";
@@ -19,7 +20,7 @@ export function App() {
 
   if (!bootstrapped) {
     return (
-      <div className="flex h-full items-center justify-center bg-[#111315] text-xs text-[#8A939E]">
+      <div className="flex h-full items-center justify-center bg-[var(--sl-canvas-bg)] text-xs text-[var(--sl-text-muted)]">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         Starting SlackLite...
       </div>
@@ -27,21 +28,25 @@ export function App() {
   }
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-[#111315] text-[#ECEEF0]">
-      <WorkspaceRail />
+    <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--sl-canvas-bg)] text-[var(--sl-text-primary)]">
+      <TopNavBar />
 
-      {activePanel === "import" ? (
-        <SessionImportView />
-      ) : activePanel === "settings" ? (
-        <SettingsView />
-      ) : (
-        <>
-          <ChannelSidebar />
-          <MessagePane />
-          <ThreadPanel />
-          <SearchPanel />
-        </>
-      )}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <WorkspaceRail />
+
+        {activePanel === "import" ? (
+          <SessionImportView />
+        ) : activePanel === "settings" ? (
+          <SettingsView />
+        ) : (
+          <>
+            <ChannelSidebar />
+            <MessagePane />
+            <ThreadPanel />
+            <SearchPanel />
+          </>
+        )}
+      </div>
     </div>
   );
 }

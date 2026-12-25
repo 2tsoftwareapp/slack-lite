@@ -1,4 +1,5 @@
 import type { StateCreator } from "zustand";
+import type { ThemeId } from "@/theme";
 import type {
   BrowserId,
   BrowserProfile,
@@ -82,6 +83,11 @@ export interface MessagingSlice {
   runSearch: (query: string) => Promise<void>;
 }
 
-export type AppStore = SessionImportSlice & WorkspaceSlice & MessagingSlice;
+export interface ThemeSlice {
+  themeId: ThemeId;
+  setThemeId: (themeId: ThemeId) => void;
+}
+
+export type AppStore = SessionImportSlice & WorkspaceSlice & MessagingSlice & ThemeSlice;
 
 export type AppSliceCreator<T> = StateCreator<AppStore, [], [], T>;

@@ -3,7 +3,56 @@
 @layer base {
   :root {
     color-scheme: dark;
-    font-family: "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: "Lato", "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    --sl-topbar-bg: #240e26;
+    --sl-topbar-border: #3b1b3e;
+    --sl-topbar-text: #e7dce8;
+    --sl-topbar-search-bg: #391c3c;
+    --sl-topbar-search-hover: #46234a;
+
+    --sl-rail-bg: #240e26;
+    --sl-rail-border: #3b1b3e;
+    --sl-rail-item-bg: #3c1d3f;
+    --sl-rail-item-hover: #4d2651;
+    --sl-rail-active-ring: #f4ecf5;
+
+    --sl-sidebar-bg: #2f1232;
+    --sl-sidebar-border: #411e45;
+    --sl-sidebar-text: #e9dfea;
+    --sl-sidebar-text-muted: #b99bbf;
+    --sl-sidebar-hover: #3e1b42;
+    --sl-sidebar-active-bg: #6b2e70;
+    --sl-sidebar-active-text: #faf6fb;
+
+    --sl-canvas-bg: #1a1d21;
+    --sl-canvas-surface: #1e2227;
+    --sl-canvas-elevated: #222529;
+    --sl-canvas-hover: #222529;
+    --sl-canvas-border: #2d3136;
+
+    --sl-text-primary: #e8e9ea;
+    --sl-text-secondary: #d1d2d3;
+    --sl-text-muted: #8f9398;
+
+    --sl-accent: #007a5a;
+    --sl-accent-hover: #148567;
+    --sl-accent-fg: #f5faf8;
+    --sl-link: #1d9bd1;
+    --sl-presence-online: #2bac76;
+    --sl-presence-warn: #e8a230;
+    --sl-presence-error: #e01e5a;
+    --sl-badge-bg: #25292e;
+    --sl-badge-border: #383d44;
+    --sl-badge-text: #c4c7cb;
+
+    --sl-composer-bg: #222529;
+    --sl-composer-border: #3a3e44;
+    --sl-composer-focus-border: #565b63;
+    --sl-danger-bg: #2d161e;
+    --sl-danger-border: #6e273e;
+    --sl-danger-text: #fca5b8;
+    --sl-danger-muted: #d89aaa;
   }
 
   * {
@@ -15,8 +64,8 @@
   #root {
     height: 100%;
     margin: 0;
-    background-color: #111315;
-    color: #e6e8eb;
+    background-color: var(--sl-canvas-bg);
+    color: var(--sl-text-primary);
   }
 
   ::-webkit-scrollbar {
@@ -29,11 +78,11 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #2b3038;
+    background: color-mix(in srgb, var(--sl-text-muted) 32%, transparent);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #3a414c;
+    background: color-mix(in srgb, var(--sl-text-muted) 52%, transparent);
   }
 }

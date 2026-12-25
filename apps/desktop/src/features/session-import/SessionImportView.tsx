@@ -33,28 +33,27 @@ export function SessionImportView() {
     !webviewLoginPending;
 
   return (
-    <div className="flex h-full flex-1 flex-col overflow-y-auto bg-[#14171A] px-8 py-8">
+    <div className="flex h-full flex-1 flex-col overflow-y-auto bg-[var(--sl-canvas-bg)] px-8 py-8">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#2B313A] bg-[#1B2026] px-2.5 py-0.5 text-[11px] font-medium text-[#9BA3AE]">
-              <HardDrive className="h-3 w-3 text-[#34D399]" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sl-badge-border)] bg-[var(--sl-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--sl-badge-text)]">
+              <HardDrive className="h-3 w-3 text-[var(--sl-presence-online)]" />
               Local-first · No cloud backend
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#ECEEF0]">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--sl-text-primary)]">
               Connect a local Slack session
             </h1>
-            <p className="text-sm leading-relaxed text-[#9BA3AE]">
+            <p className="text-sm leading-relaxed text-[var(--sl-text-muted)]">
               Import an existing Slack login from your Chromium browser profile or sign in via an
-              isolated local window. Credentials stay in your OS Keychain and never leave this
-              machine.
+              isolated local window. Credentials never leave this computer.
             </p>
           </div>
           {workspaces.length > 0 && (
             <button
               type="button"
               onClick={() => setActivePanel("messages")}
-              className="rounded-md border border-[#2B313A] bg-[#1B2026] px-3 py-1.5 text-xs font-medium text-[#CFD5DD] hover:bg-[#232931]"
+              className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3 py-1.5 text-xs font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
             >
               Back to workspace
             </button>
@@ -89,8 +88,8 @@ export function SessionImportView() {
           onWebviewLogin={() => void startWebviewLogin()}
         />
 
-        <div className="flex items-start gap-2.5 rounded-md border border-[#232830] bg-[#171A1F] px-4 py-3 text-[11px] leading-relaxed text-[#8A939E]">
-          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A939E]" />
+        <div className="flex items-start gap-2.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-3 text-[11px] leading-relaxed text-[var(--sl-text-muted)]">
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)]" />
           <p>
             Tokens are never logged, never stored in SQLite, and never exposed to the React UI.
             Browser-session import is intended for local personal/internal evaluation; public

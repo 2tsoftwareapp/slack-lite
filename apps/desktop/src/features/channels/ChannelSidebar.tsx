@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react";
 import {
+  ChevronDown,
+  ChevronRight,
   Hash,
   Loader2,
   Lock,
-  MessageSquare,
   RefreshCw,
   Search,
   Users,
 } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
-import { cn } from "@/components/ui";
+import { cn, initialsFrom } from "@/components/ui";
 import type { Conversation } from "@/types";
 
 export function ChannelSidebar() {
@@ -26,6 +27,8 @@ export function ChannelSidebar() {
   } = useAppStore();
 
   const [filter, setFilter] = useState("");
+  const [channelsOpen, setChannelsOpen] = useState(true);
+  const [dmsOpen, setDmsOpen] = useState(true);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
 
@@ -47,32 +50,35 @@ export function ChannelSidebar() {
     return { channels: ch, directMessages: dm };
   }, [conversations, filter]);
 
-  if (!activeWorkspace) {
-    return null;
-  }
+  if (!activeWorkspace) return null;
 
   const healthColor =
     sessionStatus?.health === "valid"
-      ? "bg-[#34D399]"
+      ? "var(--sl-presence-online)"
       : sessionStatus?.health === "expired"
-        ? "bg-[#F87171]"
-        : "bg-[#FBBF24]";
+        ? "var(--sl-presence-error)"
+        : "var(--sl-presence-warn)";
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-[#232830] bg-[#16191D]">
+    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-[var(--sl-sidebar-border)] bg-[var(--sl-sidebar-bg)] text-[var(--sl-sidebar-text)]">
       {/* Workspace header */}
-      <div className="flex items-center justify-between border-b border-[#232830] px-3.5 py-3">
+      <div className="flex h-12 items-center justify-between border-b border-[var(--sl-sidebar-border)] px-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className={cn("h-2 w-2 shrink-0 rounded-full", healthColor)} />
-            <h2 className="truncate text-sm font-semibold text-[#ECEEF0]">
+          <div className="flex items-center gap-1.5">
+            <h2 className="truncate text-[15px] font-bold tracking-tight">
               {activeWorkspace.name}
             </h2>
+            <span
+              title={`Session: ${sessionStatus?.health ?? "checking"}`}
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: healthColor }}
+            />
           </div>
-          <p className="mt-0.5 truncate text-[11px] text-[#8A939E]">
-            {activeWorkspace.userName ? `@${activeWorkspace.userName}` : activeWorkspace.id}
-            {activeWorkspace.sourceBrowser ? ` · ${activeWorkspace.sourceBrowser}` : ""}
-          </p>
+          {activeWorkspace.userName && (
+            <p className="truncate text-[11px] text-[var(--sl-sidebar-text-muted)]">
+              @{activeWorkspace.userName}
+            </p>
+          )}
         </div>
 
         <button
@@ -80,37 +86,41 @@ export function ChannelSidebar() {
           title="Refresh channels & DMs from Slack"
           onClick={() => void loadConversations(activeWorkspace.id, true)}
           disabled={loadingConversations}
-          className="rounded-md p-1.5 text-[#8A939E] hover:bg-[#22272F] hover:text-[#ECEEF0] disabled:opacity-40"
+          className="rounded-md p-1.5 text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)] disabled:opacity-40"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", loadingConversations && "animate-spin")} />
         </button>
       </div>
 
-      {/* Filter */}
-      <div className="px-3 py-2.5">
+      {/* Quick channel jump filter */}
+      <div className="px-3 py-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-[#757E8A]" />
+          <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-[var(--sl-sidebar-text-muted)]" />
           <input
             type="text"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filter channels & DMs"
-            className="w-full rounded-md border border-[#262C35] bg-[#111315] py-1.5 pr-2.5 pl-8 text-xs text-[#ECEEF0] placeholder-[#6E7784] focus:border-[#3A4351] focus:outline-none"
+            className="w-full rounded-md border border-[var(--sl-sidebar-border)] bg-black/15 py-1.5 pr-2.5 pl-8 text-xs text-[var(--sl-sidebar-text)] placeholder-[var(--sl-sidebar-text-muted)] focus:border-[var(--sl-sidebar-text-muted)]/60 focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Lists */}
+      {/* Scrollable channel + DM lists */}
       <div className="flex-1 overflow-y-auto px-2 pb-4">
         {loadingConversations && conversations.length === 0 ? (
-          <div className="flex items-center gap-2 px-2 py-4 text-xs text-[#8A939E]">
+          <div className="flex items-center gap-2 px-2 py-4 text-xs text-[var(--sl-sidebar-text-muted)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Loading conversations...
           </div>
         ) : (
           <>
-            <SectionLabel title="Channels" count={channels.length} />
-            <div className="space-y-0.5">
+            <CollapsibleSection
+              title="Channels"
+              count={channels.length}
+              open={channelsOpen}
+              onToggle={() => setChannelsOpen((v) => !v)}
+            >
               {channels.map((conv) => (
                 <ChannelRow
                   key={conv.id}
@@ -120,13 +130,19 @@ export function ChannelSidebar() {
                 />
               ))}
               {channels.length === 0 && (
-                <p className="px-2.5 py-1.5 text-[11px] text-[#6E7784]">No channels matched</p>
+                <p className="px-3 py-1 text-[11px] text-[var(--sl-sidebar-text-muted)]">
+                  No channels matched
+                </p>
               )}
-            </div>
+            </CollapsibleSection>
 
-            <div className="mt-4">
-              <SectionLabel title="Direct messages" count={directMessages.length} />
-              <div className="space-y-0.5">
+            <div className="mt-3">
+              <CollapsibleSection
+                title="Direct messages"
+                count={directMessages.length}
+                open={dmsOpen}
+                onToggle={() => setDmsOpen((v) => !v)}
+              >
                 {directMessages.map((conv) => (
                   <ChannelRow
                     key={conv.id}
@@ -136,22 +152,23 @@ export function ChannelSidebar() {
                   />
                 ))}
                 {directMessages.length === 0 && (
-                  <p className="px-2.5 py-1.5 text-[11px] text-[#6E7784]">No direct messages</p>
+                  <p className="px-3 py-1 text-[11px] text-[var(--sl-sidebar-text-muted)]">
+                    No direct messages
+                  </p>
                 )}
-              </div>
+              </CollapsibleSection>
             </div>
           </>
         )}
       </div>
 
-      {/* Session expiry quick prompt */}
       {sessionStatus?.health === "expired" && (
-        <div className="border-t border-[#3E2326] bg-[#241618] px-3 py-2.5 text-[11px]">
-          <p className="font-medium text-[#FCA5A5]">Session expired</p>
+        <div className="border-t border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3.5 py-2.5 text-[11px]">
+          <p className="font-semibold text-[var(--sl-danger-text)]">Session expired</p>
           <button
             type="button"
             onClick={() => setActivePanel("import")}
-            className="mt-1 text-[#6EE7B7] underline underline-offset-2 hover:text-[#A7F3D0]"
+            className="mt-1 font-medium text-[var(--sl-link)] underline underline-offset-2"
           >
             Re-import browser session
           </button>
@@ -161,11 +178,33 @@ export function ChannelSidebar() {
   );
 }
 
-function SectionLabel({ title, count }: { title: string; count: number }) {
+function CollapsibleSection({
+  title,
+  count,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-medium text-[#7D8694]">
-      <span>{title}</span>
-      <span className="font-mono text-[10px]">{count}</span>
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full items-center justify-between rounded px-2 py-1 text-[12px] font-medium text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)]"
+      >
+        <span className="flex items-center gap-1">
+          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          {title}
+        </span>
+        <span className="font-mono text-[10px] opacity-75">{count}</span>
+      </button>
+      {open && <div className="mt-0.5 space-y-0.5">{children}</div>}
     </div>
   );
 }
@@ -179,27 +218,32 @@ function ChannelRow({
   active: boolean;
   onClick: () => void;
 }) {
+  const isDm = conversation.conversationType === "im";
   const Icon =
     conversation.conversationType === "private_channel"
       ? Lock
-      : conversation.conversationType === "im"
-        ? MessageSquare
-        : conversation.conversationType === "mpim"
-          ? Users
-          : Hash;
+      : conversation.conversationType === "mpim"
+        ? Users
+        : Hash;
 
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors",
+        "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors",
         active
-          ? "bg-[#252C35] font-medium text-[#ECEEF0]"
-          : "text-[#A7B0BC] hover:bg-[#1E232A] hover:text-[#ECEEF0]",
+          ? "bg-[var(--sl-sidebar-active-bg)] font-semibold text-[var(--sl-sidebar-active-text)]"
+          : "text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)]",
       )}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0 text-[#7A8491]" />
+      {isDm ? (
+        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-black/25 text-[9px] font-semibold">
+          {initialsFrom(conversation.name)}
+        </span>
+      ) : (
+        <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+      )}
       <span className="truncate">{conversation.name}</span>
     </button>
   );

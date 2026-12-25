@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Loader2, Send } from "lucide-react";
 
 interface MessageComposerProps {
@@ -10,8 +10,7 @@ interface MessageComposerProps {
 export function MessageComposer({ channelName, sending, onSend }: MessageComposerProps) {
   const [draft, setDraft] = useState("");
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     if (!draft.trim() || sending) return;
     const ok = await onSend(draft);
     if (ok) {
@@ -19,25 +18,44 @@ export function MessageComposer({ channelName, sending, onSend }: MessageCompose
     }
   };
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      void submit();
+    }
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="border-t border-[#252B34] bg-[#181B20] px-5 py-3">
-      <div className="flex items-center gap-2 rounded-lg border border-[#2D343E] bg-[#121518] px-3 py-2 focus-within:border-[#3E4856]">
-        <input
-          type="text"
+    <div className="shrink-0 bg-[var(--sl-canvas-bg)] px-5 pb-4 pt-2">
+      <div className="rounded-lg border border-[var(--sl-composer-border)] bg-[var(--sl-composer-bg)] transition-colors focus-within:border-[var(--sl-composer-focus-border)]">
+        <textarea
+          rows={2}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder={`Message #${channelName}`}
-          className="flex-1 bg-transparent text-xs text-[#ECEEF0] placeholder-[#6E7784] focus:outline-none"
+          className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-[14px] text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
         />
-        <button
-          type="submit"
-          disabled={!draft.trim() || sending}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#2E9E72] px-3 py-1.5 text-xs font-semibold text-[#0D1411] hover:bg-[#38B584] disabled:opacity-40"
-        >
-          {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-          Send
-        </button>
+        <div className="flex items-center justify-between px-3 pb-2 pt-1">
+          <span className="text-[11px] text-[var(--sl-text-muted)]">
+            <kbd className="font-mono">Enter</kbd> to send ·{" "}
+            <kbd className="font-mono">Shift+Enter</kbd> for new line
+          </span>
+          <button
+            type="button"
+            onClick={() => void submit()}
+            disabled={!draft.trim() || sending}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--sl-accent)] px-3 py-1 text-xs font-semibold text-[var(--sl-accent-fg)] transition-colors hover:bg-[var(--sl-accent-hover)] disabled:opacity-40"
+          >
+            {sending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+            Send
+          </button>
+        </div>
       </div>
-    </form>
+    </div>
   );
 }

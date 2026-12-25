@@ -5,6 +5,8 @@ import { MessageHeader } from "./MessageHeader";
 import { MessageItem } from "./MessageItem";
 import { MessageComposer } from "./MessageComposer";
 
+const GROUP_WINDOW_SECS = 300;
+
 export function MessagePane() {
   const {
     conversations,
@@ -21,7 +23,6 @@ export function MessagePane() {
     deleteMessage,
     addReaction,
     openThread,
-    setSearchOpen,
     setActivePanel,
   } = useAppStore();
 
@@ -29,10 +30,12 @@ export function MessagePane() {
 
   if (!channel) {
     return (
-      <main className="flex flex-1 flex-col items-center justify-center bg-[#1B1F24] px-6 text-center">
-        <MessageSquare className="mb-3 h-8 w-8 text-[#596270]" />
-        <p className="text-sm font-medium text-[#CFD5DD]">Select a channel or direct message</p>
-        <p className="mt-1 text-xs text-[#858E9A]">
+      <main className="flex flex-1 flex-col items-center justify-center bg-[var(--sl-canvas-bg)] px-6 text-center">
+        <MessageSquare className="mb-3 h-8 w-8 text-[var(--sl-text-muted)]" />
+        <p className="text-sm font-semibold text-[var(--sl-text-primary)]">
+          Select a channel or direct message
+        </p>
+        <p className="mt-1 text-xs text-[var(--sl-text-muted)]">
           Messages are cached locally in SQLite and refreshed on demand.
         </p>
       </main>
@@ -40,18 +43,17 @@ export function MessagePane() {
   }
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-[#1B1F24]">
+    <main className="flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]">
       <MessageHeader
         channel={channel}
         fromCache={messagesFromCache}
         loading={loadingMessages}
-        onOpenSearch={() => setSearchOpen(true)}
         onSync={() => void selectChannel(channel.id, true)}
       />
 
       {messageError && (
-        <div className="flex items-center justify-between border-b border-[#5B2E32] bg-[#28181A] px-5 py-2.5 text-xs">
-          <div className="flex items-center gap-2 text-[#FCA5A5]">
+        <div className="flex items-center justify-between border-b border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-5 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-[var(--sl-danger-text)]">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
               {messageError.message}
@@ -62,7 +64,7 @@ export function MessagePane() {
             <button
               type="button"
               onClick={() => setActivePanel("import")}
-              className="shrink-0 rounded bg-[#2E9E72] px-2.5 py-1 font-medium text-[#0D1411]"
+              className="shrink-0 rounded bg-[var(--sl-accent)] px-2.5 py-1 font-semibold text-[var(--sl-accent-fg)]"
             >
               Re-import
             </button>
@@ -70,14 +72,14 @@ export function MessagePane() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="flex-1 overflow-y-auto py-3">
         {messagesHasMore && (
-          <div className="mb-4 flex justify-center">
+          <div className="mb-3 flex justify-center">
             <button
               type="button"
               onClick={() => void loadMoreMessages()}
               disabled={loadingMessages}
-              className="rounded-md border border-[#2D333D] bg-[#16191D] px-3 py-1.5 text-xs text-[#B8C0CA] hover:bg-[#232831] disabled:opacity-50"
+              className="rounded-full border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3.5 py-1 text-xs font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
             >
               {loadingMessages ? "Loading older messages..." : "Load older messages"}
             </button>
@@ -85,26 +87,33 @@ export function MessagePane() {
         )}
 
         {loadingMessages && messages.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-xs text-[#8A939E]">
+          <div className="flex items-center justify-center gap-2 py-16 text-xs text-[var(--sl-text-muted)]">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading message history...
           </div>
         ) : messages.length === 0 ? (
-          <div className="py-16 text-center text-xs text-[#8A939E]">
+          <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
             No messages returned for this channel yet. Click <strong>Sync</strong> to fetch from
             Slack.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div>
             {messages.map((msg, idx) => {
-              const prevDate = idx > 0 ? formatSlackDate(messages[idx - 1].ts) : null;
+              const prev = idx > 0 ? messages[idx - 1] : null;
+              const prevDate = prev ? formatSlackDate(prev.ts) : null;
               const currDate = formatSlackDate(msg.ts);
               const dateDivider = currDate && currDate !== prevDate ? currDate : null;
+              const sameAuthor =
+                !dateDivider &&
+                Boolean(prev?.userId && msg.userId && prev.userId === msg.userId);
+              const withinWindow =
+                sameAuthor && prev !== null && msg.createdAt - prev.createdAt <= GROUP_WINDOW_SECS;
 
               return (
                 <MessageItem
                   key={msg.ts}
                   message={msg}
+                  compact={withinWindow}
                   dateDivider={dateDivider}
                   onAddReaction={(ts, name) => void addReaction(ts, name)}
                   onOpenThread={(ts) => void openThread(ts)}

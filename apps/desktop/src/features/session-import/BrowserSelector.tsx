@@ -18,11 +18,13 @@ export function BrowserSelector({
   onSelect,
 }: BrowserSelectorProps) {
   return (
-    <section className="rounded-lg border border-[#262C34] bg-[#191D22] p-5">
+    <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-5">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-medium text-[#ECEEF0]">1. Select installed browser</h2>
-          <p className="text-xs text-[#8A939E]">
+          <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">
+            1. Select installed browser
+          </h2>
+          <p className="text-xs text-[var(--sl-text-muted)]">
             Chromium browsers supported in Milestone 1 (Chrome, Edge, Brave, Chromium)
           </p>
         </div>
@@ -30,7 +32,7 @@ export function BrowserSelector({
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#2B313A] bg-[#14171A] px-2.5 py-1.5 text-xs text-[#CFD5DD] hover:bg-[#22272F] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
           Rescan
@@ -38,12 +40,12 @@ export function BrowserSelector({
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-4 text-xs text-[#8A939E]">
+        <div className="flex items-center gap-2 py-4 text-xs text-[var(--sl-text-muted)]">
           <Loader2 className="h-4 w-4 animate-spin" />
           Scanning Chromium browser installations...
         </div>
       ) : browsers.length === 0 ? (
-        <div className="rounded-md border border-[#2A3039] bg-[#14171A] p-4 text-xs text-[#9BA3AE]">
+        <div className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-4 text-xs text-[var(--sl-text-muted)]">
           No supported Chromium browser profiles were detected automatically. Use the built-in Slack
           sign-in window below to connect directly.
         </div>
@@ -56,20 +58,22 @@ export function BrowserSelector({
                 key={browser.id}
                 type="button"
                 onClick={() => onSelect(browser.id)}
-                className={cn(
-                  "flex flex-col items-start gap-1 rounded-md border px-3 py-2.5 text-left transition-colors",
-                  selected
-                    ? "border-[#34D399]/60 bg-[#1E2B27] text-[#ECEEF0]"
-                    : "border-[#2A3039] bg-[#14171A] text-[#B8C0CA] hover:border-[#3A424E]",
-                )}
+                className="flex flex-col items-start gap-1 rounded-md border px-3 py-2.5 text-left transition-colors"
+                style={{
+                  borderColor: selected ? "var(--sl-accent)" : "var(--sl-canvas-border)",
+                  backgroundColor: selected
+                    ? "color-mix(in srgb, var(--sl-accent) 14%, var(--sl-canvas-bg))"
+                    : "var(--sl-canvas-bg)",
+                  color: "var(--sl-text-primary)",
+                }}
               >
                 <div className="flex w-full items-center justify-between">
-                  <Chrome className="h-4 w-4 text-[#9BA3AE]" />
-                  <span className="text-[11px] text-[#8A939E]">
+                  <Chrome className="h-4 w-4 text-[var(--sl-text-muted)]" />
+                  <span className="text-[11px] text-[var(--sl-text-muted)]">
                     {browser.profileCount} {browser.profileCount === 1 ? "profile" : "profiles"}
                   </span>
                 </div>
-                <span className="text-xs font-medium">{browser.name}</span>
+                <span className="text-xs font-semibold">{browser.name}</span>
               </button>
             );
           })}

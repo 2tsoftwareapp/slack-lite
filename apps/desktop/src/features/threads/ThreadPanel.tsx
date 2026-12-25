@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Loader2, Send, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
+import { SlackMessageText } from "@/features/messages/SlackMessageText";
 
 export function ThreadPanel() {
   const {
@@ -25,13 +26,13 @@ export function ThreadPanel() {
   };
 
   return (
-    <aside className="flex h-full w-80 shrink-0 flex-col border-l border-[#252B34] bg-[#16191D]">
-      <div className="flex items-center justify-between border-b border-[#252B34] px-4 py-3">
-        <h2 className="text-xs font-semibold text-[#ECEEF0]">Thread</h2>
+    <aside className="flex h-full w-96 shrink-0 flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]">
+      <div className="flex h-12 items-center justify-between border-b border-[var(--sl-canvas-border)] px-4">
+        <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Thread</h2>
         <button
           type="button"
           onClick={closeThread}
-          className="rounded p-1 text-[#8A939E] hover:bg-[#22272F] hover:text-[#ECEEF0]"
+          className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -39,7 +40,7 @@ export function ThreadPanel() {
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {loadingThread ? (
-          <div className="flex items-center gap-2 py-6 text-xs text-[#8A939E]">
+          <div className="flex items-center gap-2 py-6 text-xs text-[var(--sl-text-muted)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Loading thread...
           </div>
@@ -48,19 +49,27 @@ export function ThreadPanel() {
             const name = msg.userName || msg.userId || "Unknown";
             return (
               <div key={msg.ts} className="flex items-start gap-2.5">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#2A313C] text-[10px] font-semibold text-[#CFD5DD]">
-                  {initialsFrom(name)}
-                </div>
+                {msg.avatarUrl ? (
+                  <img
+                    src={msg.avatarUrl}
+                    alt={name}
+                    className="h-8 w-8 shrink-0 rounded-md object-cover"
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--sl-badge-bg)] text-[11px] font-bold text-[var(--sl-text-primary)]">
+                    {initialsFrom(name)}
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="truncate text-xs font-medium text-[#ECEEF0]">{name}</span>
-                    <span className="font-mono text-[10px] text-[#78818E]">
+                    <span className="truncate text-[13px] font-bold text-[var(--sl-text-primary)]">
+                      {name}
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--sl-text-muted)]">
                       {formatSlackTs(msg.ts)}
                     </span>
                   </div>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#CFD5DD]">
-                    {msg.text}
-                  </p>
+                  <SlackMessageText text={msg.text} />
                 </div>
               </div>
             );
@@ -68,21 +77,21 @@ export function ThreadPanel() {
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="border-t border-[#252B34] p-3">
-        <div className="flex items-center gap-1.5 rounded-md border border-[#2D343E] bg-[#111315] px-2.5 py-1.5">
+      <form onSubmit={handleSubmit} className="border-t border-[var(--sl-canvas-border)] p-3">
+        <div className="flex items-center gap-1.5 rounded-lg border border-[var(--sl-composer-border)] bg-[var(--sl-composer-bg)] px-3 py-2 focus-within:border-[var(--sl-composer-focus-border)]">
           <input
             type="text"
             value={reply}
             onChange={(e) => setReply(e.target.value)}
             placeholder="Reply in thread..."
-            className="flex-1 bg-transparent text-xs text-[#ECEEF0] placeholder-[#6E7784] focus:outline-none"
+            className="flex-1 bg-transparent text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
           />
           <button
             type="submit"
             disabled={!reply.trim() || sendingMessage}
-            className="rounded bg-[#2E9E72] p-1.5 text-[#0D1411] hover:bg-[#38B584] disabled:opacity-40"
+            className="rounded-md bg-[var(--sl-accent)] p-1.5 text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-40"
           >
-            <Send className="h-3 w-3" />
+            <Send className="h-3.5 w-3.5" />
           </button>
         </div>
       </form>

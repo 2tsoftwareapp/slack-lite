@@ -1,12 +1,14 @@
 import { Activity, Database, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
-import { cn } from "@/components/ui";
+import { ThemePicker } from "./ThemePicker";
 
 export function SettingsView() {
   const {
     workspaces,
     sessionStatus,
     metrics,
+    themeId,
+    setThemeId,
     refreshMetrics,
     validateActiveSession,
     disconnectWorkspace,
@@ -16,37 +18,43 @@ export function SettingsView() {
   const underBudget = !metrics || metrics.rssMb < metrics.targetMb;
 
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto bg-[#14171A] px-8 py-8">
+    <div className="flex flex-1 flex-col overflow-y-auto bg-[var(--sl-canvas-bg)] px-8 py-8">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-[#ECEEF0]">Diagnostics & connections</h1>
-            <p className="text-xs text-[#8A939E]">
-              Live Milestone 1 memory telemetry, local cache stats, and OS Keychain sessions
+            <h1 className="text-xl font-bold text-[var(--sl-text-primary)]">
+              Preferences &amp; diagnostics
+            </h1>
+            <p className="text-xs text-[var(--sl-text-muted)]">
+              Slack themes, live memory telemetry, local cache stats, and workspace sessions
             </p>
           </div>
           {workspaces.length > 0 && (
             <button
               type="button"
               onClick={() => setActivePanel("messages")}
-              className="rounded-md border border-[#2B313A] bg-[#1B2026] px-3 py-1.5 text-xs text-[#CFD5DD] hover:bg-[#232931]"
+              className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3 py-1.5 text-xs font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
             >
               Back to messages
             </button>
           )}
         </div>
 
+        <ThemePicker activeThemeId={themeId} onSelect={setThemeId} />
+
         {/* Memory & Cache telemetry */}
-        <section className="rounded-lg border border-[#262C34] bg-[#191D22] p-5">
+        <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-[#34D399]" />
-              <h2 className="text-sm font-medium text-[#ECEEF0]">Runtime footprint</h2>
+              <Activity className="h-4 w-4 text-[var(--sl-presence-online)]" />
+              <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">
+                Runtime footprint
+              </h2>
             </div>
             <button
               type="button"
               onClick={() => void refreshMetrics()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#2B313A] bg-[#14171A] px-2.5 py-1 text-xs text-[#CFD5DD] hover:bg-[#232931]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
             >
               <RefreshCw className="h-3 w-3" />
               Measure now
@@ -59,7 +67,7 @@ export function SettingsView() {
                 label="Process RSS"
                 value={`${metrics.rssMb.toFixed(1)} MB`}
                 sub={`Target < ${metrics.targetMb} MB`}
-                highlight={underBudget ? "ok" : "warn"}
+                tone={underBudget ? "ok" : "warn"}
               />
               <MetricBox
                 label="Provider mode"
@@ -78,34 +86,41 @@ export function SettingsView() {
               />
             </div>
           ) : (
-            <p className="text-xs text-[#8A939E]">Metrics unavailable outside Tauri runtime.</p>
+            <p className="text-xs text-[var(--sl-text-muted)]">
+              Metrics unavailable outside Tauri runtime.
+            </p>
           )}
         </section>
 
         {/* Connected workspaces */}
-        <section className="rounded-lg border border-[#262C34] bg-[#191D22] p-5">
+        <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-5">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#34D399]" />
-              <h2 className="text-sm font-medium text-[#ECEEF0]">Connected workspaces</h2>
+              <ShieldCheck className="h-4 w-4 text-[var(--sl-presence-online)]" />
+              <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">
+                Connected workspaces
+              </h2>
             </div>
             <button
               type="button"
               onClick={() => void validateActiveSession()}
-              className="rounded-md border border-[#2B313A] bg-[#14171A] px-2.5 py-1 text-xs text-[#CFD5DD] hover:bg-[#232931]"
+              className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
             >
               Validate active session
             </button>
           </div>
 
           {sessionStatus && (
-            <div className="mb-3 rounded-md border border-[#262C34] bg-[#14171A] px-3 py-2 text-xs text-[#B8C0CA]">
+            <div className="mb-3 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-3 py-2 text-xs text-[var(--sl-text-secondary)]">
               Active session status:{" "}
               <span
-                className={cn(
-                  "font-mono font-semibold",
-                  sessionStatus.health === "valid" ? "text-[#6EE7B7]" : "text-[#FCA5A5]",
-                )}
+                className="font-mono font-semibold"
+                style={{
+                  color:
+                    sessionStatus.health === "valid"
+                      ? "var(--sl-presence-online)"
+                      : "var(--sl-danger-text)",
+                }}
               >
                 {sessionStatus.health}
               </span>
@@ -114,17 +129,17 @@ export function SettingsView() {
           )}
 
           {workspaces.length === 0 ? (
-            <p className="text-xs text-[#8A939E]">No connected workspaces.</p>
+            <p className="text-xs text-[var(--sl-text-muted)]">No connected workspaces.</p>
           ) : (
             <div className="space-y-2">
               {workspaces.map((ws) => (
                 <div
                   key={ws.id}
-                  className="flex items-center justify-between rounded-md border border-[#2A3039] bg-[#14171A] px-3.5 py-2.5"
+                  className="flex items-center justify-between rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-3.5 py-2.5"
                 >
                   <div>
-                    <p className="text-sm font-medium text-[#ECEEF0]">{ws.name}</p>
-                    <p className="font-mono text-[11px] text-[#7D8694]">
+                    <p className="text-sm font-semibold text-[var(--sl-text-primary)]">{ws.name}</p>
+                    <p className="font-mono text-[11px] text-[var(--sl-text-muted)]">
                       {ws.id}
                       {ws.userName ? ` · @${ws.userName}` : ""}
                       {ws.sourceBrowser ? ` · ${ws.sourceBrowser}/${ws.sourceProfile ?? ""}` : ""}
@@ -133,7 +148,7 @@ export function SettingsView() {
                   <button
                     type="button"
                     onClick={() => void disconnectWorkspace(ws.id)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#4D282C] bg-[#241618] px-2.5 py-1.5 text-xs text-[#FCA5A5] hover:bg-[#321C1F]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--sl-danger-text)]"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     Disconnect
@@ -144,9 +159,11 @@ export function SettingsView() {
           )}
         </section>
 
-        <div className="flex items-center gap-2 text-[11px] text-[#7D8694]">
+        <div className="flex items-center gap-2 text-[11px] text-[var(--sl-text-muted)]">
           <Database className="h-3.5 w-3.5" />
-          <span>Disconnecting removes OS Keychain tokens and purges all SQLite rows for that workspace.</span>
+          <span>
+            Disconnecting removes stored credentials and purges all SQLite rows for that workspace.
+          </span>
         </div>
       </div>
     </div>
@@ -157,29 +174,30 @@ function MetricBox({
   label,
   value,
   sub,
-  highlight,
+  tone,
 }: {
   label: string;
   value: string;
   sub: string;
-  highlight?: "ok" | "warn";
+  tone?: "ok" | "warn";
 }) {
   return (
-    <div className="rounded-md border border-[#282E37] bg-[#14171A] p-3">
-      <p className="text-[11px] text-[#8A939E]">{label}</p>
+    <div className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3">
+      <p className="text-[11px] text-[var(--sl-text-muted)]">{label}</p>
       <p
-        className={cn(
-          "mt-1 font-mono text-base font-semibold",
-          highlight === "ok"
-            ? "text-[#6EE7B7]"
-            : highlight === "warn"
-              ? "text-[#FBBF24]"
-              : "text-[#ECEEF0]",
-        )}
+        className="mt-1 font-mono text-base font-semibold"
+        style={{
+          color:
+            tone === "ok"
+              ? "var(--sl-presence-online)"
+              : tone === "warn"
+                ? "var(--sl-presence-warn)"
+                : "var(--sl-text-primary)",
+        }}
       >
         {value}
       </p>
-      <p className="mt-0.5 text-[10px] text-[#757E8A]">{sub}</p>
+      <p className="mt-0.5 text-[10px] text-[var(--sl-text-muted)]">{sub}</p>
     </div>
   );
 }
