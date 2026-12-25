@@ -6,9 +6,13 @@ use zeroize::Zeroizing;
 
 use crate::error::{AppError, AppResult};
 use crate::models::BrowserId;
-use crate::session::crypto::decrypt_chromium_cookie;
+use crate::session::crypto::BrowserCookieKey;
 use crate::session::expiration::{is_expired_unix_secs, webkit_micros_to_unix_secs};
 use crate::session::profile::snapshot_cookies_db;
+use crate::session::storage::CredentialStore;
+
+/// Only decrypt Slack session/auth cookies — skip analytics/marketing cookies (`_ga`, etc.).
+const SLACK_AUTH_COOKIE_NAMES: &[&str] = &["d", "d-s", "b", "x", "lc", "tz"];
 
 struct ExtractedCookie {
     name: String,
@@ -23,13 +27,14 @@ pub struct ExtractedSlackCookies {
     pub cookie_expires_at: Option<i64>,
 }
 
-/// Safely snapshots a Chromium `Cookies` SQLite DB, decrypts non-expired Slack cookies,
-/// and keeps only cookies scoped to `.slack.com`, `slack.com`, or `app.slack.com`.
+/// Safely snapshots a Chromium `Cookies` SQLite DB, resolves the browser decryption key ONCE,
+/// and decrypts only non-expired Slack auth cookies scoped to `.slack.com`, `slack.com`, or `app.slack.com`.
 pub fn extract_slack_cookies_native(
     browser_id: BrowserId,
     data_dir: &Path,
     cookies_path: &Path,
     profile_dir: &str,
+    cred_store: &CredentialStore,
 ) -> AppResult<ExtractedSlackCookies> {
     let (_temp_dir, snapshot) = snapshot_cookies_db(cookies_path)?;
     let conn = Connection::open_with_flags(
@@ -63,23 +68,49 @@ pub fn extract_slack_cookies_native(
         ))
     })?;
 
-    let mut cookies: Vec<ExtractedCookie> = Vec::new();
+    let mut pending = Vec::new();
     let mut saw_any_row = false;
-    let mut last_decrypt_err: Option<AppError> = None;
-
     for row in rows {
         let (host_key, name, plain_value, encrypted_value, expires_utc) = row?;
         saw_any_row = true;
-
+        if host_scope_rank(&host_key) == 0 {
+            continue;
+        }
+        if !SLACK_AUTH_COOKIE_NAMES.contains(&name.as_str()) {
+            continue;
+        }
         let expires_at = webkit_micros_to_unix_secs(expires_utc);
         if is_expired_unix_secs(expires_at) {
             continue;
         }
+        pending.push((host_key, name, plain_value, encrypted_value, expires_at));
+    }
 
+    if !saw_any_row {
+        return Err(AppError::NoSlackSession(profile_dir.to_string()));
+    }
+
+    let needs_decrypt = pending
+        .iter()
+        .any(|(_, _, plain, enc, _)| plain.is_empty() && !enc.is_empty());
+
+    let browser_key = if needs_decrypt {
+        Some(BrowserCookieKey::resolve(browser_id, data_dir, cred_store)?)
+    } else {
+        None
+    };
+
+    let mut cookies: Vec<ExtractedCookie> = Vec::new();
+    let mut last_decrypt_err: Option<AppError> = None;
+
+    for (host_key, name, plain_value, encrypted_value, expires_at) in pending {
         let value = if !plain_value.is_empty() {
             Zeroizing::new(plain_value)
         } else if !encrypted_value.is_empty() {
-            match decrypt_chromium_cookie(browser_id, data_dir, &encrypted_value, db_meta_version) {
+            let Some(ref key) = browser_key else {
+                continue;
+            };
+            match key.decrypt(&encrypted_value, db_meta_version) {
                 Ok(v) => v,
                 Err(AppError::AppBoundEncryption) => return Err(AppError::AppBoundEncryption),
                 Err(err) => {
@@ -99,16 +130,9 @@ pub fn extract_slack_cookies_native(
         });
     }
 
-    if !saw_any_row {
-        return Err(AppError::NoSlackSession(profile_dir.to_string()));
-    }
-
     let mut by_name: HashMap<String, ExtractedCookie> = HashMap::new();
     for cookie in cookies {
         let rank = host_scope_rank(&cookie.host_key);
-        if rank == 0 {
-            continue;
-        }
         let replace = by_name
             .get(&cookie.name)
             .map(|existing| rank > host_scope_rank(&existing.host_key))

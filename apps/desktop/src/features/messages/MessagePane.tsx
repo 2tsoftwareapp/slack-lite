@@ -75,14 +75,37 @@ export function MessagePane() {
 
   if (!channel) {
     return (
-      <main className="flex flex-1 flex-col items-center justify-center bg-[var(--sl-canvas-bg)] px-6 text-center">
-        <MessageSquare className="mb-3 h-8 w-8 text-[var(--sl-text-muted)]" />
-        <p className="text-sm font-semibold text-[var(--sl-text-primary)]">
-          Select a channel or direct message
-        </p>
-        <p className="mt-1 text-xs text-[var(--sl-text-muted)]">
-          Messages are cached locally in SQLite and refreshed on demand.
-        </p>
+      <main className="flex flex-1 flex-col bg-[var(--sl-canvas-bg)]">
+        {messageError && (
+          <div className="flex items-center justify-between border-b border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-5 py-2.5 text-xs">
+            <div className="flex items-center gap-2 text-[var(--sl-danger-text)]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {messageError.message}
+                {messageError.hint ? ` — ${messageError.hint}` : ""}
+              </span>
+            </div>
+            {(messageError.code === "session_expired" ||
+              messageError.code === "dbsc_cookie_invalid") && (
+              <button
+                type="button"
+                onClick={() => setActivePanel("import")}
+                className="shrink-0 rounded bg-[var(--sl-accent)] px-2.5 py-1 font-semibold text-[var(--sl-accent-fg)]"
+              >
+                Re-import / Sign in
+              </button>
+            )}
+          </div>
+        )}
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <MessageSquare className="mb-3 h-8 w-8 text-[var(--sl-text-muted)]" />
+          <p className="text-sm font-semibold text-[var(--sl-text-primary)]">
+            Select a channel or direct message
+          </p>
+          <p className="mt-1 text-xs text-[var(--sl-text-muted)]">
+            Messages are cached locally in SQLite and refreshed on demand.
+          </p>
+        </div>
       </main>
     );
   }

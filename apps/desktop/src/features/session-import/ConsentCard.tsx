@@ -9,7 +9,7 @@ interface ConsentCardProps {
   importError: CommandError | null;
   onConsentChange: (checked: boolean) => void;
   onImport: () => void;
-  onWebviewLogin: () => void;
+  onOpenBrowser: () => void;
 }
 
 export function ConsentCard({
@@ -20,7 +20,7 @@ export function ConsentCard({
   importError,
   onConsentChange,
   onImport,
-  onWebviewLogin,
+  onOpenBrowser,
 }: ConsentCardProps) {
   return (
     <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-5">
@@ -51,11 +51,11 @@ export function ConsentCard({
               {importError.fallbackAvailable && !webviewLoginPending && (
                 <button
                   type="button"
-                  onClick={onWebviewLogin}
+                  onClick={onOpenBrowser}
                   className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-[var(--sl-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Sign in with Slack window instead
+                  Open Slack in system browser
                 </button>
               )}
             </div>
@@ -85,21 +85,12 @@ export function ConsentCard({
 
         <button
           type="button"
-          onClick={onWebviewLogin}
-          disabled={importing || webviewLoginPending}
+          onClick={onOpenBrowser}
+          disabled={importing}
           className="inline-flex items-center gap-2 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-4 py-2 text-xs font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
         >
-          {webviewLoginPending ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Waiting for Slack sign-in window...
-            </>
-          ) : (
-            <>
-              <ExternalLink className="h-3.5 w-3.5" />
-              Sign in with Slack window (fallback)
-            </>
-          )}
+          <ExternalLink className="h-3.5 w-3.5" />
+          Open Slack in browser
         </button>
       </div>
     </section>

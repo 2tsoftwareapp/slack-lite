@@ -13,12 +13,15 @@ export function ChannelSidebar() {
     workspaces,
     activeWorkspaceId,
     sessionStatus,
+    refreshingSession,
     conversations,
     loadingConversations,
     activeChannelId,
     selectWorkspace,
     loadConversations,
     selectChannel,
+    refreshActiveSession,
+    openSlackInBrowser,
     setActivePanel,
   } = useAppStore();
 
@@ -184,15 +187,30 @@ export function ChannelSidebar() {
       </div>
 
       {sessionStatus?.health === "expired" && (
-        <div className="border-t border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3.5 py-2.5 text-[11px]">
-          <p className="font-semibold text-[var(--sl-danger-text)]">Session expired</p>
-          <button
-            type="button"
-            onClick={() => setActivePanel("import")}
-            className="mt-1 font-medium text-[var(--sl-link)] underline underline-offset-2"
-          >
-            Re-import browser session
-          </button>
+        <div className="space-y-1.5 border-t border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3.5 py-2.5 text-[11px]">
+          <p className="font-semibold text-[var(--sl-danger-text)]">
+            Session expired{sessionStatus.errorCode ? ` (${sessionStatus.errorCode})` : ""}
+          </p>
+          {sessionStatus.message && (
+            <p className="leading-snug text-[var(--sl-danger-muted)]">{sessionStatus.message}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-3 pt-0.5">
+            <button
+              type="button"
+              disabled={refreshingSession}
+              onClick={() => void refreshActiveSession()}
+              className="font-semibold text-[var(--sl-presence-online)] underline underline-offset-2 disabled:opacity-50"
+            >
+              {refreshingSession ? "Refreshing..." : "Auto-refresh auth"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void openSlackInBrowser(activeWorkspace.url)}
+              className="font-semibold text-[var(--sl-link)] underline underline-offset-2"
+            >
+              Open {activeWorkspace.name} in browser
+            </button>
+          </div>
         </div>
       )}
 

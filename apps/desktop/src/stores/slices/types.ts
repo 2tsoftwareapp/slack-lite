@@ -24,13 +24,16 @@ export interface SessionImportSlice {
   loadingProfiles: boolean;
   importing: boolean;
   webviewLoginPending: boolean;
+  externalLoginPending: boolean;
   importError: CommandError | null;
 
   refreshBrowsers: () => Promise<void>;
   selectBrowser: (browserId: BrowserId) => Promise<void>;
   selectProfile: (profileDir: string) => void;
   importSelectedProfile: (consentGranted: boolean) => Promise<void>;
-  startWebviewLogin: () => Promise<void>;
+  startWebviewLogin: (workspaceUrl?: string | null) => Promise<void>;
+  openSlackInBrowser: (workspaceUrl?: string | null) => Promise<void>;
+  clearExternalLoginPending: () => void;
   handleWebviewImported: (result: ImportSessionResult) => Promise<void>;
   handleWebviewEnded: (timedOut: boolean) => void;
 }
@@ -41,12 +44,14 @@ export interface WorkspaceSlice {
   workspaces: Workspace[];
   activeWorkspaceId: string | null;
   sessionStatus: SessionStatus | null;
+  refreshingSession: boolean;
   metrics: RuntimeMetrics | null;
 
   bootstrap: () => Promise<void>;
   setActivePanel: (panel: ActivePanel) => void;
   selectWorkspace: (workspaceId: string) => Promise<void>;
   validateActiveSession: () => Promise<void>;
+  refreshActiveSession: () => Promise<void>;
   disconnectWorkspace: (workspaceId: string) => Promise<void>;
   refreshMetrics: () => Promise<void>;
 }

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::Path;
 
 use async_trait::async_trait;
@@ -7,6 +8,7 @@ use crate::database::LocalDatabase;
 use crate::error::{AppError, AppResult};
 use crate::models::{CachedUser, Conversation, DownloadedFile, Message, MessagePage, Workspace};
 use crate::providers::SlackProvider;
+use crate::session::recovery::{is_recoverable_auth_error, SessionRecovery};
 use crate::session::storage::CredentialStore;
 use crate::slack::client::{SlackApiClient, DEFAULT_USER_AGENT};
 
@@ -14,11 +16,16 @@ use crate::slack::client::{SlackApiClient, DEFAULT_USER_AGENT};
 pub struct BrowserSessionProvider {
     cred_store: CredentialStore,
     db: LocalDatabase,
+    recovery: SessionRecovery,
 }
 
 impl BrowserSessionProvider {
-    pub fn new(cred_store: CredentialStore, db: LocalDatabase) -> Self {
-        Self { cred_store, db }
+    pub fn new(cred_store: CredentialStore, db: LocalDatabase, recovery: SessionRecovery) -> Self {
+        Self {
+            cred_store,
+            db,
+            recovery,
+        }
     }
 
     fn client_for(&self, workspace_id: &str) -> AppResult<SlackApiClient> {
@@ -26,22 +33,45 @@ impl BrowserSessionProvider {
             .cred_store
             .load()?
             .ok_or_else(|| AppError::SessionExpired("missing_credentials".to_string()))?;
-
         let token = creds
             .token_for(workspace_id)
             .ok_or_else(|| AppError::SessionExpired("missing_workspace_token".to_string()))?;
-
         let ua = if creds.user_agent.is_empty() {
             DEFAULT_USER_AGENT.to_string()
         } else {
             creds.user_agent.clone()
         };
+        SlackApiClient::new(token.to_string(), creds.cookie_header_for(workspace_id), ua)
+    }
 
-        SlackApiClient::new(
-            token.to_string(),
-            creds.cookie_header_for(workspace_id),
-            ua,
-        )
+    /// Runs a Slack operation and transparently performs two-stage auto-recovery once
+    /// if Slack returns an auth error (mirroring `2tsoftwareapp/slack-cli`).
+    async fn with_client<T, F, Fut>(&self, workspace_id: &str, op: F) -> AppResult<T>
+    where
+        F: Fn(SlackApiClient) -> Fut,
+        Fut: Future<Output = AppResult<T>>,
+    {
+        let first_attempt = match self.client_for(workspace_id) {
+            Ok(client) => op(client).await,
+            Err(err) => Err(err),
+        };
+
+        match first_attempt {
+            Ok(val) => Ok(val),
+            Err(err) if is_recoverable_auth_error(&err) => {
+                if self
+                    .recovery
+                    .recover_workspace(workspace_id, &self.cred_store, &self.db, false)
+                    .await
+                    .is_ok()
+                {
+                    let fresh_client = self.client_for(workspace_id)?;
+                    return op(fresh_client).await;
+                }
+                Err(err)
+            }
+            Err(err) => Err(err),
+        }
     }
 
     async fn ensure_users(
@@ -79,8 +109,8 @@ impl SlackProvider for BrowserSessionProvider {
         workspace_id: &str,
         force_refresh: bool,
     ) -> AppResult<Vec<Conversation>> {
+        let cached = self.db.list_conversations(workspace_id).await?;
         if !force_refresh {
-            let cached = self.db.list_conversations(workspace_id).await?;
             let has_order_metadata = cached
                 .iter()
                 .any(|c| c.last_message_ts.is_some() || c.sort_order.is_some());
@@ -89,24 +119,37 @@ impl SlackProvider for BrowserSessionProvider {
             }
         }
 
-        let client = self.client_for(workspace_id)?;
-        let users = self.ensure_users(workspace_id, &client, force_refresh).await?;
-        let mut fetched = client.list_conversations(workspace_id, &users).await?;
-        let sidebar = client.fetch_sidebar_metadata().await;
+        let fetched_result = self
+            .with_client(workspace_id, |client| async move {
+                let users = self.ensure_users(workspace_id, &client, force_refresh).await?;
+                let mut fetched = client.list_conversations(workspace_id, &users).await?;
+                let sidebar = client.fetch_sidebar_metadata().await;
 
-        for conv in &mut fetched {
-            if let Some(act) = sidebar.activity.get(&conv.id) {
-                if act.last_message_ts.is_some() {
-                    conv.last_message_ts = act.last_message_ts.clone();
+                for conv in &mut fetched {
+                    if let Some(act) = sidebar.activity.get(&conv.id) {
+                        if act.last_message_ts.is_some() {
+                            conv.last_message_ts = act.last_message_ts.clone();
+                        }
+                        conv.has_unreads = act.has_unreads;
+                        conv.mention_count = act.mention_count;
+                    }
+                    if let Some(place) = sidebar.placements.get(&conv.id) {
+                        conv.sort_order = Some(place.sort_order);
+                        conv.section_name = place.section_name.clone();
+                    }
                 }
-                conv.has_unreads = act.has_unreads;
-                conv.mention_count = act.mention_count;
+                Ok(fetched)
+            })
+            .await;
+
+        let fetched = match fetched_result {
+            Ok(list) => list,
+            Err(err) if !force_refresh && !cached.is_empty() => {
+                tracing::warn!(workspace_id, error = %err, "Using cached conversations after Slack error");
+                return Ok(cached);
             }
-            if let Some(place) = sidebar.placements.get(&conv.id) {
-                conv.sort_order = Some(place.sort_order);
-                conv.section_name = place.section_name.clone();
-            }
-        }
+            Err(err) => return Err(err),
+        };
 
         self.db.upsert_conversations(&fetched).await?;
         self.db.list_conversations(workspace_id).await
@@ -136,16 +179,23 @@ impl SlackProvider for BrowserSessionProvider {
             }
         }
 
-        let client = self.client_for(workspace_id)?;
-        let users = self.ensure_users(workspace_id, &client, false).await?;
-        let page = client
-            .conversations_history(
-                workspace_id,
-                channel_id,
-                cursor.as_deref(),
-                clamped_limit,
-                &users,
-            )
+        let cursor_ref = cursor.clone();
+        let page = self
+            .with_client(workspace_id, |client| {
+                let cursor_inner = cursor_ref.clone();
+                async move {
+                    let users = self.ensure_users(workspace_id, &client, false).await?;
+                    client
+                        .conversations_history(
+                            workspace_id,
+                            channel_id,
+                            cursor_inner.as_deref(),
+                            clamped_limit,
+                            &users,
+                        )
+                        .await
+                }
+            })
             .await?;
 
         self.db.upsert_messages(&page.messages).await?;
@@ -170,10 +220,17 @@ impl SlackProvider for BrowserSessionProvider {
         text: &str,
         thread_ts: Option<String>,
     ) -> AppResult<Message> {
-        let client = self.client_for(workspace_id)?;
         let users = self.db.get_users_map(workspace_id).await?;
-        let msg = client
-            .post_message(workspace_id, channel_id, text, thread_ts.as_deref(), &users)
+        let msg = self
+            .with_client(workspace_id, |client| {
+                let thread = thread_ts.clone();
+                let users_ref = users.clone();
+                async move {
+                    client
+                        .post_message(workspace_id, channel_id, text, thread.as_deref(), &users_ref)
+                        .await
+                }
+            })
             .await?;
         self.db.upsert_messages(std::slice::from_ref(&msg)).await?;
         let _ = self
@@ -190,10 +247,16 @@ impl SlackProvider for BrowserSessionProvider {
         ts: &str,
         text: &str,
     ) -> AppResult<Message> {
-        let client = self.client_for(workspace_id)?;
         let users = self.db.get_users_map(workspace_id).await?;
-        let msg = client
-            .update_message(workspace_id, channel_id, ts, text, &users)
+        let msg = self
+            .with_client(workspace_id, |client| {
+                let users_ref = users.clone();
+                async move {
+                    client
+                        .update_message(workspace_id, channel_id, ts, text, &users_ref)
+                        .await
+                }
+            })
             .await?;
         self.db.upsert_messages(std::slice::from_ref(&msg)).await?;
         Ok(msg)
@@ -205,9 +268,13 @@ impl SlackProvider for BrowserSessionProvider {
         channel_id: &str,
         ts: &str,
     ) -> AppResult<()> {
-        let client = self.client_for(workspace_id)?;
-        client.delete_message(channel_id, ts).await?;
-        self.db.mark_message_deleted(workspace_id, channel_id, ts).await?;
+        self.with_client(workspace_id, |client| async move {
+            client.delete_message(channel_id, ts).await
+        })
+        .await?;
+        self.db
+            .mark_message_deleted(workspace_id, channel_id, ts)
+            .await?;
         Ok(())
     }
 
@@ -218,8 +285,10 @@ impl SlackProvider for BrowserSessionProvider {
         ts: &str,
         name: &str,
     ) -> AppResult<()> {
-        let client = self.client_for(workspace_id)?;
-        client.add_reaction(channel_id, ts, name).await
+        self.with_client(workspace_id, |client| async move {
+            client.add_reaction(channel_id, ts, name).await
+        })
+        .await
     }
 
     async fn get_thread(
@@ -229,17 +298,34 @@ impl SlackProvider for BrowserSessionProvider {
         thread_ts: &str,
         cursor: Option<String>,
     ) -> AppResult<MessagePage> {
-        let client = self.client_for(workspace_id)?;
         let users = self.db.get_users_map(workspace_id).await?;
-        client
-            .conversations_replies(workspace_id, channel_id, thread_ts, cursor.as_deref(), &users)
-            .await
+        self.with_client(workspace_id, |client| {
+            let cursor_inner = cursor.clone();
+            let users_ref = users.clone();
+            async move {
+                client
+                    .conversations_replies(
+                        workspace_id,
+                        channel_id,
+                        thread_ts,
+                        cursor_inner.as_deref(),
+                        &users_ref,
+                    )
+                    .await
+            }
+        })
+        .await
     }
 
     async fn search_messages(&self, workspace_id: &str, query: &str) -> AppResult<Vec<Message>> {
-        let client = self.client_for(workspace_id)?;
         let users = self.db.get_users_map(workspace_id).await?;
-        match client.search_messages(workspace_id, query, &users).await {
+        let result = self
+            .with_client(workspace_id, |client| {
+                let users_ref = users.clone();
+                async move { client.search_messages(workspace_id, query, &users_ref).await }
+            })
+            .await;
+        match result {
             Ok(results) => Ok(results),
             Err(_) => self.db.search_cached_messages(workspace_id, query, 40).await,
         }
@@ -251,7 +337,9 @@ impl SlackProvider for BrowserSessionProvider {
         file_url: &str,
         destination: &Path,
     ) -> AppResult<DownloadedFile> {
-        let client = self.client_for(workspace_id)?;
-        client.download_file(file_url, destination).await
+        self.with_client(workspace_id, |client| async move {
+            client.download_file(file_url, destination).await
+        })
+        .await
     }
 }

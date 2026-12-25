@@ -24,6 +24,10 @@ pub struct SessionCredentials {
     #[serde(default)]
     #[zeroize(skip)]
     pub workspace_cookies: HashMap<String, String>,
+    /// Dev-only cached derived browser cookie keys (base64, never populated in release builds).
+    #[serde(default)]
+    #[zeroize(skip)]
+    pub dev_browser_keys: HashMap<String, String>,
     pub cookie_expires_at: Option<i64>,
 }
 
@@ -105,6 +109,10 @@ impl CredentialStore {
     fn entry() -> AppResult<keyring::Entry> {
         keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
             .map_err(|e| AppError::Keychain(format!("Unable to access OS Keychain entry: {e}")))
+    }
+
+    pub fn is_dev_file_mode(&self) -> bool {
+        matches!(self.backend, StorageBackend::LocalDevFile(_))
     }
 
     pub fn load(&self) -> AppResult<Option<SessionCredentials>> {
@@ -249,6 +257,7 @@ mod tests {
             user_agent: "Mozilla/5.0".into(),
             workspace_tokens: tokens,
             workspace_cookies: HashMap::new(),
+            dev_browser_keys: HashMap::new(),
             cookie_expires_at: None,
         }
     }

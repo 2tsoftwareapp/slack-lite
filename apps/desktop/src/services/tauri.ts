@@ -46,10 +46,17 @@ export const tauriApi = {
       consentGranted,
     }),
 
-  startWebviewLogin: () => invoke<void>("start_webview_login"),
+  startWebviewLogin: (workspaceUrl?: string | null) =>
+    invoke<void>("start_webview_login", { workspaceUrl: workspaceUrl ?? null }),
+
+  openSlackInBrowser: (workspaceUrl?: string | null) =>
+    invoke<void>("open_slack_in_browser", { workspaceUrl: workspaceUrl ?? null }),
 
   validateSession: (workspaceId?: string) =>
     invoke<SessionStatus>("validate_session", { workspaceId: workspaceId ?? null }),
+
+  refreshSession: (workspaceId?: string) =>
+    invoke<SessionStatus>("refresh_session", { workspaceId: workspaceId ?? null }),
 
   disconnectWorkspace: (workspaceId: string) =>
     invoke<void>("disconnect_workspace", { workspaceId }),

@@ -4,6 +4,8 @@ pub mod crypto;
 pub mod discovery;
 pub mod expiration;
 pub mod import;
+pub mod platform_keys;
 pub mod profile;
+pub mod recovery;
 pub mod storage;
 pub mod validation;

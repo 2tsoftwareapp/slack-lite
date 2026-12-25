@@ -54,22 +54,38 @@ pub async fn import_session(
 /// No Tauri IPC permissions are granted to the remote Slack page; Rust inspects the
 /// webview cookie store directly and destroys the window upon capture.
 #[tauri::command]
-pub async fn start_webview_login(app: AppHandle) -> AppResult<()> {
+pub async fn start_webview_login(
+    app: AppHandle,
+    workspace_url: Option<String>,
+) -> AppResult<()> {
     if let Some(existing) = app.get_webview_window(LOGIN_WINDOW_LABEL) {
         let _ = existing.set_focus();
         return Ok(());
     }
 
-    let url = Url::parse(SLACK_CLIENT_URL)
-        .map_err(|e| AppError::Internal(format!("Invalid Slack URL: {e}")))?;
+    let target_url = match workspace_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => {
+            let parsed = Url::parse(raw)
+                .map_err(|e| AppError::Internal(format!("Invalid workspace URL: {e}")))?;
+            if !crate::slack::files::is_slack_host_url(&parsed) {
+                return Err(AppError::Internal(
+                    "Refused to open non-Slack URL in sign-in window.".into(),
+                ));
+            }
+            parsed
+        }
+        None => Url::parse(SLACK_CLIENT_URL)
+            .map_err(|e| AppError::Internal(format!("Invalid Slack URL: {e}")))?,
+    };
 
-    let login_window = WebviewWindowBuilder::new(&app, LOGIN_WINDOW_LABEL, WebviewUrl::External(url))
-        .title("Sign in to Slack — SlackLite")
-        .inner_size(1020.0, 740.0)
-        .center()
-        .resizable(true)
-        .build()
-        .map_err(|e| AppError::Internal(format!("Could not open Slack sign-in window: {e}")))?;
+    let login_window =
+        WebviewWindowBuilder::new(&app, LOGIN_WINDOW_LABEL, WebviewUrl::External(target_url))
+            .title("Sign in to Slack — SlackLite")
+            .inner_size(1020.0, 740.0)
+            .center()
+            .resizable(true)
+            .build()
+            .map_err(|e| AppError::Internal(format!("Could not open Slack sign-in window: {e}")))?;
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -146,11 +162,92 @@ pub async fn start_webview_login(app: AppHandle) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub async fn open_slack_in_browser(workspace_url: Option<String>) -> AppResult<()> {
+    let target_url = match workspace_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => {
+            let parsed = Url::parse(raw)
+                .map_err(|e| AppError::Internal(format!("Invalid workspace URL: {e}")))?;
+            if !crate::slack::files::is_slack_host_url(&parsed) {
+                return Err(AppError::Internal(
+                    "Refused to open non-Slack URL in browser.".into(),
+                ));
+            }
+            parsed
+        }
+        None => Url::parse(SLACK_CLIENT_URL)
+            .map_err(|e| AppError::Internal(format!("Invalid Slack URL: {e}")))?,
+    };
+
+    let url_str = target_url.to_string();
+
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(&url_str).status();
+
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("cmd")
+        .args(["/C", "start", "", &url_str])
+        .status();
+
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+    let status = std::process::Command::new("xdg-open").arg(&url_str).status();
+
+    match status {
+        Ok(s) if s.success() => Ok(()),
+        Ok(s) => Err(AppError::Internal(format!(
+            "System browser launcher exited with status {s}"
+        ))),
+        Err(e) => Err(AppError::Internal(format!(
+            "Could not launch system browser: {e}"
+        ))),
+    }
+}
+
+#[tauri::command]
 pub async fn validate_session(
     workspace_id: Option<String>,
     state: State<'_, AppState>,
 ) -> AppResult<SessionStatus> {
-    validate_workspace_session(workspace_id.as_deref(), &state.cred_store, &state.db).await
+    validate_workspace_session(
+        workspace_id.as_deref(),
+        &state.cred_store,
+        &state.db,
+        &state.recovery,
+        true,
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn refresh_session(
+    workspace_id: Option<String>,
+    state: State<'_, AppState>,
+) -> AppResult<SessionStatus> {
+    let target_id = match workspace_id {
+        Some(id) => Some(id),
+        None => state
+            .db
+            .list_workspaces()
+            .await?
+            .into_iter()
+            .find(|w| w.is_active)
+            .map(|w| w.id),
+    };
+
+    if let Some(id) = target_id.as_deref() {
+        let _ = state
+            .recovery
+            .recover_workspace(id, &state.cred_store, &state.db, true)
+            .await;
+    }
+
+    validate_workspace_session(
+        target_id.as_deref(),
+        &state.cred_store,
+        &state.db,
+        &state.recovery,
+        false,
+    )
+    .await
 }
 
 #[tauri::command]

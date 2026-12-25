@@ -7,6 +7,7 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
   workspaces: [],
   activeWorkspaceId: null,
   sessionStatus: null,
+  refreshingSession: false,
   metrics: null,
 
   bootstrap: async () => {
@@ -86,6 +87,35 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
           message: normalized.message,
         },
       });
+    }
+  },
+
+  refreshActiveSession: async () => {
+    const wsId = get().activeWorkspaceId;
+    if (!wsId || get().refreshingSession) return;
+    set({ refreshingSession: true });
+    try {
+      const status = await tauriApi.refreshSession(wsId);
+      set({ sessionStatus: status, refreshingSession: false });
+      if (status.health === "valid") {
+        void get().loadConversations(wsId, true);
+      }
+    } catch (err) {
+      const normalized = normalizeCommandError(err);
+      set({
+        refreshingSession: false,
+        sessionStatus: {
+          health: "error",
+          workspace: null,
+          cookieExpiresAt: null,
+          errorCode: normalized.code,
+          message: normalized.message,
+        },
+      });
+    } finally {
+      if (get().refreshingSession) {
+        set({ refreshingSession: false });
+      }
     }
   },
 

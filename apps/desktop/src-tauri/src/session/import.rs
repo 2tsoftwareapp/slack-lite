@@ -120,9 +120,25 @@ pub async fn import_from_browser_profile(
     let cookies_path = find_cookies_path(&profile_path)
         .ok_or_else(|| AppError::NoSlackSession(profile_dir.to_string()))?;
 
-    let extracted =
-        extract_slack_cookies_native(browser_id, &data_dir, &cookies_path, profile_dir)?;
-    let profile_hints = scan_chromium_local_storage(&profile_path);
+    let extracted = extract_slack_cookies_native(
+        browser_id,
+        &data_dir,
+        &cookies_path,
+        profile_dir,
+        cred_store,
+    )?;
+    let mut profile_hints = scan_chromium_local_storage(&profile_path);
+    // Seed hints with already-known workspaces from SQLite so re-imports never miss them.
+    if let Ok(existing) = db.list_workspaces().await {
+        let mut known = DiscoveryHints::default();
+        for ws in existing {
+            known.team_ids.push(ws.id);
+            if let Some(domain) = ws.domain {
+                known.domains.push(domain);
+            }
+        }
+        profile_hints.extend(known);
+    }
 
     import_from_d_cookie_with_hints(
         &extracted.d_cookie,
@@ -190,6 +206,7 @@ async fn import_from_d_cookie_with_hints(
         &hints.refreshed_cookies,
     );
 
+    let probe_cookie_header = effective_cookie_header.clone();
     let mut ctx = ValidationContext::new(
         cookie_candidates,
         effective_cookie_header,
@@ -207,7 +224,7 @@ async fn import_from_d_cookie_with_hints(
             continue;
         }
         let url = format!("https://app.slack.com/client/{team_id}");
-        let extra = fetch_hints_from_url(&ctx.working_cookie_header, &url).await;
+        let extra = fetch_hints_from_url(&probe_cookie_header, &url).await;
         for token in &extra.tokens {
             let _ = ctx.try_register_token(token).await;
         }
@@ -217,11 +234,15 @@ async fn import_from_d_cookie_with_hints(
         if ctx.seen_domains.contains(&domain.to_ascii_lowercase()) {
             continue;
         }
+        let minimal_d = format!("d={d_cookie}");
         for url in [
             format!("https://{domain}.slack.com/ssb/redirect"),
-            format!("https://{domain}.slack.com/"),
+            format!("https://{domain}.slack.com/customize/emoji"),
         ] {
-            let extra = fetch_hints_from_url(&ctx.working_cookie_header, &url).await;
+            let mut extra = fetch_hints_from_url(&probe_cookie_header, &url).await;
+            if extra.tokens.is_empty() && probe_cookie_header != minimal_d {
+                extra = fetch_hints_from_url(&minimal_d, &url).await;
+            }
             let mut hydrated = false;
             for token in &extra.tokens {
                 if ctx.try_register_token(token).await.unwrap_or(false) {

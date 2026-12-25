@@ -189,11 +189,19 @@ pub async fn fetch_hints_from_url(cookie_header: &str, url: &str) -> DiscoveryHi
     let Ok(resp) = client.get(url).send().await else {
         return DiscoveryHints::default();
     };
+    let status = resp.status().as_u16();
     let final_url = resp.url().to_string();
     let mut hints = extract_hints_from_text(&final_url);
     if let Ok(body) = resp.text().await {
         hints.extend(extract_hints_from_text(&body));
     }
+    tracing::debug!(
+        probe_url = url,
+        status,
+        final_url = %final_url,
+        tokens_found = hints.tokens.len(),
+        "Slack web token probe completed"
+    );
     hints
 }
 

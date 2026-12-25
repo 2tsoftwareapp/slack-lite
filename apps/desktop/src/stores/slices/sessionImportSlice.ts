@@ -10,6 +10,7 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
   loadingProfiles: false,
   importing: false,
   webviewLoginPending: false,
+  externalLoginPending: false,
   importError: null,
 
   refreshBrowsers: async () => {
@@ -72,14 +73,25 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
     }
   },
 
-  startWebviewLogin: async () => {
+  startWebviewLogin: async (workspaceUrl?: string | null) => {
     set({ webviewLoginPending: true, importError: null });
     try {
-      await tauriApi.startWebviewLogin();
+      await tauriApi.startWebviewLogin(workspaceUrl);
     } catch (err) {
       set({ webviewLoginPending: false, importError: normalizeCommandError(err) });
     }
   },
+
+  openSlackInBrowser: async (workspaceUrl?: string | null) => {
+    set({ externalLoginPending: true, importError: null });
+    try {
+      await tauriApi.openSlackInBrowser(workspaceUrl);
+    } catch (err) {
+      set({ externalLoginPending: false, importError: normalizeCommandError(err) });
+    }
+  },
+
+  clearExternalLoginPending: () => set({ externalLoginPending: false }),
 
   handleWebviewImported: async (result) => {
     const activeId =

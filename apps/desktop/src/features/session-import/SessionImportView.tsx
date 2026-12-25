@@ -21,7 +21,7 @@ export function SessionImportView() {
     selectBrowser,
     selectProfile,
     importSelectedProfile,
-    startWebviewLogin,
+    openSlackInBrowser,
     setActivePanel,
   } = useAppStore();
 
@@ -85,7 +85,7 @@ export function SessionImportView() {
           importError={importError}
           onConsentChange={setConsentGranted}
           onImport={() => void importSelectedProfile(consentGranted)}
-          onWebviewLogin={() => void startWebviewLogin()}
+          onOpenBrowser={() => void openSlackInBrowser()}
         />
 
         <div className="flex items-start gap-2.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-3 text-[11px] leading-relaxed text-[var(--sl-text-muted)]">
