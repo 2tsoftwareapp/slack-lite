@@ -1,0 +1,49 @@
+use serde::{Deserialize, Serialize};
+
+use crate::models::Message;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelPin {
+    pub channel_id: String,
+    pub message: Message,
+    pub pinned_by: Option<String>,
+    pub created: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelBookmark {
+    pub id: String,
+    pub channel_id: String,
+    pub title: String,
+    pub link: String,
+    pub emoji: Option<String>,
+    pub icon_url: Option<String>,
+    pub bookmark_type: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserDndInfo {
+    pub dnd_enabled: bool,
+    pub snooze_enabled: bool,
+    pub snooze_endtime: Option<i64>,
+    pub next_dnd_start_ts: Option<i64>,
+    pub next_dnd_end_ts: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduledMessageResult {
+    pub scheduled_message_id: String,
+    pub channel_id: String,
+    pub post_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadedFileResult {
+    pub file_id: String,
+    pub title: String,
+}

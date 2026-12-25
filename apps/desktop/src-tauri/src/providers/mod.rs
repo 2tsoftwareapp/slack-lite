@@ -1,14 +1,19 @@
 pub mod browser_session;
+mod browser_session_extras;
 mod browser_session_queries;
 mod browser_session_sidebar;
 mod browser_session_sync;
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use async_trait::async_trait;
 
 use crate::error::AppResult;
-use crate::models::{CachedUser, Conversation, DownloadedFile, Message, MessagePage, Workspace};
+use crate::models::{
+    CachedUser, ChannelBookmark, ChannelPin, Conversation, DownloadedFile, Message, MessagePage,
+    ScheduledMessageResult, UploadedFileResult, UserDndInfo, Workspace,
+};
 
 /// Provider abstraction separating UI/storage from the authentication mechanism
 /// (browser-session mode now; future official OAuth provider can implement the same trait).
@@ -116,4 +121,39 @@ pub trait SlackProvider: Send + Sync {
     async fn list_workspace_users(&self, workspace_id: &str) -> AppResult<Vec<CachedUser>>;
 
     async fn open_dm(&self, workspace_id: &str, user_id: &str) -> AppResult<Conversation>;
+
+    async fn list_pins(&self, workspace_id: &str, channel_id: &str) -> AppResult<Vec<ChannelPin>>;
+
+    async fn add_pin(&self, workspace_id: &str, channel_id: &str, ts: &str) -> AppResult<()>;
+
+    async fn remove_pin(&self, workspace_id: &str, channel_id: &str, ts: &str) -> AppResult<()>;
+
+    async fn list_bookmarks(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<Vec<ChannelBookmark>>;
+
+    async fn list_custom_emojis(&self, workspace_id: &str) -> AppResult<HashMap<String, String>>;
+
+    async fn get_user_dnd(&self, workspace_id: &str, user_id: &str) -> AppResult<UserDndInfo>;
+
+    async fn schedule_message(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        text: &str,
+        post_at: i64,
+        thread_ts: Option<String>,
+    ) -> AppResult<ScheduledMessageResult>;
+
+    async fn upload_file_bytes(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        file_name: &str,
+        bytes: Vec<u8>,
+        comment: Option<String>,
+        thread_ts: Option<String>,
+    ) -> AppResult<UploadedFileResult>;
 }

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+pub use crate::models_extras::*;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BrowserId {

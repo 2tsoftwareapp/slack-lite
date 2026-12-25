@@ -4,6 +4,8 @@ import { beginIpcCall, endIpcCall, recordIpcTiming } from "@/lib/asyncState/trac
 import type {
   BrowserId,
   BrowserProfile,
+  ChannelBookmark,
+  ChannelPin,
   CommandError,
   Conversation,
   DetailedMetrics,
@@ -14,8 +16,11 @@ import type {
   Message,
   MessagePage,
   RuntimeMetrics,
+  ScheduledMessageResult,
   SessionStatus,
   StorageMetrics,
+  UploadedFileResult,
+  UserDndInfo,
   Workspace,
   WorkspaceFileItem,
   WorkspaceUser,
@@ -199,6 +204,59 @@ export const tauriApi = {
     invokeRust<DetailedMetrics>("get_detailed_metrics", undefined, { silent: true }),
 
   optimizeLocalDb: () => invokeRust<StorageMetrics>("optimize_local_db"),
+
+  listPins: (workspaceId: string, channelId: string) =>
+    invokeRust<ChannelPin[]>("list_pins", { workspaceId, channelId }),
+
+  addPin: (workspaceId: string, channelId: string, ts: string) =>
+    invokeRust<void>("add_pin", { workspaceId, channelId, ts }),
+
+  removePin: (workspaceId: string, channelId: string, ts: string) =>
+    invokeRust<void>("remove_pin", { workspaceId, channelId, ts }),
+
+  listBookmarks: (workspaceId: string, channelId: string) =>
+    invokeRust<ChannelBookmark[]>("list_bookmarks", { workspaceId, channelId }),
+
+  listCustomEmojis: (workspaceId: string) =>
+    invokeRust<Record<string, string>>("list_custom_emojis", { workspaceId }, { silent: true }),
+
+  getUserDnd: (workspaceId: string, userId: string) =>
+    invokeRust<UserDndInfo>("get_user_dnd", { workspaceId, userId }, { silent: true }),
+
+  scheduleMessage: (
+    workspaceId: string,
+    channelId: string,
+    text: string,
+    postAt: number,
+    threadTs?: string,
+  ) =>
+    invokeRust<ScheduledMessageResult>("schedule_message", {
+      workspaceId,
+      channelId,
+      text,
+      postAt,
+      threadTs: threadTs ?? null,
+    }),
+
+  uploadFileBytes: (
+    workspaceId: string,
+    channelId: string,
+    fileName: string,
+    bytes: number[],
+    comment?: string,
+    threadTs?: string,
+  ) =>
+    invokeRust<UploadedFileResult>("upload_file_bytes", {
+      workspaceId,
+      channelId,
+      fileName,
+      bytes,
+      comment: comment ?? null,
+      threadTs: threadTs ?? null,
+    }),
+
+  listChannelFiles: (workspaceId: string, channelId: string, limit = 200) =>
+    invokeRust<WorkspaceFileItem[]>("list_channel_files", { workspaceId, channelId, limit }),
 
   onWebviewSessionImported: (cb: (result: ImportSessionResult) => void): Promise<UnlistenFn> =>
     listen<ImportSessionResult>("session:imported", (event) => cb(event.payload)),

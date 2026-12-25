@@ -9,11 +9,13 @@ export type SlackToken =
   | { type: "codeblock"; value: string }
   | { type: "link"; href: string; label: string }
   | { type: "mention"; label: string }
+  | { type: "broadcast"; label: string }
   | { type: "channel"; label: string }
-  | { type: "emoji"; value: string };
+  | { type: "emoji"; value: string }
+  | { type: "custom_emoji"; name: string };
 
 export interface SlackBlock {
-  kind: "quote" | "paragraph";
+  kind: "quote" | "bullet_list" | "ordered_list" | "paragraph";
   content: string;
 }
 
@@ -25,7 +27,8 @@ export function unescapeSlackEntities(raw: string): string {
 }
 
 /**
- * Splits a Slack message into regular paragraphs and `&gt; ` / `> ` blockquote segments,
+ * Splits a Slack message into paragraphs, `&gt; ` / `> ` blockquotes,
+ * bulleted lists (`• `, `- `, `* `), and ordered lists (`1. `),
  * keeping fenced code blocks intact.
  */
 export function splitSlackBlocks(raw: string): SlackBlock[] {
@@ -40,9 +43,26 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
       inCodeFence = !inCodeFence;
     }
 
-    const quoteMatch = !inCodeFence ? line.match(/^(?:&gt;|>)\s?(.*)$/) : null;
-    const kind: SlackBlock["kind"] = quoteMatch ? "quote" : "paragraph";
-    const content = quoteMatch ? quoteMatch[1] : line;
+    let kind: SlackBlock["kind"] = "paragraph";
+    let content = line;
+
+    if (!inCodeFence) {
+      const quoteMatch = line.match(/^(?:&gt;|>)\s?(.*)$/);
+      const bulletMatch = !quoteMatch ? line.match(/^\s*(?:•|-|\*)\s+(.+)$/) : null;
+      const orderedMatch =
+        !quoteMatch && !bulletMatch ? line.match(/^\s*\d+\.\s+(.+)$/) : null;
+
+      if (quoteMatch) {
+        kind = "quote";
+        content = quoteMatch[1];
+      } else if (bulletMatch) {
+        kind = "bullet_list";
+        content = bulletMatch[1];
+      } else if (orderedMatch) {
+        kind = "ordered_list";
+        content = orderedMatch[1];
+      }
+    }
 
     const prev = blocks[blocks.length - 1];
     if (prev && prev.kind === kind) {
@@ -56,7 +76,7 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
 }
 
 const TOKEN_PATTERN =
-  /```([\s\S]*?)```|`([^`\n]+)`|<(https?:\/\/[^|>\s]+)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|\*([^*\n]+)\*|_([^_\n]+)_|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
+  /```([\s\S]*?)```|`([^`\n]+)`|<(https?:\/\/[^|>\s]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|\*([^*\n]+)\*|_([^_\n]+)_|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
 
 export function parseSlackText(raw: string): SlackToken[] {
   if (!raw) return [];
@@ -81,21 +101,23 @@ export function parseSlackText(raw: string): SlackToken[] {
       const label = unescapeSlackEntities(match[4] ?? match[3]);
       tokens.push({ type: "link", href, label });
     } else if (match[5] !== undefined) {
-      tokens.push({ type: "mention", label: `@${match[6] ?? match[5]}` });
+      tokens.push({ type: "broadcast", label: `@${match[6] ?? match[5]}` });
     } else if (match[7] !== undefined) {
-      tokens.push({ type: "channel", label: `#${match[8] ?? match[7]}` });
+      tokens.push({ type: "mention", label: `@${match[8] ?? match[7]}` });
     } else if (match[9] !== undefined) {
-      tokens.push({ type: "bold", value: unescapeSlackEntities(match[9].replaceAll("`", "")) });
-    } else if (match[10] !== undefined) {
-      tokens.push({ type: "italic", value: unescapeSlackEntities(match[10]) });
+      tokens.push({ type: "channel", label: `#${match[10] ?? match[9]}` });
     } else if (match[11] !== undefined) {
-      tokens.push({ type: "strike", value: unescapeSlackEntities(match[11]) });
+      tokens.push({ type: "bold", value: unescapeSlackEntities(match[11].replaceAll("`", "")) });
     } else if (match[12] !== undefined) {
-      const emoji = resolveSlackEmoji(match[12]);
+      tokens.push({ type: "italic", value: unescapeSlackEntities(match[12]) });
+    } else if (match[13] !== undefined) {
+      tokens.push({ type: "strike", value: unescapeSlackEntities(match[13]) });
+    } else if (match[14] !== undefined) {
+      const emoji = resolveSlackEmoji(match[14]);
       if (emoji) {
         tokens.push({ type: "emoji", value: emoji });
       } else {
-        tokens.push({ type: "text", value: match[0] });
+        tokens.push({ type: "custom_emoji", name: match[14] });
       }
     }
 

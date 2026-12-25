@@ -1,29 +1,62 @@
-import { AlertCircle, Database, Hash, Info, Loader2, Lock, RefreshCw, Users } from "lucide-react";
+import { useState } from "react";
+import {
+  Bell,
+  BellOff,
+  Hash,
+  Headphones,
+  Lock,
+  RefreshCw,
+  Search,
+  Star,
+  Users,
+} from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import type { AsyncStatus } from "@/lib/asyncState";
 import type { Conversation } from "@/types";
+import { ChannelMoreMenu } from "./ChannelMoreMenu";
 
 interface MessageHeaderProps {
   channel: Conversation;
   status: AsyncStatus;
-  fromCache: boolean;
   detailsOpen: boolean;
   onToggleDetails: () => void;
   onSync: () => void;
+  onSearchInChannel: () => void;
 }
 
 export function MessageHeader({
   channel,
   status,
-  fromCache,
   detailsOpen,
   onToggleDetails,
   onSync,
+  onSearchInChannel,
 }: MessageHeaderProps) {
+  const {
+    activeWorkspaceId,
+    workspaces,
+    mutedByWorkspace,
+    messageDensity,
+    toggleStarConversation,
+    toggleMuteChannel,
+    setMessageDensity,
+    leaveChannel,
+  } = useAppStore();
+
+  const [copiedLink, setCopiedLink] = useState(false);
+
   const loading = status === "loading";
   const displayName = formatConversationName(channel);
   const isIm = channel.conversationType === "im";
+  const isStarred = channel.sectionName === "Starred";
+  const isMuted = activeWorkspaceId
+    ? (mutedByWorkspace[activeWorkspaceId] ?? []).includes(channel.id)
+    : false;
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
+
   const ChannelIcon =
     channel.conversationType === "private_channel"
       ? Lock
@@ -31,9 +64,36 @@ export function MessageHeader({
         ? Users
         : Hash;
 
+  const handleCopyLink = () => {
+    const base = activeWorkspace?.url?.replace(/\/$/, "") || "https://app.slack.com";
+    const link = `${base}/archives/${channel.id}`;
+    void navigator.clipboard?.writeText(link).then(() => {
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1500);
+    });
+  };
+
+  const handleOpenHuddle = () => {
+    const base = activeWorkspace?.url?.replace(/\/$/, "") || "https://app.slack.com";
+    void tauriApi.openSlackInBrowser(`${base}/huddle/${channel.workspaceId}/${channel.id}`);
+  };
+
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-4">
-      <div className="flex min-w-0 items-center gap-2.5">
+    <header className="relative flex h-12 shrink-0 items-center justify-between border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-4">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <button
+          type="button"
+          title={isStarred ? "Unstar conversation" : "Star conversation"}
+          onClick={() => void toggleStarConversation(channel.id, !isStarred)}
+          className="rounded p-1 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-presence-warn)]"
+        >
+          <Star
+            className="h-4 w-4"
+            fill={isStarred ? "var(--sl-presence-warn)" : "none"}
+            color={isStarred ? "var(--sl-presence-warn)" : "currentColor"}
+          />
+        </button>
+
         <button
           type="button"
           onClick={onToggleDetails}
@@ -41,17 +101,23 @@ export function MessageHeader({
           className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-[var(--sl-canvas-hover)]"
         >
           {isIm ? (
-            channel.avatarUrl ? (
-              <img
-                src={channel.avatarUrl}
-                alt={displayName}
-                className="h-6 w-6 shrink-0 rounded-md object-cover"
+            <span className="relative shrink-0">
+              {channel.avatarUrl ? (
+                <img
+                  src={channel.avatarUrl}
+                  alt={displayName}
+                  className="h-6 w-6 rounded-md object-cover"
+                />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--sl-badge-bg)] text-[10px] font-bold text-[var(--sl-text-primary)]">
+                  {initialsFrom(displayName)}
+                </span>
+              )}
+              <span
+                className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--sl-canvas-bg)]"
+                style={{ backgroundColor: "var(--sl-presence-online)" }}
               />
-            ) : (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--sl-badge-bg)] text-[10px] font-bold text-[var(--sl-text-primary)]">
-                {initialsFrom(displayName)}
-              </span>
-            )
+            </span>
           ) : (
             <ChannelIcon className="h-4 w-4 shrink-0 text-[var(--sl-text-primary)]" />
           )}
@@ -67,74 +133,82 @@ export function MessageHeader({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1">
         {channel.numMembers && channel.numMembers > 0 && (
           <button
             type="button"
             onClick={onToggleDetails}
             title={`${channel.numMembers} members`}
-            className="inline-flex items-center gap-1 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2 py-1 font-mono text-[11px] text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2 py-1 text-[11px] font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
           >
-            <Users className="h-3 w-3" />
-            {channel.numMembers}
+            <span className="flex -space-x-1.5">
+              {["A", "B", "C"].slice(0, Math.min(3, channel.numMembers)).map((ch, idx) => (
+                <span
+                  key={ch}
+                  className="flex h-4 w-4 items-center justify-center rounded border border-[var(--sl-canvas-bg)] bg-[var(--sl-badge-bg)] text-[8px] font-bold text-[var(--sl-text-primary)]"
+                  style={{ opacity: 1 - idx * 0.12 }}
+                >
+                  <Users className="h-2.5 w-2.5" />
+                </span>
+              ))}
+            </span>
+            <span className="tabular-nums">{channel.numMembers}</span>
           </button>
         )}
 
-        <span
-          className="inline-flex items-center gap-1 rounded border border-[var(--sl-badge-border)] bg-[var(--sl-badge-bg)] px-2 py-0.5 font-mono text-[10px]"
-          style={{
-            color:
-              status === "loading"
-                ? "var(--sl-link)"
-                : status === "error"
-                  ? "var(--sl-danger-text)"
-                  : fromCache
-                    ? "var(--sl-text-muted)"
-                    : "var(--sl-presence-online)",
-          }}
+        <button
+          type="button"
+          title="Start or join Huddle in Slack"
+          onClick={handleOpenHuddle}
+          className="rounded-md p-1.5 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
         >
-          {status === "loading" ? (
-            <>
-              <Loader2 className="h-2.5 w-2.5 animate-spin" />
-              loading
-            </>
-          ) : status === "error" ? (
-            <>
-              <AlertCircle className="h-2.5 w-2.5" />
-              error
-            </>
+          <Headphones className="h-4 w-4" />
+        </button>
+
+        <button
+          type="button"
+          title={isMuted ? "Unmute notifications" : "Mute notifications"}
+          onClick={() => toggleMuteChannel(channel.id)}
+          className="rounded-md p-1.5 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+        >
+          {isMuted ? (
+            <BellOff className="h-4 w-4 text-[var(--sl-presence-warn)]" />
           ) : (
-            <>
-              <Database className="h-2.5 w-2.5" />
-              {fromCache ? "cached" : "synced"}
-            </>
+            <Bell className="h-4 w-4" />
           )}
-        </span>
+        </button>
+
+        <button
+          type="button"
+          title={`Search in ${displayName}`}
+          onClick={onSearchInChannel}
+          className="rounded-md p-1.5 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+        >
+          <Search className="h-4 w-4" />
+        </button>
 
         <button
           type="button"
           title="Sync latest messages from Slack"
           onClick={onSync}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1 text-xs font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
+          className="rounded-md p-1.5 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)] disabled:opacity-40"
         >
-          <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
-          Sync
+          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
         </button>
 
-        <button
-          type="button"
-          title="Conversation details"
-          onClick={onToggleDetails}
-          className={cn(
-            "rounded-md p-1.5 transition-colors",
-            detailsOpen
-              ? "bg-[var(--sl-canvas-elevated)] text-[var(--sl-link)]"
-              : "text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]",
-          )}
-        >
-          <Info className="h-4 w-4" />
-        </button>
+        <ChannelMoreMenu
+          isIm={isIm}
+          detailsOpen={detailsOpen}
+          messageDensity={messageDensity}
+          copiedLink={copiedLink}
+          onToggleDensity={() =>
+            setMessageDensity(messageDensity === "compact" ? "cozy" : "compact")
+          }
+          onCopyLink={handleCopyLink}
+          onToggleDetails={onToggleDetails}
+          onLeave={() => void leaveChannel(channel.id, isIm)}
+        />
       </div>
     </header>
   );

@@ -286,4 +286,68 @@ impl SlackProvider for BrowserSessionProvider {
     async fn open_dm(&self, workspace_id: &str, user_id: &str) -> AppResult<Conversation> {
         self.open_dm_live(workspace_id, user_id).await
     }
+
+    async fn list_pins(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<Vec<crate::models::ChannelPin>> {
+        self.list_pins_live(workspace_id, channel_id).await
+    }
+
+    async fn add_pin(&self, workspace_id: &str, channel_id: &str, ts: &str) -> AppResult<()> {
+        self.add_pin_live(workspace_id, channel_id, ts).await
+    }
+
+    async fn remove_pin(&self, workspace_id: &str, channel_id: &str, ts: &str) -> AppResult<()> {
+        self.remove_pin_live(workspace_id, channel_id, ts).await
+    }
+
+    async fn list_bookmarks(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<Vec<crate::models::ChannelBookmark>> {
+        self.list_bookmarks_live(workspace_id, channel_id).await
+    }
+
+    async fn list_custom_emojis(
+        &self,
+        workspace_id: &str,
+    ) -> AppResult<std::collections::HashMap<String, String>> {
+        self.list_custom_emojis_live(workspace_id).await
+    }
+
+    async fn get_user_dnd(
+        &self,
+        workspace_id: &str,
+        user_id: &str,
+    ) -> AppResult<crate::models::UserDndInfo> {
+        self.get_user_dnd_live(workspace_id, user_id).await
+    }
+
+    async fn schedule_message(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        text: &str,
+        post_at: i64,
+        thread_ts: Option<String>,
+    ) -> AppResult<crate::models::ScheduledMessageResult> {
+        self.schedule_message_live(workspace_id, channel_id, text, post_at, thread_ts)
+            .await
+    }
+
+    async fn upload_file_bytes(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        file_name: &str,
+        bytes: Vec<u8>,
+        comment: Option<String>,
+        thread_ts: Option<String>,
+    ) -> AppResult<crate::models::UploadedFileResult> {
+        self.upload_file_bytes_live(workspace_id, channel_id, file_name, bytes, comment, thread_ts)
+            .await
+    }
 }

@@ -232,6 +232,42 @@ export interface DetailedMetrics {
   history: MetricsSample[];
 }
 
+export interface ChannelPin {
+  channelId: string;
+  message: Message;
+  pinnedBy: string | null;
+  created: number | null;
+}
+
+export interface ChannelBookmark {
+  id: string;
+  channelId: string;
+  title: string;
+  link: string;
+  emoji: string | null;
+  iconUrl: string | null;
+  bookmarkType: string;
+}
+
+export interface UserDndInfo {
+  dndEnabled: boolean;
+  snoozeEnabled: boolean;
+  snoozeEndtime: number | null;
+  nextDndStartTs: number | null;
+  nextDndEndTs: number | null;
+}
+
+export interface ScheduledMessageResult {
+  scheduledMessageId: string;
+  channelId: string;
+  postAt: number;
+}
+
+export interface UploadedFileResult {
+  fileId: string;
+  title: string;
+}
+
 export type CommandErrorCode =
   | "consent_required"
   | "browser_not_found"

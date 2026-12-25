@@ -138,9 +138,15 @@ export interface SearchSlice {
   clearFocusMessage: () => void;
 }
 
+export type MessageDensity = "cozy" | "compact";
+
 export interface ThemeSlice {
   themeId: ThemeId;
+  messageDensity: MessageDensity;
+  customEmojisByWorkspace: Record<string, Record<string, string>>;
   setThemeId: (themeId: ThemeId) => void;
+  setMessageDensity: (density: MessageDensity) => void;
+  loadCustomEmojis: (workspaceId: string) => Promise<void>;
 }
 
 export interface SidebarSlice {

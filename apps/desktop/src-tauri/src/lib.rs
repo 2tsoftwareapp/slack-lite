@@ -3,6 +3,7 @@ pub mod database;
 pub mod error;
 pub mod metrics;
 pub mod models;
+pub mod models_extras;
 pub mod notifications;
 pub mod providers;
 pub mod session;
@@ -78,6 +79,15 @@ pub fn run() {
             commands::metrics::get_runtime_metrics,
             commands::metrics::get_detailed_metrics,
             commands::metrics::optimize_local_db,
+            commands::extras::list_pins,
+            commands::extras::add_pin,
+            commands::extras::remove_pin,
+            commands::extras::list_bookmarks,
+            commands::extras::list_custom_emojis,
+            commands::extras::get_user_dnd,
+            commands::extras::schedule_message,
+            commands::extras::upload_file_bytes,
+            commands::extras::list_channel_files,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

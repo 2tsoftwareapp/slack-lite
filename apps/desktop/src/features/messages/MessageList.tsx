@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { formatSlackDate } from "@/components/ui";
 import type { Message } from "@/types";
 import { MessageItem } from "./MessageItem";
+import type { DateJumpOption } from "./MessageDateDivider";
 
 const GROUP_WINDOW_SECS = 300;
 
@@ -22,6 +23,8 @@ interface MessageListProps {
   onDistanceFromBottomChange: (farFromBottom: boolean) => void;
   onAddReaction: (ts: string, name: string) => void;
   onOpenThread: (ts: string) => void;
+  onForward: (message: Message) => void;
+  onPin: (ts: string) => void;
   onEdit: (ts: string, text: string) => Promise<boolean>;
   onDelete: (ts: string) => void;
   scrollToBottomRef: React.MutableRefObject<(() => void) | null>;
@@ -48,6 +51,8 @@ export function MessageList({
   onDistanceFromBottomChange,
   onAddReaction,
   onOpenThread,
+  onForward,
+  onPin,
   onEdit,
   onDelete,
   scrollToBottomRef,
@@ -129,6 +134,26 @@ export function MessageList({
     onDistanceFromBottomChange(distance > 260);
   };
 
+  const dateOptions = useMemo<DateJumpOption[]>(() => {
+    const seen = new Set<string>();
+    const opts: DateJumpOption[] = [];
+    for (const msg of messages) {
+      const label = formatSlackDate(msg.ts);
+      if (label && !seen.has(label)) {
+        seen.add(label);
+        opts.push({ label, ts: msg.ts });
+      }
+    }
+    return opts;
+  }, [messages]);
+
+  const handleJumpToTs = (ts: string) => {
+    const idx = messages.findIndex((m) => m.ts === ts);
+    if (idx >= 0) {
+      virtualizer.scrollToIndex(idx, { align: "start", behavior: "smooth" });
+    }
+  };
+
   const virtualItems = virtualizer.getVirtualItems();
 
   return (
@@ -178,11 +203,16 @@ export function MessageList({
                 message={msg}
                 compact={withinWindow}
                 isOwn={Boolean(msg.userId && msg.userId === ownUserId)}
+                ownUserId={ownUserId}
                 focused={msg.ts === highlightedMessageTs}
                 highlightTokens={highlightTokens}
                 dateDivider={dateDivider}
+                dateOptions={dateOptions}
+                onJumpToTs={handleJumpToTs}
                 onAddReaction={onAddReaction}
                 onOpenThread={onOpenThread}
+                onForward={onForward}
+                onPin={onPin}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />

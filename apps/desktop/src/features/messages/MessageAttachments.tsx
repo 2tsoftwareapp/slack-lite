@@ -130,45 +130,47 @@ export function MessageAttachments({
         </div>
       )}
 
-      {/* Real Slack 4px left-bar attachments (link unfurls, GitHub/Jira cards, bots) */}
+      {/* Slack-style link unfurls & rich cards (side-by-side thumbnail when image present) */}
       {attachments.map((att, idx) => (
         <div
           key={idx}
-          className="max-w-xl rounded-r-md border-l-4 border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]/50 py-1.5 pr-3 pl-3.5 text-xs"
+          className="flex max-w-xl items-stretch justify-between gap-3 overflow-hidden rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]/65 text-xs"
         >
-          {(att.serviceName || att.authorName) && (
-            <p className="mb-0.5 text-[11px] font-bold text-[var(--sl-text-muted)]">
-              {att.serviceName || att.authorName}
-            </p>
-          )}
-          {att.title &&
-            (att.titleLink ? (
-              <a
-                href={att.titleLink}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--sl-link)] hover:underline"
-              >
-                <span>{att.title}</span>
-                <ExternalLink className="h-3 w-3 shrink-0" />
-              </a>
-            ) : (
-              <p className="text-[13px] font-bold text-[var(--sl-text-primary)]">{att.title}</p>
-            ))}
-          {(att.text || att.fallback) && (
-            <div className="mt-1">
-              <SlackMessageText
-                text={att.text || att.fallback || ""}
-                highlightTokens={highlightTokens}
-              />
-            </div>
-          )}
+          <div className="min-w-0 flex-1 px-3.5 py-2.5">
+            {att.title &&
+              (att.titleLink ? (
+                <a
+                  href={att.titleLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--sl-text-primary)] hover:text-[var(--sl-link)] hover:underline"
+                >
+                  <span className="truncate">{att.title}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0 text-[var(--sl-text-muted)]" />
+                </a>
+              ) : (
+                <p className="text-[13px] font-bold text-[var(--sl-text-primary)]">{att.title}</p>
+              ))}
+            {(att.text || att.fallback) && (
+              <div className="mt-1">
+                <SlackMessageText
+                  text={att.text || att.fallback || ""}
+                  highlightTokens={highlightTokens}
+                />
+              </div>
+            )}
+            {(att.serviceName || att.authorName) && (
+              <p className="mt-2 text-[11px] font-medium text-[var(--sl-text-muted)]">
+                {att.serviceName || att.authorName}
+              </p>
+            )}
+          </div>
           {att.imageUrl && (
             <img
               src={att.imageUrl}
               alt={att.title || "Attachment preview"}
               loading="lazy"
-              className="mt-2 max-h-60 rounded-md border border-[var(--sl-canvas-border)] object-contain"
+              className="w-36 shrink-0 border-l border-[var(--sl-canvas-border)] object-cover"
             />
           )}
         </div>
