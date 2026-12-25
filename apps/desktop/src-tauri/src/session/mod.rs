@@ -1,5 +1,7 @@
 pub mod browser;
+pub mod cookies;
 pub mod crypto;
+pub mod discovery;
 pub mod expiration;
 pub mod import;
 pub mod profile;

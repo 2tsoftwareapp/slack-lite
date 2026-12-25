@@ -1,0 +1,146 @@
+use sqlx::{sqlite::SqliteRow, Row};
+
+use crate::database::LocalDatabase;
+use crate::error::AppResult;
+use crate::models::{Message, Reaction};
+
+fn row_to_message(row: &SqliteRow) -> Message {
+    let reactions: Vec<Reaction> = row
+        .get::<Option<String>, _>("reactions_json")
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+
+    Message {
+        workspace_id: row.get("workspace_id"),
+        channel_id: row.get("channel_id"),
+        ts: row.get("ts"),
+        user_id: row.get("user_id"),
+        user_name: row.get("user_name"),
+        avatar_url: row.get("avatar_url"),
+        text: row.get::<Option<String>, _>("text").unwrap_or_default(),
+        thread_ts: row.get("thread_ts"),
+        reply_count: row.get("reply_count"),
+        edited_ts: row.get("edited_ts"),
+        deleted: row.get::<i64, _>("deleted") != 0,
+        reactions,
+        created_at: row.get("created_at"),
+    }
+}
+
+impl LocalDatabase {
+    pub async fn upsert_messages(&self, messages: &[Message]) -> AppResult<()> {
+        if messages.is_empty() {
+            return Ok(());
+        }
+        let mut tx = self.pool.begin().await?;
+        for msg in messages {
+            let reactions_json =
+                serde_json::to_string(&msg.reactions).unwrap_or_else(|_| "[]".into());
+            sqlx::query(
+                r#"
+                INSERT INTO messages (
+                    workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                    text, thread_ts, reply_count, edited_ts, deleted, reactions_json, created_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                ON CONFLICT(workspace_id, channel_id, ts) DO UPDATE SET
+                    user_id = COALESCE(excluded.user_id, messages.user_id),
+                    user_name = COALESCE(excluded.user_name, messages.user_name),
+                    avatar_url = COALESCE(excluded.avatar_url, messages.avatar_url),
+                    text = excluded.text,
+                    thread_ts = COALESCE(excluded.thread_ts, messages.thread_ts),
+                    reply_count = excluded.reply_count,
+                    edited_ts = COALESCE(excluded.edited_ts, messages.edited_ts),
+                    deleted = excluded.deleted,
+                    reactions_json = excluded.reactions_json
+                "#,
+            )
+            .bind(&msg.workspace_id)
+            .bind(&msg.channel_id)
+            .bind(&msg.ts)
+            .bind(&msg.user_id)
+            .bind(&msg.user_name)
+            .bind(&msg.avatar_url)
+            .bind(&msg.text)
+            .bind(&msg.thread_ts)
+            .bind(msg.reply_count)
+            .bind(&msg.edited_ts)
+            .bind(if msg.deleted { 1 } else { 0 })
+            .bind(reactions_json)
+            .bind(msg.created_at)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    pub async fn list_messages(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        limit: i64,
+    ) -> AppResult<Vec<Message>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted, reactions_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+            ORDER BY CAST(ts AS REAL) DESC
+            LIMIT ?3
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?;
+
+        let mut messages: Vec<Message> = rows.iter().map(row_to_message).collect();
+        messages.reverse();
+        Ok(messages)
+    }
+
+    pub async fn mark_message_deleted(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        ts: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE messages SET deleted = 1 WHERE workspace_id = ?1 AND channel_id = ?2 AND ts = ?3",
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(ts)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn search_cached_messages(
+        &self,
+        workspace_id: &str,
+        query: &str,
+        limit: i64,
+    ) -> AppResult<Vec<Message>> {
+        let pattern = format!("%{query}%");
+        let rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted, reactions_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND deleted = 0 AND text LIKE ?2
+            ORDER BY CAST(ts AS REAL) DESC
+            LIMIT ?3
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(pattern)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows.iter().map(row_to_message).collect())
+    }
+}

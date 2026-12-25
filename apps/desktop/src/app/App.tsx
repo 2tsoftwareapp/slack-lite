@@ -1,7 +1,5 @@
-import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
-import { tauriApi } from "@/services/tauri";
 import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
 import { ChannelSidebar } from "@/features/channels/ChannelSidebar";
 import { MessagePane } from "@/features/messages/MessagePane";
@@ -9,49 +7,15 @@ import { ThreadPanel } from "@/features/threads/ThreadPanel";
 import { SearchPanel } from "@/features/search/SearchPanel";
 import { SessionImportView } from "@/features/session-import/SessionImportView";
 import { SettingsView } from "@/features/settings/SettingsView";
+import { useAppLifecycle } from "./useAppLifecycle";
+import { useGlobalShortcuts } from "./useGlobalShortcuts";
 
 export function App() {
-  const {
-    bootstrapped,
-    activePanel,
-    bootstrap,
-    handleWebviewImported,
-    handleWebviewEnded,
-    refreshMetrics,
-  } = useAppStore();
+  const bootstrapped = useAppStore((s) => s.bootstrapped);
+  const activePanel = useAppStore((s) => s.activePanel);
 
-  useEffect(() => {
-    void bootstrap();
-
-    const cleanups: Array<() => void> = [];
-    void tauriApi
-      .onWebviewSessionImported((result) => {
-        void handleWebviewImported(result);
-      })
-      .then((fn) => cleanups.push(fn))
-      .catch(() => {});
-
-    void tauriApi
-      .onWebviewLoginCancelled(() => handleWebviewEnded(false))
-      .then((fn) => cleanups.push(fn))
-      .catch(() => {});
-
-    void tauriApi
-      .onWebviewLoginTimeout(() => handleWebviewEnded(true))
-      .then((fn) => cleanups.push(fn))
-      .catch(() => {});
-
-    const interval = window.setInterval(() => {
-      void refreshMetrics();
-    }, 15_000);
-
-    return () => {
-      window.clearInterval(interval);
-      for (const unlisten of cleanups) {
-        unlisten();
-      }
-    };
-  }, [bootstrap, handleWebviewEnded, handleWebviewImported, refreshMetrics]);
+  useAppLifecycle();
+  useGlobalShortcuts();
 
   if (!bootstrapped) {
     return (

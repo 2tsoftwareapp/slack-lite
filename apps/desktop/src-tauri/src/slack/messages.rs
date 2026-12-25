@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::error::{AppError, AppResult};
 use crate::models::{CachedUser, Message};
 use crate::slack::client::SlackApiClient;
-use crate::slack::conversations::parse_message;
+use crate::slack::parsers::parse_message;
 
 impl SlackApiClient {
     pub async fn post_message(

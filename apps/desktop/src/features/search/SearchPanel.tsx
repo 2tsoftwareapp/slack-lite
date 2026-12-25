@@ -33,6 +33,7 @@ export function SearchPanel() {
           <Search className="h-3.5 w-3.5 text-[#757E8A]" />
           <input
             type="text"
+            autoFocus
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Search Slack or local cache..."

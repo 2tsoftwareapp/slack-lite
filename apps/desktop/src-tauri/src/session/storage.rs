@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 use std::fmt;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use serde::{Deserialize, Serialize};
@@ -10,7 +12,8 @@ use crate::error::{AppError, AppResult};
 const KEYCHAIN_SERVICE: &str = "com.slacklite.desktop";
 const KEYCHAIN_ACCOUNT: &str = "session_credentials_v1";
 
-/// Stored locally in OS Keychain only. Never logged, never stored in SQLite, never sent to React.
+/// Stored locally in OS Keychain (or a 0600 dev file in debug builds).
+/// Never logged, never stored in SQLite, never sent to React.
 #[derive(Clone, Default, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct SessionCredentials {
     pub d_cookie: String,
@@ -61,15 +64,32 @@ impl SessionCredentials {
 }
 
 #[derive(Clone)]
+enum StorageBackend {
+    SystemKeychain,
+    LocalDevFile(PathBuf),
+    #[cfg(test)]
+    InMemory,
+}
+
+#[derive(Clone)]
 pub struct CredentialStore {
-    in_memory_only: bool,
+    backend: StorageBackend,
     cache: Arc<RwLock<Option<SessionCredentials>>>,
 }
 
 impl CredentialStore {
     pub fn system_keychain() -> Self {
         Self {
-            in_memory_only: false,
+            backend: StorageBackend::SystemKeychain,
+            cache: Arc::new(RwLock::new(None)),
+        }
+    }
+
+    /// Dev-only local file backend (0600 permissions) to avoid macOS Keychain prompts
+    /// after every debug rebuild. Release builds always use `system_keychain()`.
+    pub fn local_dev_file(path: PathBuf) -> Self {
+        Self {
+            backend: StorageBackend::LocalDevFile(path),
             cache: Arc::new(RwLock::new(None)),
         }
     }
@@ -77,7 +97,7 @@ impl CredentialStore {
     #[cfg(test)]
     pub fn in_memory() -> Self {
         Self {
-            in_memory_only: true,
+            backend: StorageBackend::InMemory,
             cache: Arc::new(RwLock::new(None)),
         }
     }
@@ -93,36 +113,28 @@ impl CredentialStore {
                 return Ok(Some(creds.clone()));
             }
         }
-        if self.in_memory_only {
-            return Ok(None);
-        }
 
-        let entry = Self::entry()?;
-        match entry.get_password() {
-            Ok(raw) => {
-                let creds: SessionCredentials = serde_json::from_str(&raw).map_err(|e| {
-                    AppError::Keychain(format!("Corrupt credential payload in Keychain: {e}"))
-                })?;
-                if let Ok(mut guard) = self.cache.write() {
-                    *guard = Some(creds.clone());
-                }
-                Ok(Some(creds))
+        let loaded = match &self.backend {
+            #[cfg(test)]
+            StorageBackend::InMemory => None,
+            StorageBackend::LocalDevFile(path) => read_dev_file(path)?,
+            StorageBackend::SystemKeychain => read_keychain()?,
+        };
+
+        if let Some(ref creds) = loaded {
+            if let Ok(mut guard) = self.cache.write() {
+                *guard = Some(creds.clone());
             }
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(AppError::Keychain(format!(
-                "Failed to read credentials from OS Keychain: {e}"
-            ))),
         }
+        Ok(loaded)
     }
 
     pub fn save(&self, creds: &SessionCredentials) -> AppResult<()> {
-        if !self.in_memory_only {
-            let raw = serde_json::to_string(creds)
-                .map_err(|e| AppError::Keychain(format!("Failed to serialize credentials: {e}")))?;
-            let entry = Self::entry()?;
-            entry.set_password(&raw).map_err(|e| {
-                AppError::Keychain(format!("Failed to store credentials in OS Keychain: {e}"))
-            })?;
+        match &self.backend {
+            #[cfg(test)]
+            StorageBackend::InMemory => {}
+            StorageBackend::LocalDevFile(path) => write_dev_file(path, creds)?,
+            StorageBackend::SystemKeychain => write_keychain(creds)?,
         }
         if let Ok(mut guard) = self.cache.write() {
             *guard = Some(creds.clone());
@@ -148,36 +160,102 @@ impl CredentialStore {
         if let Ok(mut guard) = self.cache.write() {
             *guard = None;
         }
-        if self.in_memory_only {
-            return Ok(());
-        }
-        let entry = Self::entry()?;
-        match entry.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(AppError::Keychain(format!(
-                "Failed to delete credentials from OS Keychain: {e}"
-            ))),
+        match &self.backend {
+            #[cfg(test)]
+            StorageBackend::InMemory => Ok(()),
+            StorageBackend::LocalDevFile(path) => match fs::remove_file(path) {
+                Ok(()) => Ok(()),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(e) => Err(AppError::Keychain(format!(
+                    "Failed to delete dev credential file: {e}"
+                ))),
+            },
+            StorageBackend::SystemKeychain => {
+                let entry = Self::entry()?;
+                match entry.delete_credential() {
+                    Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+                    Err(e) => Err(AppError::Keychain(format!(
+                        "Failed to delete credentials from OS Keychain: {e}"
+                    ))),
+                }
+            }
         }
     }
+}
+
+fn read_keychain() -> AppResult<Option<SessionCredentials>> {
+    let entry = CredentialStore::entry()?;
+    match entry.get_password() {
+        Ok(raw) => serde_json::from_str(&raw)
+            .map(Some)
+            .map_err(|e| AppError::Keychain(format!("Corrupt credential payload in Keychain: {e}"))),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(AppError::Keychain(format!(
+            "Failed to read credentials from OS Keychain: {e}"
+        ))),
+    }
+}
+
+fn write_keychain(creds: &SessionCredentials) -> AppResult<()> {
+    let raw = serde_json::to_string(creds)
+        .map_err(|e| AppError::Keychain(format!("Failed to serialize credentials: {e}")))?;
+    let entry = CredentialStore::entry()?;
+    entry
+        .set_password(&raw)
+        .map_err(|e| AppError::Keychain(format!("Failed to store credentials in OS Keychain: {e}")))
+}
+
+fn read_dev_file(path: &Path) -> AppResult<Option<SessionCredentials>> {
+    match fs::read_to_string(path) {
+        Ok(raw) => serde_json::from_str(&raw)
+            .map(Some)
+            .map_err(|e| AppError::Keychain(format!("Corrupt dev credential file: {e}"))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(AppError::Keychain(format!(
+            "Failed to read dev credential file: {e}"
+        ))),
+    }
+}
+
+fn write_dev_file(path: &Path, creds: &SessionCredentials) -> AppResult<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| AppError::Keychain(format!("Failed to create credential directory: {e}")))?;
+    }
+    let raw = serde_json::to_string(creds)
+        .map_err(|e| AppError::Keychain(format!("Failed to serialize credentials: {e}")))?;
+    let tmp_path = path.with_extension("json.tmp");
+    fs::write(&tmp_path, raw)
+        .map_err(|e| AppError::Keychain(format!("Failed to write dev credential file: {e}")))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o600));
+    }
+    fs::rename(&tmp_path, path)
+        .map_err(|e| AppError::Keychain(format!("Failed to finalize dev credential file: {e}")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn debug_redacts_secrets() {
+    fn sample_creds() -> SessionCredentials {
         let mut tokens = HashMap::new();
         tokens.insert("T1".into(), "xoxc-secret-token".into());
-        let creds = SessionCredentials {
+        SessionCredentials {
             d_cookie: "xoxd-super-secret".into(),
             cookie_header: "d=xoxd-super-secret".into(),
             user_agent: "Mozilla/5.0".into(),
             workspace_tokens: tokens,
             workspace_cookies: HashMap::new(),
             cookie_expires_at: None,
-        };
-        let debug_str = format!("{creds:?}");
+        }
+    }
+
+    #[test]
+    fn debug_redacts_secrets() {
+        let debug_str = format!("{:?}", sample_creds());
         assert!(!debug_str.contains("xoxd-super-secret"));
         assert!(!debug_str.contains("xoxc-secret-token"));
         assert!(debug_str.contains("[REDACTED]"));
@@ -186,19 +264,25 @@ mod tests {
     #[test]
     fn in_memory_store_roundtrip_and_remove() {
         let store = CredentialStore::in_memory();
-        let mut tokens = HashMap::new();
-        tokens.insert("T1".into(), "xoxc-1".into());
-        let creds = SessionCredentials {
-            d_cookie: "xoxd-1".into(),
-            cookie_header: "d=xoxd-1".into(),
-            user_agent: "UA".into(),
-            workspace_tokens: tokens,
-            workspace_cookies: HashMap::new(),
-            cookie_expires_at: None,
-        };
-        store.save(&creds).unwrap();
-        assert_eq!(store.load().unwrap().unwrap().token_for("T1"), Some("xoxc-1"));
+        store.save(&sample_creds()).unwrap();
+        assert_eq!(store.load().unwrap().unwrap().token_for("T1"), Some("xoxc-secret-token"));
         store.remove_workspace("T1").unwrap();
         assert!(store.load().unwrap().is_none());
+    }
+
+    #[test]
+    fn local_dev_file_roundtrip_and_cleanup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("session.dev.json");
+        let store = CredentialStore::local_dev_file(path.clone());
+        store.save(&sample_creds()).unwrap();
+        assert!(path.is_file());
+
+        // Reload via fresh store instance (cold cache)
+        let fresh = CredentialStore::local_dev_file(path.clone());
+        assert_eq!(fresh.load().unwrap().unwrap().token_for("T1"), Some("xoxc-secret-token"));
+
+        fresh.clear_all().unwrap();
+        assert!(!path.exists());
     }
 }

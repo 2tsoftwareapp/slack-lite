@@ -17,6 +17,7 @@ packages/shared-types/dist/
 *.db
 *.db-wal
 *.db-shm
+*.dev.json
 
 # OS / Editor
 .DS_Store

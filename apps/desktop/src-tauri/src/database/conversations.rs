@@ -1,0 +1,158 @@
+use std::collections::HashMap;
+
+use chrono::Utc;
+use sqlx::Row;
+
+use crate::database::LocalDatabase;
+use crate::error::AppResult;
+use crate::models::{CachedUser, Conversation, ConversationType};
+
+impl LocalDatabase {
+    pub async fn upsert_users(&self, users: &[CachedUser]) -> AppResult<()> {
+        if users.is_empty() {
+            return Ok(());
+        }
+        let now = Utc::now().timestamp();
+        let mut tx = self.pool.begin().await?;
+        for user in users {
+            sqlx::query(
+                r#"
+                INSERT INTO users (
+                    workspace_id, id, username, display_name, real_name, avatar_url, is_bot, updated_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                ON CONFLICT(workspace_id, id) DO UPDATE SET
+                    username = COALESCE(excluded.username, users.username),
+                    display_name = COALESCE(excluded.display_name, users.display_name),
+                    real_name = COALESCE(excluded.real_name, users.real_name),
+                    avatar_url = COALESCE(excluded.avatar_url, users.avatar_url),
+                    is_bot = excluded.is_bot,
+                    updated_at = excluded.updated_at
+                "#,
+            )
+            .bind(&user.workspace_id)
+            .bind(&user.id)
+            .bind(&user.username)
+            .bind(&user.display_name)
+            .bind(&user.real_name)
+            .bind(&user.avatar_url)
+            .bind(if user.is_bot { 1 } else { 0 })
+            .bind(now)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    pub async fn get_users_map(&self, workspace_id: &str) -> AppResult<HashMap<String, CachedUser>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT workspace_id, id, username, display_name, real_name, avatar_url, is_bot
+            FROM users WHERE workspace_id = ?1
+            "#,
+        )
+        .bind(workspace_id)
+        .fetch_all(&self.pool)
+        .await?;
+
+        let mut map = HashMap::with_capacity(rows.len());
+        for row in rows {
+            let user = CachedUser {
+                workspace_id: row.get("workspace_id"),
+                id: row.get("id"),
+                username: row.get("username"),
+                display_name: row.get("display_name"),
+                real_name: row.get("real_name"),
+                avatar_url: row.get("avatar_url"),
+                is_bot: row.get::<i64, _>("is_bot") != 0,
+            };
+            map.insert(user.id.clone(), user);
+        }
+        Ok(map)
+    }
+
+    pub async fn upsert_conversations(&self, conversations: &[Conversation]) -> AppResult<()> {
+        if conversations.is_empty() {
+            return Ok(());
+        }
+        let now = Utc::now().timestamp();
+        let mut tx = self.pool.begin().await?;
+        for conv in conversations {
+            sqlx::query(
+                r#"
+                INSERT INTO conversations (
+                    id, workspace_id, name, type, topic, purpose,
+                    is_archived, is_member, num_members, dm_user_id, last_message_ts, updated_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                ON CONFLICT(workspace_id, id) DO UPDATE SET
+                    name = excluded.name,
+                    type = excluded.type,
+                    topic = COALESCE(excluded.topic, conversations.topic),
+                    purpose = COALESCE(excluded.purpose, conversations.purpose),
+                    is_archived = excluded.is_archived,
+                    is_member = excluded.is_member,
+                    num_members = COALESCE(excluded.num_members, conversations.num_members),
+                    dm_user_id = COALESCE(excluded.dm_user_id, conversations.dm_user_id),
+                    last_message_ts = COALESCE(excluded.last_message_ts, conversations.last_message_ts),
+                    updated_at = excluded.updated_at
+                "#,
+            )
+            .bind(&conv.id)
+            .bind(&conv.workspace_id)
+            .bind(&conv.name)
+            .bind(conv.conversation_type.as_str())
+            .bind(&conv.topic)
+            .bind(&conv.purpose)
+            .bind(if conv.is_archived { 1 } else { 0 })
+            .bind(if conv.is_member { 1 } else { 0 })
+            .bind(conv.num_members)
+            .bind(&conv.dm_user_id)
+            .bind(&conv.last_message_ts)
+            .bind(now)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    pub async fn list_conversations(&self, workspace_id: &str) -> AppResult<Vec<Conversation>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT id, workspace_id, name, type, topic, purpose,
+                   is_archived, is_member, num_members, dm_user_id, last_message_ts
+            FROM conversations
+            WHERE workspace_id = ?1 AND is_archived = 0 AND is_member = 1
+            ORDER BY
+                CASE type
+                    WHEN 'public_channel' THEN 0
+                    WHEN 'private_channel' THEN 1
+                    WHEN 'mpim' THEN 2
+                    WHEN 'im' THEN 3
+                    ELSE 4
+                END,
+                name COLLATE NOCASE ASC
+            "#,
+        )
+        .bind(workspace_id)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|row| Conversation {
+                id: row.get("id"),
+                workspace_id: row.get("workspace_id"),
+                name: row.get::<Option<String>, _>("name").unwrap_or_default(),
+                conversation_type: ConversationType::from_db(row.get::<&str, _>("type")),
+                topic: row.get("topic"),
+                purpose: row.get("purpose"),
+                is_archived: row.get::<i64, _>("is_archived") != 0,
+                is_member: row.get::<i64, _>("is_member") != 0,
+                num_members: row.get("num_members"),
+                dm_user_id: row.get("dm_user_id"),
+                last_message_ts: row.get("last_message_ts"),
+            })
+            .collect())
+    }
+}

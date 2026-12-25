@@ -28,7 +28,16 @@ pub fn run() {
             let db_path = app_data_dir.join("slacklite.db");
             let db = tauri::async_runtime::block_on(LocalDatabase::connect(&db_path))
                 .map_err(|e| std::io::Error::other(e.to_string()))?;
-            let cred_store = CredentialStore::system_keychain();
+            let cred_store = if cfg!(debug_assertions)
+                && std::env::var("SLACKLITE_USE_KEYCHAIN").as_deref() != Ok("1")
+            {
+                tracing::info!(
+                    "Debug mode: using 0600 local dev credential file (set SLACKLITE_USE_KEYCHAIN=1 to force OS Keychain)"
+                );
+                CredentialStore::local_dev_file(app_data_dir.join("session.dev.json"))
+            } else {
+                CredentialStore::system_keychain()
+            };
             app.manage(AppState::new(db, cred_store));
             Ok(())
         })
