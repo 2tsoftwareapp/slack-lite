@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod database;
 pub mod error;
+pub mod metrics;
 pub mod models;
 pub mod notifications;
 pub mod providers;
@@ -64,7 +65,19 @@ pub fn run() {
             commands::slack::search_local_messages,
             commands::slack::download_file,
             commands::slack::set_channel_starred,
+            commands::sidebar::mark_channel_read,
+            commands::sidebar::leave_channel,
+            commands::sidebar::browse_channels,
+            commands::sidebar::join_channel,
+            commands::sidebar::list_workspace_users,
+            commands::sidebar::open_dm,
+            commands::sidebar::list_drafts,
+            commands::sidebar::save_draft,
+            commands::sidebar::list_threads_overview,
+            commands::sidebar::list_workspace_files,
             commands::metrics::get_runtime_metrics,
+            commands::metrics::get_detailed_metrics,
+            commands::metrics::optimize_local_db,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

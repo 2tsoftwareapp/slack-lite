@@ -6,3 +6,4 @@ pub mod messages;
 pub mod parsers;
 pub mod sidebar;
 pub mod users;
+pub mod workspace_actions;

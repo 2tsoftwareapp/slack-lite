@@ -1,9 +1,11 @@
 mod conversations;
+mod drafts;
 mod messages;
 mod search;
+mod storage;
 mod workspaces;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use chrono::Utc;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
@@ -16,6 +18,7 @@ const SCHEMA_SQL: &str = include_str!("schema.sql");
 #[derive(Clone)]
 pub struct LocalDatabase {
     pub(super) pool: SqlitePool,
+    pub(super) db_path: Option<PathBuf>,
     /// True when the FTS5 trigram index is available (falls back to LIKE scans otherwise).
     pub(super) fts_enabled: bool,
 }
@@ -38,6 +41,7 @@ impl LocalDatabase {
 
         let mut db = Self {
             pool,
+            db_path: Some(db_path.to_path_buf()),
             fts_enabled: false,
         };
         db.init_schema().await?;
@@ -52,6 +56,7 @@ impl LocalDatabase {
             .await?;
         let mut db = Self {
             pool,
+            db_path: None,
             fts_enabled: false,
         };
         db.init_schema().await?;

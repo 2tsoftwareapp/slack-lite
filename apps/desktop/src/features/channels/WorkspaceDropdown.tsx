@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Plus, RefreshCw, Settings } from "lucide-react";
+import { Check, ChevronDown, Plus, RefreshCw, Settings, SquarePen } from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
 import { KEYS, formatShortcut } from "@/lib/keyboard";
 import { useKeyListener } from "@/hooks/useKeyListener";
@@ -12,6 +12,7 @@ interface WorkspaceDropdownProps {
   loadingConversations: boolean;
   onSelectWorkspace: (workspaceId: string) => void;
   onRefresh: () => void;
+  onCompose: () => void;
   onOpenSettings: () => void;
   onOpenImport: () => void;
 }
@@ -23,6 +24,7 @@ export function WorkspaceDropdown({
   loadingConversations,
   onSelectWorkspace,
   onRefresh,
+  onCompose,
   onOpenSettings,
   onOpenImport,
 }: WorkspaceDropdownProps) {
@@ -84,6 +86,22 @@ export function WorkspaceDropdown({
           className="rounded-md p-1.5 text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)] disabled:opacity-40"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", loadingConversations && "animate-spin")} />
+        </button>
+        <button
+          type="button"
+          title="Workspace settings & themes"
+          onClick={onOpenSettings}
+          className="rounded-md p-1.5 text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)]"
+        >
+          <Settings className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          title="New message"
+          onClick={onCompose}
+          className="rounded-md p-1.5 text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)]"
+        >
+          <SquarePen className="h-3.5 w-3.5" />
         </button>
       </div>
 

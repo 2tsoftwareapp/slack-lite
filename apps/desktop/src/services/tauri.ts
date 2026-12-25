@@ -1,19 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { beginIpcCall, endIpcCall } from "@/lib/asyncState/tracker";
+import { beginIpcCall, endIpcCall, recordIpcTiming } from "@/lib/asyncState/tracker";
 import type {
   BrowserId,
   BrowserProfile,
   CommandError,
   Conversation,
+  DetailedMetrics,
   DetectedBrowser,
   DownloadedFile,
+  DraftItem,
   ImportSessionResult,
   Message,
   MessagePage,
   RuntimeMetrics,
   SessionStatus,
+  StorageMetrics,
   Workspace,
+  WorkspaceFileItem,
+  WorkspaceUser,
 } from "@/types";
 
 export function normalizeCommandError(error: unknown): CommandError {
@@ -49,10 +54,14 @@ async function invokeRust<T>(
   options?: InvokeOptions,
 ): Promise<T> {
   const track = !options?.silent;
+  const startedAt = performance.now();
   if (track) beginIpcCall();
   try {
-    return await invoke<T>(command, args);
+    const result = await invoke<T>(command, args);
+    recordIpcTiming(command, performance.now() - startedAt, true);
+    return result;
   } catch (err) {
+    recordIpcTiming(command, performance.now() - startedAt, false);
     throw normalizeCommandError(err);
   } finally {
     if (track) endIpcCall();
@@ -153,8 +162,43 @@ export const tauriApi = {
   setChannelStarred: (workspaceId: string, channelId: string, starred: boolean) =>
     invokeRust<void>("set_channel_starred", { workspaceId, channelId, starred }),
 
+  markChannelRead: (workspaceId: string, channelId: string) =>
+    invokeRust<void>("mark_channel_read", { workspaceId, channelId }),
+
+  leaveChannel: (workspaceId: string, channelId: string, isDm: boolean) =>
+    invokeRust<void>("leave_channel", { workspaceId, channelId, isDm }),
+
+  browseChannels: (workspaceId: string) =>
+    invokeRust<Conversation[]>("browse_channels", { workspaceId }),
+
+  joinChannel: (workspaceId: string, channelId: string) =>
+    invokeRust<Conversation>("join_channel", { workspaceId, channelId }),
+
+  listWorkspaceUsers: (workspaceId: string) =>
+    invokeRust<WorkspaceUser[]>("list_workspace_users", { workspaceId }),
+
+  openDm: (workspaceId: string, userId: string) =>
+    invokeRust<Conversation>("open_dm", { workspaceId, userId }),
+
+  listDrafts: (workspaceId: string) =>
+    invokeRust<DraftItem[]>("list_drafts", { workspaceId }, { silent: true }),
+
+  saveDraft: (workspaceId: string, channelId: string, text: string) =>
+    invokeRust<void>("save_draft", { workspaceId, channelId, text }, { silent: true }),
+
+  listThreadsOverview: (workspaceId: string, limit = 80) =>
+    invokeRust<Message[]>("list_threads_overview", { workspaceId, limit }),
+
+  listWorkspaceFiles: (workspaceId: string, limit = 100) =>
+    invokeRust<WorkspaceFileItem[]>("list_workspace_files", { workspaceId, limit }),
+
   getRuntimeMetrics: () =>
     invokeRust<RuntimeMetrics>("get_runtime_metrics", undefined, { silent: true }),
+
+  getDetailedMetrics: () =>
+    invokeRust<DetailedMetrics>("get_detailed_metrics", undefined, { silent: true }),
+
+  optimizeLocalDb: () => invokeRust<StorageMetrics>("optimize_local_db"),
 
   onWebviewSessionImported: (cb: (result: ImportSessionResult) => void): Promise<UnlistenFn> =>
     listen<ImportSessionResult>("session:imported", (event) => cb(event.payload)),

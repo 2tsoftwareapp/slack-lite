@@ -7,6 +7,7 @@ import type {
   BrowserProfile,
   CommandError,
   Conversation,
+  DetailedMetrics,
   DetectedBrowser,
   ImportSessionResult,
   Message,
@@ -15,7 +16,9 @@ import type {
   Workspace,
 } from "@/types";
 
-export type ActivePanel = "messages" | "import" | "settings";
+export type ActivePanel = "messages" | "import" | "settings" | "monitor";
+export type RailView = "home" | "dms" | "activity" | "files";
+export type HomeSubView = "channel" | "unreads" | "threads" | "drafts" | "saved" | "directories";
 
 export interface SessionImportSlice {
   browsers: DetectedBrowser[];
@@ -140,11 +143,58 @@ export interface ThemeSlice {
   setThemeId: (themeId: ThemeId) => void;
 }
 
+export interface SidebarSlice {
+  railView: RailView;
+  homeSubView: HomeSubView;
+  unreadsOnly: boolean;
+  mutedByWorkspace: Record<string, string[]>;
+  savedByWorkspace: Record<string, Message[]>;
+  navHistory: string[];
+  navIndex: number;
+  drafts: Record<string, string>;
+  starringChannelIds: string[];
+  browseChannelsOpen: boolean;
+  newDmOpen: boolean;
+
+  setRailView: (view: RailView) => void;
+  setHomeSubView: (view: HomeSubView) => void;
+  setUnreadsOnly: (only: boolean) => void;
+  setBrowseChannelsOpen: (open: boolean) => void;
+  setNewDmOpen: (open: boolean) => void;
+  toggleMuteChannel: (channelId: string) => void;
+  toggleSaveMessage: (message: Message) => void;
+  pushNavHistory: (channelId: string) => void;
+  navBack: () => Promise<void>;
+  navForward: () => Promise<void>;
+  loadDrafts: (workspaceId: string) => Promise<void>;
+  saveDraft: (channelId: string, text: string) => Promise<void>;
+  markChannelRead: (channelId: string) => Promise<void>;
+  markAllChannelsRead: () => Promise<void>;
+  leaveChannel: (channelId: string, isDm: boolean) => Promise<void>;
+  joinChannel: (channelId: string) => Promise<void>;
+  openDmWithUser: (userId: string) => Promise<void>;
+}
+
+export interface MonitorSlice {
+  detailedMetrics: DetailedMetrics | null;
+  monitorReq: AsyncState;
+  optimizeDbReq: AsyncState;
+  monitorPaused: boolean;
+  monitorIntervalMs: 1000 | 2000 | 5000;
+
+  setMonitorPaused: (paused: boolean) => void;
+  setMonitorIntervalMs: (intervalMs: 1000 | 2000 | 5000) => void;
+  refreshDetailedMetrics: () => Promise<void>;
+  optimizeLocalDb: () => Promise<void>;
+}
+
 export type AppStore = SessionImportSlice &
   WorkspaceSlice &
   MessagingSlice &
   ThreadSearchSlice &
   SearchSlice &
-  ThemeSlice;
+  SidebarSlice &
+  ThemeSlice &
+  MonitorSlice;
 
 export type AppSliceCreator<T> = StateCreator<AppStore, [], [], T>;

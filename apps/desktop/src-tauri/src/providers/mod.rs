@@ -1,5 +1,6 @@
 pub mod browser_session;
 mod browser_session_queries;
+mod browser_session_sidebar;
 mod browser_session_sync;
 
 use std::path::Path;
@@ -7,7 +8,7 @@ use std::path::Path;
 use async_trait::async_trait;
 
 use crate::error::AppResult;
-use crate::models::{Conversation, DownloadedFile, Message, MessagePage, Workspace};
+use crate::models::{CachedUser, Conversation, DownloadedFile, Message, MessagePage, Workspace};
 
 /// Provider abstraction separating UI/storage from the authentication mechanism
 /// (browser-session mode now; future official OAuth provider can implement the same trait).
@@ -94,4 +95,25 @@ pub trait SlackProvider: Send + Sync {
         channel_id: &str,
         starred: bool,
     ) -> AppResult<()>;
+
+    async fn mark_channel_read(&self, workspace_id: &str, channel_id: &str) -> AppResult<()>;
+
+    async fn leave_channel(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        is_dm: bool,
+    ) -> AppResult<()>;
+
+    async fn browse_channels(&self, workspace_id: &str) -> AppResult<Vec<Conversation>>;
+
+    async fn join_channel(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<Conversation>;
+
+    async fn list_workspace_users(&self, workspace_id: &str) -> AppResult<Vec<CachedUser>>;
+
+    async fn open_dm(&self, workspace_id: &str, user_id: &str) -> AppResult<Conversation>;
 }

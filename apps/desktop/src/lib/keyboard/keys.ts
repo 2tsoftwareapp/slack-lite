@@ -11,6 +11,7 @@ export const KEYS = {
   SLASH: "/",
   COMMA: ",",
   K: "k",
+  M: "m",
   R: "r",
   N: "n",
 } as const;

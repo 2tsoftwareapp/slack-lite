@@ -1,10 +1,14 @@
-import { useCallback, useState } from "react";
-import { Loader2, Search, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bot, Hash, Loader2, MessageCircle, Star, type LucideIcon } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation } from "@/types";
 import { WorkspaceDropdown } from "./WorkspaceDropdown";
+import { SidebarFilterBar } from "./SidebarFilterBar";
 import { SidebarSection } from "./SidebarSection";
+import { SidebarTopShortcuts } from "./SidebarTopShortcuts";
 import { ConversationRow } from "./ConversationRow";
+import { ConversationContextMenu } from "./ConversationContextMenu";
+import { useSidebarCollapsed } from "./useSidebarCollapsed";
 import { useSidebarWidth } from "./useSidebarFavorites";
 import { useSidebarSections } from "./useSidebarSections";
 
@@ -18,33 +22,58 @@ export function ChannelSidebar() {
     loadingConversations,
     activeChannelId,
     loadingMessages,
+    homeSubView,
+    railView,
+    unreadsOnly,
+    mutedByWorkspace,
+    savedByWorkspace,
+    drafts,
+    starringChannelIds,
     selectWorkspace,
     loadConversations,
     selectChannel,
     toggleStarConversation,
+    toggleMuteChannel,
+    markChannelRead,
+    leaveChannel,
+    setHomeSubView,
+    setUnreadsOnly,
+    setBrowseChannelsOpen,
+    setNewDmOpen,
     refreshActiveSession,
     openSlackInBrowser,
     setActivePanel,
   } = useAppStore();
 
   const [filter, setFilter] = useState("");
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ Apps: true });
-  const isSectionOpen = (name: string) => !collapsed[name];
-  const toggleSection = (name: string) =>
-    setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }));
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    conv: Conversation;
+  } | null>(null);
 
+  useEffect(() => {
+    setFilter("");
+    setContextMenu(null);
+  }, [activeWorkspaceId]);
+
+  const { isSectionOpen, toggleSection } = useSidebarCollapsed(activeWorkspaceId);
   const { width, updateWidth } = useSidebarWidth();
+  const mutedIds = useMemo(
+    () => new Set(activeWorkspaceId ? (mutedByWorkspace[activeWorkspaceId] ?? []) : []),
+    [activeWorkspaceId, mutedByWorkspace],
+  );
 
   const handleSelectChannel = useCallback(
-    (id: string) => {
-      void selectChannel(id, false);
-    },
+    (id: string) => void selectChannel(id, false),
     [selectChannel],
   );
 
-  const { starred, customSections, channels, directMessages, apps } = useSidebarSections({
+  const { starred, customSections, channels, directMessages, apps, unreadIds } = useSidebarSections({
     conversations,
     filter,
+    unreadsOnly,
+    mutedIds,
     activeChannelId,
     onSelectChannel: handleSelectChannel,
   });
@@ -65,17 +94,64 @@ export function ChannelSidebar() {
 
   const renderRow = (conv: Conversation) => {
     const isStarred = conv.sectionName === "Starred";
+    const isActive = railView === "home" && homeSubView === "channel" && conv.id === activeChannelId;
     return (
       <ConversationRow
         key={conv.id}
         conversation={conv}
-        active={conv.id === activeChannelId}
-        loading={loadingMessages && conv.id === activeChannelId}
+        active={isActive}
+        loading={loadingMessages && isActive}
+        starring={starringChannelIds.includes(conv.id)}
         isSelfDm={Boolean(conv.dmUserId && conv.dmUserId === activeWorkspace.userId)}
         starred={isStarred}
+        muted={mutedIds.has(conv.id)}
+        hasDraft={Boolean(drafts[conv.id]?.trim())}
         onSelect={() => handleSelectChannel(conv.id)}
         onToggleStar={() => void toggleStarConversation(conv.id, !isStarred)}
+        onContextMenu={(x, y) => setContextMenu({ x, y, conv })}
       />
+    );
+  };
+
+  const renderSection = (
+    title: string,
+    items: Conversation[],
+    opts?: {
+      icon?: LucideIcon;
+      emptyText?: string;
+      onAdd?: () => void;
+      addTitle?: string;
+      footerActionLabel?: string;
+      onDropChannel?: (channelId: string) => void;
+    },
+  ) => {
+    const unreadItems = items.filter(
+      (c) => c.mentionCount > 0 || (c.hasUnreads && !mutedIds.has(c.id)),
+    );
+    const mentionCount = items.reduce((acc, c) => acc + c.mentionCount, 0);
+    return (
+      <SidebarSection
+        key={title}
+        title={title}
+        icon={opts?.icon}
+        count={items.length}
+        unreadCount={unreadItems.length}
+        mentionCount={mentionCount}
+        open={isSectionOpen(title)}
+        onToggle={() => toggleSection(title)}
+        onAdd={opts?.onAdd}
+        addTitle={opts?.addTitle}
+        footerActionLabel={opts?.footerActionLabel}
+        onDropChannel={opts?.onDropChannel}
+        collapsedChildren={unreadItems.length > 0 ? unreadItems.map(renderRow) : undefined}
+      >
+        {items.map(renderRow)}
+        {items.length === 0 && opts?.emptyText && (
+          <p className="px-2.5 py-1.5 text-[12px] text-[var(--sl-sidebar-text-muted)]">
+            {opts.emptyText}
+          </p>
+        )}
+      </SidebarSection>
     );
   };
 
@@ -91,33 +167,27 @@ export function ChannelSidebar() {
         loadingConversations={loadingConversations}
         onSelectWorkspace={(id) => void selectWorkspace(id)}
         onRefresh={() => void loadConversations(activeWorkspace.id, true)}
+        onCompose={() => setNewDmOpen(true)}
         onOpenSettings={() => setActivePanel("settings")}
         onOpenImport={() => setActivePanel("import")}
       />
 
-      <div className="px-3 py-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-[var(--sl-sidebar-text-muted)]" />
-          <input
-            type="text"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter channels & DMs"
-            className="w-full rounded-md border border-[var(--sl-sidebar-border)] bg-black/15 py-1.5 pr-7 pl-8 text-xs text-[var(--sl-sidebar-text)] placeholder-[var(--sl-sidebar-text-muted)] focus:border-[var(--sl-sidebar-text-muted)]/60 focus:outline-none"
-          />
-          {filter && (
-            <button
-              type="button"
-              onClick={() => setFilter("")}
-              className="absolute top-1.5 right-2 rounded p-0.5 text-[var(--sl-sidebar-text-muted)] hover:text-[var(--sl-sidebar-text)]"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-      </div>
+      <SidebarFilterBar
+        filter={filter}
+        unreadsOnly={unreadsOnly}
+        onFilterChange={setFilter}
+        onToggleUnreadsOnly={() => setUnreadsOnly(!unreadsOnly)}
+      />
 
       <div className="flex-1 overflow-y-auto px-2 pb-4">
+        <SidebarTopShortcuts
+          activeSubView={railView === "home" ? homeSubView : "channel"}
+          unreadCount={unreadIds.length}
+          draftCount={Object.keys(drafts).length}
+          savedCount={(activeWorkspaceId ? (savedByWorkspace[activeWorkspaceId] ?? []) : []).length}
+          onSelect={setHomeSubView}
+        />
+
         {loadingConversations && conversations.length === 0 ? (
           <div className="space-y-2 px-2 py-3">
             <div className="flex items-center gap-2 text-xs text-[var(--sl-sidebar-text-muted)]">
@@ -134,67 +204,27 @@ export function ChannelSidebar() {
           </div>
         ) : (
           <>
-            {starred.length > 0 && (
-              <SidebarSection
-                title="Starred"
-                count={starred.length}
-                open={isSectionOpen("Starred")}
-                onToggle={() => toggleSection("Starred")}
-              >
-                {starred.map(renderRow)}
-              </SidebarSection>
-            )}
-
-            {customSections.map((section) => (
-              <SidebarSection
-                key={section.name}
-                title={section.name}
-                count={section.items.length}
-                open={isSectionOpen(section.name)}
-                onToggle={() => toggleSection(section.name)}
-              >
-                {section.items.map(renderRow)}
-              </SidebarSection>
-            ))}
-
-            <SidebarSection
-              title="Channels"
-              count={channels.length}
-              open={isSectionOpen("Channels")}
-              onToggle={() => toggleSection("Channels")}
-            >
-              {channels.map(renderRow)}
-              {channels.length === 0 && (
-                <p className="px-3 py-1 text-[11px] text-[var(--sl-sidebar-text-muted)]">
-                  No channels matched
-                </p>
-              )}
-            </SidebarSection>
-
-            <SidebarSection
-              title="Direct messages"
-              count={directMessages.length}
-              open={isSectionOpen("Direct messages")}
-              onToggle={() => toggleSection("Direct messages")}
-            >
-              {directMessages.map(renderRow)}
-              {directMessages.length === 0 && (
-                <p className="px-3 py-1 text-[11px] text-[var(--sl-sidebar-text-muted)]">
-                  No direct messages
-                </p>
-              )}
-            </SidebarSection>
-
-            {apps.length > 0 && (
-              <SidebarSection
-                title="Apps"
-                count={apps.length}
-                open={isSectionOpen("Apps")}
-                onToggle={() => toggleSection("Apps")}
-              >
-                {apps.map(renderRow)}
-              </SidebarSection>
-            )}
+            {renderSection("Starred", starred, {
+              icon: Star,
+              emptyText: "Drag and drop important stuff here",
+              onDropChannel: (id) => void toggleStarConversation(id, true),
+            })}
+            {customSections.map((s) => renderSection(s.name, s.items))}
+            {renderSection("Channels", channels, {
+              icon: Hash,
+              emptyText: unreadsOnly ? "No unread channels" : "No channels matched",
+              onAdd: () => setBrowseChannelsOpen(true),
+              addTitle: "Browse & join channels",
+              footerActionLabel: "Add channels",
+            })}
+            {renderSection("Direct messages", directMessages, {
+              icon: MessageCircle,
+              emptyText: unreadsOnly ? "No unread DMs" : "No direct messages",
+              onAdd: () => setNewDmOpen(true),
+              addTitle: "Start a new direct message",
+              footerActionLabel: "Add teammates",
+            })}
+            {apps.length > 0 && renderSection("Apps", apps, { icon: Bot })}
           </>
         )}
       </div>
@@ -204,9 +234,6 @@ export function ChannelSidebar() {
           <p className="font-semibold text-[var(--sl-danger-text)]">
             Session expired{sessionStatus.errorCode ? ` (${sessionStatus.errorCode})` : ""}
           </p>
-          {sessionStatus.message && (
-            <p className="leading-snug text-[var(--sl-danger-muted)]">{sessionStatus.message}</p>
-          )}
           <div className="flex flex-wrap items-center gap-3 pt-0.5">
             <button
               type="button"
@@ -221,10 +248,37 @@ export function ChannelSidebar() {
               onClick={() => void openSlackInBrowser(activeWorkspace.url)}
               className="font-semibold text-[var(--sl-link)] underline underline-offset-2"
             >
-              Open {activeWorkspace.name} in browser
+              Open in browser
             </button>
           </div>
         </div>
+      )}
+
+      {contextMenu && (
+        <ConversationContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          conversation={contextMenu.conv}
+          workspaceUrl={activeWorkspace.url}
+          starred={contextMenu.conv.sectionName === "Starred"}
+          muted={mutedIds.has(contextMenu.conv.id)}
+          onClose={() => setContextMenu(null)}
+          onMarkRead={() => void markChannelRead(contextMenu.conv.id)}
+          onToggleStar={() =>
+            void toggleStarConversation(
+              contextMenu.conv.id,
+              contextMenu.conv.sectionName !== "Starred",
+            )
+          }
+          onToggleMute={() => toggleMuteChannel(contextMenu.conv.id)}
+          onLeave={() =>
+            void leaveChannel(
+              contextMenu.conv.id,
+              contextMenu.conv.conversationType === "im" ||
+                contextMenu.conv.conversationType === "mpim",
+            )
+          }
+        />
       )}
 
       <div

@@ -252,4 +252,38 @@ impl SlackProvider for BrowserSessionProvider {
         self.sync_star_channel(workspace_id, channel_id, starred)
             .await
     }
+
+    async fn mark_channel_read(&self, workspace_id: &str, channel_id: &str) -> AppResult<()> {
+        self.mark_channel_read_live(workspace_id, channel_id).await
+    }
+
+    async fn leave_channel(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        is_dm: bool,
+    ) -> AppResult<()> {
+        self.leave_channel_live(workspace_id, channel_id, is_dm)
+            .await
+    }
+
+    async fn browse_channels(&self, workspace_id: &str) -> AppResult<Vec<Conversation>> {
+        self.browse_channels_live(workspace_id).await
+    }
+
+    async fn join_channel(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<Conversation> {
+        self.join_channel_live(workspace_id, channel_id).await
+    }
+
+    async fn list_workspace_users(&self, workspace_id: &str) -> AppResult<Vec<CachedUser>> {
+        self.list_workspace_users_live(workspace_id).await
+    }
+
+    async fn open_dm(&self, workspace_id: &str, user_id: &str) -> AppResult<Conversation> {
+        self.open_dm_live(workspace_id, user_id).await
+    }
 }

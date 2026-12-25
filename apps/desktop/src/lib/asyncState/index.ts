@@ -22,6 +22,9 @@ export {
   beginIpcCall,
   endIpcCall,
   getActiveIpcCount,
+  getIpcStats,
+  recordIpcTiming,
   resetIpcTracker,
   subscribeActiveIpc,
 } from "./tracker";
+export type { IpcStats } from "./tracker";

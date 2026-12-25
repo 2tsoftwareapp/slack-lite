@@ -1,11 +1,13 @@
-import { Check, Copy, MessageSquareText, Pencil, Trash2 } from "lucide-react";
+import { Bookmark, Check, Copy, MessageSquareText, Pencil, Trash2 } from "lucide-react";
 import { QUICK_REACTIONS } from "@/lib/slackEmoji";
 
 interface MessageHoverToolbarProps {
   isOwn: boolean;
   copied: boolean;
+  saved?: boolean;
   onReact: (name: string) => void;
   onReply: () => void;
+  onSave?: () => void;
   onCopy: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -14,8 +16,10 @@ interface MessageHoverToolbarProps {
 export function MessageHoverToolbar({
   isOwn,
   copied,
+  saved = false,
   onReact,
   onReply,
+  onSave,
   onCopy,
   onEdit,
   onDelete,
@@ -42,6 +46,16 @@ export function MessageHoverToolbar({
       >
         <MessageSquareText className="h-3.5 w-3.5" />
       </button>
+      {onSave && (
+        <button
+          type="button"
+          title={saved ? "Remove from Saved" : "Save for later"}
+          onClick={onSave}
+          className="rounded-md p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-link)]"
+        >
+          <Bookmark className="h-3.5 w-3.5" fill={saved ? "currentColor" : "none"} />
+        </button>
+      )}
       <button
         type="button"
         title={copied ? "Copied!" : "Copy message text"}

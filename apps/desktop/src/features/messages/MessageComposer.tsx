@@ -1,20 +1,50 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Loader2, Send } from "lucide-react";
 
 interface MessageComposerProps {
+  channelId: string;
+  initialDraft?: string;
   placeholder: string;
   sending: boolean;
+  onDraftChange?: (text: string) => void;
   onSend: (text: string) => Promise<boolean>;
 }
 
-export function MessageComposer({ placeholder, sending, onSend }: MessageComposerProps) {
-  const [draft, setDraft] = useState("");
+export function MessageComposer({
+  channelId,
+  initialDraft = "",
+  placeholder,
+  sending,
+  onDraftChange,
+  onSend,
+}: MessageComposerProps) {
+  const [draft, setDraft] = useState(initialDraft);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setDraft(initialDraft);
+  }, [channelId, initialDraft]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  const handleChange = (next: string) => {
+    setDraft(next);
+    if (!onDraftChange) return;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => onDraftChange(next), 350);
+  };
 
   const submit = async () => {
     if (!draft.trim() || sending) return;
     const ok = await onSend(draft);
     if (ok) {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       setDraft("");
+      onDraftChange?.("");
     }
   };
 
@@ -31,7 +61,7 @@ export function MessageComposer({ placeholder, sending, onSend }: MessageCompose
         <textarea
           rows={2}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-[14px] text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"

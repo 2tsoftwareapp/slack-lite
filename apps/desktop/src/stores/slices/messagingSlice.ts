@@ -57,6 +57,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
 
     if (result.ok && get().activeWorkspaceId === workspaceId) {
       const nextChannelId = get().activeChannelId;
+      void get().loadDrafts(workspaceId);
       if (nextChannelId) await get().selectChannel(nextChannelId, forceRefresh);
       void get().refreshMetrics();
     }
@@ -67,6 +68,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
     if (!workspaceId) return;
 
     get().trackRecentPlace(channelId);
+    get().pushNavHistory(channelId);
     const switchingChannel = get().activeChannelId !== channelId;
     if (switchingChannel) {
       cancelAsyncActions("messages:more", "thread");
@@ -80,6 +82,8 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
         set((state) => ({
           searchOpen: false,
           searchInlineOpen: false,
+          railView: "home",
+          homeSubView: "channel",
           activeChannelId: channelId,
           lastChannelByWorkspace: { ...state.lastChannelByWorkspace, [workspaceId]: channelId },
           ...(switchingChannel

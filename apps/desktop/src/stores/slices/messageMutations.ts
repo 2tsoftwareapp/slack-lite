@@ -138,17 +138,27 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
         key: `conversations:star:${channelId}`,
         mode: "drop",
         timeoutMs: 15_000,
-        onStart: () => {},
+        onStart: () =>
+          set((state) => ({
+            starringChannelIds: state.starringChannelIds.includes(channelId)
+              ? state.starringChannelIds
+              : [...state.starringChannelIds, channelId],
+          })),
         task: () => tauriApi.setChannelStarred(activeWorkspaceId, channelId, starred),
         onSuccess: () => {
           if (get().activeWorkspaceId !== activeWorkspaceId) return;
           set((state) => ({
+            starringChannelIds: state.starringChannelIds.filter((id) => id !== channelId),
             conversations: state.conversations.map((c) =>
               c.id === channelId ? { ...c, sectionName: starred ? "Starred" : null } : c,
             ),
           }));
         },
-        onError: (err) => set({ messageError: err }),
+        onError: (err) =>
+          set((state) => ({
+            starringChannelIds: state.starringChannelIds.filter((id) => id !== channelId),
+            messageError: err,
+          })),
       });
     },
   };

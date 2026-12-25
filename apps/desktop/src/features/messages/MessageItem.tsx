@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { ChevronRight, MessageSquareText } from "lucide-react";
+import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { formatReactionLabel } from "@/lib/slackEmoji";
 import { SlackMessageText } from "./SlackMessageText";
@@ -36,6 +37,12 @@ export function MessageItem({
   const [editDraft, setEditDraft] = useState(message.text);
   const [savingEdit, setSavingEdit] = useState(false);
   const [copied, setCopied] = useState(false);
+  const isSaved = useAppStore((s) =>
+    (s.savedByWorkspace[message.workspaceId] ?? []).some(
+      (m) => m.channelId === message.channelId && m.ts === message.ts,
+    ),
+  );
+  const toggleSaveMessage = useAppStore((s) => s.toggleSaveMessage);
 
   const displayName = message.userName || message.userId || "Unknown";
   const hasAttachments = message.files.length > 0 || message.attachments.length > 0;
@@ -214,8 +221,10 @@ export function MessageItem({
           <MessageHoverToolbar
             isOwn={isOwn}
             copied={copied}
+            saved={isSaved}
             onReact={(name) => onAddReaction(message.ts, name)}
             onReply={() => onOpenThread(message.threadTs || message.ts)}
+            onSave={() => toggleSaveMessage(message)}
             onCopy={handleCopy}
             onEdit={() => {
               setEditDraft(message.text);

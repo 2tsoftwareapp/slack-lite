@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, CONTENT_TYPE, COOKIE, RETRY_AFTER, USER_AGENT};
 use serde_json::Value;
@@ -6,6 +6,7 @@ use tokio::time::sleep;
 use zeroize::Zeroizing;
 
 use crate::error::{AppError, AppResult};
+use crate::metrics::NETWORK_TELEMETRY;
 use crate::session::expiration::is_slack_auth_error;
 
 pub const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) \
@@ -87,17 +88,31 @@ impl SlackApiClient {
         }
         form_pairs.push(("token", self.token.as_str()));
 
+        let approx_sent_bytes: u64 = form_pairs
+            .iter()
+            .map(|(k, v)| (k.len() + v.len() + 2) as u64)
+            .sum();
+
         let mut attempt: u32 = 0;
         loop {
             let headers = self.build_headers()?;
-            let response = self
+            let _in_flight = NETWORK_TELEMETRY.begin_request();
+            let started = Instant::now();
+            let response = match self
                 .http
                 .post(&url)
                 .headers(headers)
                 .form(&form_pairs)
                 .send()
                 .await
-                .map_err(|e| AppError::Network(format!("Slack API {method} failed: {e}")))?;
+            {
+                Ok(resp) => resp,
+                Err(e) => {
+                    NETWORK_TELEMETRY
+                        .record_failure(approx_sent_bytes, started.elapsed().as_millis() as u64);
+                    return Err(AppError::Network(format!("Slack API {method} failed: {e}")));
+                }
+            };
 
             let status = response.status();
             let retry_after_secs = response
@@ -107,29 +122,48 @@ impl SlackApiClient {
                 .and_then(|s| s.trim().parse::<u64>().ok());
 
             if status.as_u16() == 429 {
+                NETWORK_TELEMETRY.record_rate_limit();
                 if attempt >= MAX_RATE_RETRIES {
+                    NETWORK_TELEMETRY
+                        .record_failure(approx_sent_bytes, started.elapsed().as_millis() as u64);
                     return Err(AppError::RateLimited {
                         retry_after_secs: retry_after_secs.unwrap_or(5),
                     });
                 }
                 let wait_secs = retry_after_secs.unwrap_or((attempt + 1) as u64).min(60);
+                drop(_in_flight);
                 sleep(Duration::from_secs(wait_secs)).await;
                 attempt += 1;
                 continue;
             }
 
-            let body_text = response
-                .text()
-                .await
-                .map_err(|e| AppError::Network(format!("Failed reading Slack response: {e}")))?;
+            let body_text = match response.text().await {
+                Ok(text) => text,
+                Err(e) => {
+                    NETWORK_TELEMETRY
+                        .record_failure(approx_sent_bytes, started.elapsed().as_millis() as u64);
+                    return Err(AppError::Network(format!(
+                        "Failed reading Slack response: {e}"
+                    )));
+                }
+            };
+            let latency_ms = started.elapsed().as_millis() as u64;
+            let received_bytes = body_text.len() as u64;
 
-            let data: Value = serde_json::from_str(&body_text).map_err(|_| AppError::SlackApi {
-                method: method.to_string(),
-                code: format!("http_{}", status.as_u16()),
-                hint: None,
-            })?;
+            let data: Value = match serde_json::from_str(&body_text) {
+                Ok(v) => v,
+                Err(_) => {
+                    NETWORK_TELEMETRY.record_failure(approx_sent_bytes, latency_ms);
+                    return Err(AppError::SlackApi {
+                        method: method.to_string(),
+                        code: format!("http_{}", status.as_u16()),
+                        hint: None,
+                    });
+                }
+            };
 
             if !status.is_success() {
+                NETWORK_TELEMETRY.record_failure(approx_sent_bytes, latency_ms);
                 let err_code = data
                     .get("error")
                     .and_then(Value::as_str)
@@ -144,14 +178,18 @@ impl SlackApiClient {
                     .and_then(Value::as_str)
                     .unwrap_or("unknown_error");
                 if err_code == "ratelimited" && attempt < MAX_RATE_RETRIES {
+                    NETWORK_TELEMETRY.record_rate_limit();
                     let wait_secs = retry_after_secs.unwrap_or((attempt + 1) as u64).min(60);
+                    drop(_in_flight);
                     sleep(Duration::from_secs(wait_secs)).await;
                     attempt += 1;
                     continue;
                 }
+                NETWORK_TELEMETRY.record_failure(approx_sent_bytes, latency_ms);
                 return Err(classify_slack_error(method, err_code));
             }
 
+            NETWORK_TELEMETRY.record_success(approx_sent_bytes, received_bytes, latency_ms);
             return Ok(data);
         }
     }

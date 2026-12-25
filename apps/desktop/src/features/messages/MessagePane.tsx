@@ -28,10 +28,12 @@ export function MessagePane() {
     messagesReq,
     loadMoreReq,
     sendingMessage,
+    drafts,
     messageError,
     selectChannel,
     loadMoreMessages,
     sendMessage,
+    saveDraft,
     editMessage,
     deleteMessage,
     addReaction,
@@ -154,12 +156,15 @@ export function MessagePane() {
         )}
 
         <MessageComposer
+          channelId={channel.id}
+          initialDraft={drafts[channel.id] ?? ""}
           placeholder={
             channel.conversationType === "im" || channel.conversationType === "mpim"
               ? `Message ${formatConversationName(channel)}`
               : `Message #${channel.name}`
           }
           sending={sendingMessage}
+          onDraftChange={(text) => void saveDraft(channel.id, text)}
           onSend={(text) => sendMessage(text)}
         />
       </main>

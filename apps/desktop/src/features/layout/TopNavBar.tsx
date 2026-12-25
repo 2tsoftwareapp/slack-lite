@@ -1,15 +1,32 @@
-import { Activity, Loader2, Palette, Settings } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Clock, Loader2, Palette, Settings } from "lucide-react";
 import { useActiveIpcCount } from "@/hooks/useAsyncAction";
+import { formatShortcut, KEYS } from "@/lib/keyboard";
 import { TopSearchBox } from "@/features/search/TopSearchBox";
 import { useAppStore } from "@/stores/useAppStore";
 import { THEME_PRESETS } from "@/theme";
 
 export function TopNavBar() {
-  const { activePanel, metrics, themeId, setThemeId, setActivePanel } = useAppStore();
+  const {
+    activePanel,
+    metrics,
+    themeId,
+    navHistory,
+    navIndex,
+    navBack,
+    navForward,
+    setSearchInlineOpen,
+    setThemeId,
+    setActivePanel,
+  } = useAppStore();
+
+  const canGoBack = navIndex > 0;
+  const canGoForward = navIndex >= 0 && navIndex < navHistory.length - 1;
 
   const activeIpcCount = useActiveIpcCount();
   const rssMb = metrics?.rssMb ?? null;
+  const cpuPercent = metrics?.cpuPercent ?? null;
   const underBudget = rssMb === null || rssMb < (metrics?.targetMb ?? 200);
+  const monitorShortcut = formatShortcut({ key: KEYS.M, mod: true, shift: true });
 
   const cycleTheme = () => {
     const idx = THEME_PRESETS.findIndex((t) => t.id === themeId);
@@ -32,23 +49,56 @@ export function TopNavBar() {
         )}
       </div>
 
-      {/* Centered Slack-style inline quick-find box (Mode 1) */}
-      <TopSearchBox />
+      {/* Centered Slack-style Back/Forward/History + inline quick-find box (Mode 1) */}
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2">
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            title="Back"
+            disabled={!canGoBack}
+            onClick={() => void navBack()}
+            className="rounded p-1 opacity-80 hover:bg-[var(--sl-topbar-search-bg)] hover:opacity-100 disabled:opacity-30"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Forward"
+            disabled={!canGoForward}
+            onClick={() => void navForward()}
+            className="rounded p-1 opacity-80 hover:bg-[var(--sl-topbar-search-bg)] hover:opacity-100 disabled:opacity-30"
+          >
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Recent places & history"
+            onClick={() => setSearchInlineOpen(true)}
+            className="rounded p-1 opacity-80 hover:bg-[var(--sl-topbar-search-bg)] hover:opacity-100"
+          >
+            <Clock className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <TopSearchBox />
+      </div>
 
       {/* Right telemetry + quick theme + settings */}
-      <div className="flex w-44 items-center justify-end gap-1.5">
+      <div className="flex w-52 items-center justify-end gap-1.5">
         {rssMb !== null && (
           <button
             type="button"
-            title={`Process RAM: ${rssMb.toFixed(1)} MB (target < ${metrics?.targetMb ?? 200} MB)`}
-            onClick={() => setActivePanel("settings")}
-            className="inline-flex items-center gap-1 rounded bg-[var(--sl-topbar-search-bg)] px-2 py-1 font-mono text-[11px] hover:bg-[var(--sl-topbar-search-hover)]"
+            title={`App RAM: ${rssMb.toFixed(1)} MB · CPU: ${(cpuPercent ?? 0).toFixed(1)}% · Resource Monitor (${monitorShortcut})`}
+            onClick={() => setActivePanel(activePanel === "monitor" ? "messages" : "monitor")}
+            className="inline-flex items-center gap-1 rounded bg-[var(--sl-topbar-search-bg)] px-2 py-1 text-[11px] tabular-nums hover:bg-[var(--sl-topbar-search-hover)]"
             style={{
               color: underBudget ? "var(--sl-presence-online)" : "var(--sl-presence-warn)",
             }}
           >
             <Activity className="h-3 w-3" />
-            <span>{Math.round(rssMb)} MB</span>
+            <span>
+              {Math.round(rssMb)} MB
+              {cpuPercent !== null ? ` · ${cpuPercent.toFixed(1)}%` : ""}
+            </span>
           </button>
         )}
 

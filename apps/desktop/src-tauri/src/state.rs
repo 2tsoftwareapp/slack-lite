@@ -1,6 +1,7 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::database::LocalDatabase;
+use crate::metrics::MetricsCollector;
 use crate::providers::browser_session::BrowserSessionProvider;
 use crate::providers::SlackProvider;
 use crate::session::recovery::SessionRecovery;
@@ -11,6 +12,7 @@ pub struct AppState {
     pub cred_store: CredentialStore,
     pub recovery: SessionRecovery,
     pub provider: Arc<dyn SlackProvider>,
+    pub metrics: Arc<Mutex<MetricsCollector>>,
 }
 
 impl AppState {
@@ -26,6 +28,7 @@ impl AppState {
             cred_store,
             recovery,
             provider,
+            metrics: Arc::new(Mutex::new(MetricsCollector::new())),
         }
     }
 }
