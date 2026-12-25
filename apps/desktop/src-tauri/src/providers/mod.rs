@@ -1,0 +1,80 @@
+pub mod browser_session;
+
+use std::path::Path;
+
+use async_trait::async_trait;
+
+use crate::error::AppResult;
+use crate::models::{Conversation, DownloadedFile, Message, MessagePage, Workspace};
+
+/// Provider abstraction separating UI/storage from the authentication mechanism
+/// (browser-session mode now; future official OAuth provider can implement the same trait).
+#[async_trait]
+pub trait SlackProvider: Send + Sync {
+    fn mode(&self) -> &'static str;
+
+    async fn get_workspaces(&self) -> AppResult<Vec<Workspace>>;
+
+    async fn get_conversations(
+        &self,
+        workspace_id: &str,
+        force_refresh: bool,
+    ) -> AppResult<Vec<Conversation>>;
+
+    async fn get_messages(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        cursor: Option<String>,
+        limit: u32,
+        force_refresh: bool,
+    ) -> AppResult<MessagePage>;
+
+    async fn send_message(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        text: &str,
+        thread_ts: Option<String>,
+    ) -> AppResult<Message>;
+
+    async fn edit_message(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        ts: &str,
+        text: &str,
+    ) -> AppResult<Message>;
+
+    async fn delete_message(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        ts: &str,
+    ) -> AppResult<()>;
+
+    async fn add_reaction(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        ts: &str,
+        name: &str,
+    ) -> AppResult<()>;
+
+    async fn get_thread(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        thread_ts: &str,
+        cursor: Option<String>,
+    ) -> AppResult<MessagePage>;
+
+    async fn search_messages(&self, workspace_id: &str, query: &str) -> AppResult<Vec<Message>>;
+
+    async fn download_file(
+        &self,
+        workspace_id: &str,
+        file_url: &str,
+        destination: &Path,
+    ) -> AppResult<DownloadedFile>;
+}

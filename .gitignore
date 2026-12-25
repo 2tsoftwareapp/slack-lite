@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+packages/shared-types/dist/
+*.tsbuildinfo
+
+# Local data / env
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

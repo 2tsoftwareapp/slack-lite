@@ -1,0 +1,57 @@
+pub mod commands;
+pub mod database;
+pub mod error;
+pub mod models;
+pub mod notifications;
+pub mod providers;
+pub mod session;
+pub mod slack;
+pub mod state;
+pub mod sync;
+
+use tauri::Manager;
+use tracing_subscriber::EnvFilter;
+
+use crate::database::LocalDatabase;
+use crate::session::storage::CredentialStore;
+use crate::state::AppState;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("slacklite_lib=info,warn"));
+    let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
+
+    tauri::Builder::default()
+        .setup(|app| {
+            let app_data_dir = app.path().app_data_dir()?;
+            let db_path = app_data_dir.join("slacklite.db");
+            let db = tauri::async_runtime::block_on(LocalDatabase::connect(&db_path))
+                .map_err(|e| std::io::Error::other(e.to_string()))?;
+            let cred_store = CredentialStore::system_keychain();
+            app.manage(AppState::new(db, cred_store));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::session::detect_browsers,
+            commands::session::list_browser_profiles,
+            commands::session::import_session,
+            commands::session::start_webview_login,
+            commands::session::validate_session,
+            commands::session::disconnect_workspace,
+            commands::slack::list_workspaces,
+            commands::slack::set_active_workspace,
+            commands::slack::list_conversations,
+            commands::slack::get_messages,
+            commands::slack::send_message,
+            commands::slack::edit_message,
+            commands::slack::delete_message,
+            commands::slack::add_reaction,
+            commands::slack::get_thread,
+            commands::slack::search_messages,
+            commands::slack::download_file,
+            commands::metrics::get_runtime_metrics,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running SlackLite");
+}

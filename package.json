@@ -1,0 +1,17 @@
+{
+  "name": "slacklite",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun --cwd apps/desktop tauri:dev",
+    "dev:web": "bun --cwd apps/desktop dev",
+    "build": "bun --cwd apps/desktop tauri:build",
+    "build:web": "bun --cwd apps/desktop build",
+    "typecheck": "bun --cwd packages/shared-types typecheck && bun --cwd apps/desktop typecheck",
+    "test:rust": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
+    "check:rust": "cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml"
+  }
+}

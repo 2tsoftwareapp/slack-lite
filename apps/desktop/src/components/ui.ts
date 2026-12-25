@@ -1,0 +1,34 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function formatSlackTs(ts: string): string {
+  const sec = Number.parseFloat(ts);
+  if (!Number.isFinite(sec)) return "";
+  const date = new Date(sec * 1000);
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+export function formatSlackDate(ts: string): string {
+  const sec = Number.parseFloat(ts);
+  if (!Number.isFinite(sec)) return "";
+  const date = new Date(sec * 1000);
+  return date.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export function initialsFrom(label: string): string {
+  const clean = label.trim();
+  if (!clean) return "?";
+  const parts = clean.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
