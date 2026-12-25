@@ -4,6 +4,7 @@ import { formatSlackDate } from "@/components/ui";
 import { MessageHeader } from "./MessageHeader";
 import { MessageItem } from "./MessageItem";
 import { MessageComposer } from "./MessageComposer";
+import { formatConversationName } from "@/features/channels/formatConversationName";
 
 const GROUP_WINDOW_SECS = 300;
 
@@ -126,7 +127,11 @@ export function MessagePane() {
       </div>
 
       <MessageComposer
-        channelName={channel.name}
+        placeholder={
+          channel.conversationType === "im" || channel.conversationType === "mpim"
+            ? `Message ${formatConversationName(channel)}`
+            : `Message #${channel.name}`
+        }
         sending={sendingMessage}
         onSend={(text) => sendMessage(text)}
       />

@@ -1,5 +1,6 @@
-import { Database, Hash, Lock, MessageSquare, RefreshCw, Users } from "lucide-react";
-import { cn } from "@/components/ui";
+import { Database, Hash, Lock, RefreshCw, Users } from "lucide-react";
+import { cn, initialsFrom } from "@/components/ui";
+import { formatConversationName } from "@/features/channels/formatConversationName";
 import type { Conversation } from "@/types";
 
 interface MessageHeaderProps {
@@ -10,22 +11,36 @@ interface MessageHeaderProps {
 }
 
 export function MessageHeader({ channel, fromCache, loading, onSync }: MessageHeaderProps) {
+  const displayName = formatConversationName(channel);
+  const isIm = channel.conversationType === "im";
   const ChannelIcon =
     channel.conversationType === "private_channel"
       ? Lock
-      : channel.conversationType === "im"
-        ? MessageSquare
-        : channel.conversationType === "mpim"
-          ? Users
-          : Hash;
+      : channel.conversationType === "mpim"
+        ? Users
+        : Hash;
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-5">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <ChannelIcon className="h-4 w-4 shrink-0 text-[var(--sl-text-primary)]" />
+        <div className="flex min-w-0 items-center gap-2">
+          {isIm ? (
+            channel.avatarUrl ? (
+              <img
+                src={channel.avatarUrl}
+                alt={displayName}
+                className="h-6 w-6 shrink-0 rounded-md object-cover"
+              />
+            ) : (
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--sl-badge-bg)] text-[10px] font-bold text-[var(--sl-text-primary)]">
+                {initialsFrom(displayName)}
+              </span>
+            )
+          ) : (
+            <ChannelIcon className="h-4 w-4 shrink-0 text-[var(--sl-text-primary)]" />
+          )}
           <h1 className="truncate text-[15px] font-bold text-[var(--sl-text-primary)]">
-            {channel.name}
+            {displayName}
           </h1>
         </div>
         {channel.topic && (

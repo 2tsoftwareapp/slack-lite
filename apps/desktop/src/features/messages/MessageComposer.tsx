@@ -2,12 +2,12 @@ import { useState, type KeyboardEvent } from "react";
 import { Loader2, Send } from "lucide-react";
 
 interface MessageComposerProps {
-  channelName: string;
+  placeholder: string;
   sending: boolean;
   onSend: (text: string) => Promise<boolean>;
 }
 
-export function MessageComposer({ channelName, sending, onSend }: MessageComposerProps) {
+export function MessageComposer({ placeholder, sending, onSend }: MessageComposerProps) {
   const [draft, setDraft] = useState("");
 
   const submit = async () => {
@@ -33,7 +33,7 @@ export function MessageComposer({ channelName, sending, onSend }: MessageCompose
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={`Message #${channelName}`}
+          placeholder={placeholder}
           className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-[14px] text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
         />
         <div className="flex items-center justify-between px-3 pb-2 pt-1">

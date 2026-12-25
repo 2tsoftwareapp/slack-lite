@@ -65,6 +65,8 @@ export interface Conversation {
   isMember: boolean;
   numMembers: number | null;
   dmUserId: string | null;
+  avatarUrl: string | null;
+  isBot: boolean;
   lastMessageTs: string | null;
 }
 

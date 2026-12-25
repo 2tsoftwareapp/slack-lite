@@ -136,6 +136,8 @@ pub struct Conversation {
     pub is_member: bool,
     pub num_members: Option<i64>,
     pub dm_user_id: Option<String>,
+    pub avatar_url: Option<String>,
+    pub is_bot: bool,
     pub last_message_ts: Option<String>,
 }
 

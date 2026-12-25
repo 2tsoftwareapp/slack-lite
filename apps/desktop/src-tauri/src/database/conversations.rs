@@ -119,19 +119,26 @@ impl LocalDatabase {
     pub async fn list_conversations(&self, workspace_id: &str) -> AppResult<Vec<Conversation>> {
         let rows = sqlx::query(
             r#"
-            SELECT id, workspace_id, name, type, topic, purpose,
-                   is_archived, is_member, num_members, dm_user_id, last_message_ts
-            FROM conversations
-            WHERE workspace_id = ?1 AND is_archived = 0 AND is_member = 1
+            SELECT c.id, c.workspace_id, c.name, c.type, c.topic, c.purpose,
+                   c.is_archived, c.is_member, c.num_members, c.dm_user_id,
+                   c.last_message_ts, u.avatar_url,
+                   CASE
+                       WHEN c.dm_user_id = 'USLACKBOT' THEN 1
+                       ELSE COALESCE(u.is_bot, 0)
+                   END AS is_bot
+            FROM conversations c
+            LEFT JOIN users u
+              ON u.workspace_id = c.workspace_id AND u.id = c.dm_user_id
+            WHERE c.workspace_id = ?1 AND c.is_archived = 0 AND c.is_member = 1
             ORDER BY
-                CASE type
+                CASE c.type
                     WHEN 'public_channel' THEN 0
                     WHEN 'private_channel' THEN 1
                     WHEN 'mpim' THEN 2
                     WHEN 'im' THEN 3
                     ELSE 4
                 END,
-                name COLLATE NOCASE ASC
+                c.name COLLATE NOCASE ASC
             "#,
         )
         .bind(workspace_id)
@@ -151,6 +158,8 @@ impl LocalDatabase {
                 is_member: row.get::<i64, _>("is_member") != 0,
                 num_members: row.get("num_members"),
                 dm_user_id: row.get("dm_user_id"),
+                avatar_url: row.get("avatar_url"),
+                is_bot: row.get::<i64, _>("is_bot") != 0,
                 last_message_ts: row.get("last_message_ts"),
             })
             .collect())

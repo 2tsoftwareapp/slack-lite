@@ -28,10 +28,10 @@ pub fn parse_conversation(
     };
 
     let dm_user_id = ch.get("user").and_then(Value::as_str).map(str::to_string);
+    let dm_user = dm_user_id.as_deref().and_then(|uid| users.get(uid));
     let name = if is_im {
-        dm_user_id
-            .as_deref()
-            .and_then(|uid| users.get(uid).map(CachedUser::preferred_name))
+        dm_user
+            .map(CachedUser::preferred_name)
             .or_else(|| dm_user_id.clone())
             .unwrap_or_else(|| id.clone())
     } else {
@@ -39,6 +39,17 @@ pub fn parse_conversation(
             .and_then(Value::as_str)
             .map(str::to_string)
             .unwrap_or_else(|| id.clone())
+    };
+    let avatar_url = if is_im {
+        dm_user.and_then(|u| u.avatar_url.clone())
+    } else {
+        None
+    };
+    let is_bot = if is_im {
+        dm_user.map(|u| u.is_bot).unwrap_or(false)
+            || dm_user_id.as_deref() == Some("USLACKBOT")
+    } else {
+        false
     };
 
     let topic = ch
@@ -69,6 +80,8 @@ pub fn parse_conversation(
             .unwrap_or(is_im || is_mpim),
         num_members: ch.get("num_members").and_then(Value::as_i64),
         dm_user_id,
+        avatar_url,
+        is_bot,
         last_message_ts: ch
             .pointer("/latest/ts")
             .and_then(Value::as_str)
