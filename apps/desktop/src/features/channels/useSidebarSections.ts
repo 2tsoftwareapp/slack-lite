@@ -4,6 +4,11 @@ import { KEYS, type KeyBinding } from "@/lib/keyboard";
 import type { Conversation } from "@/types";
 import { formatConversationName } from "./formatConversationName";
 
+export interface CustomSidebarSection {
+  name: string;
+  items: Conversation[];
+}
+
 export function useSidebarSections(params: {
   conversations: Conversation[];
   filter: string;
@@ -15,19 +20,27 @@ export function useSidebarSections(params: {
 
   const grouped = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    const starredSet = new Set(starredIds);
+    const localStarred = new Set(starredIds);
     const matches = q
       ? conversations.filter((c) => formatConversationName(c).toLowerCase().includes(q))
       : conversations;
 
     const starred: Conversation[] = [];
+    const customMap = new Map<string, Conversation[]>();
     const channels: Conversation[] = [];
     const directMessages: Conversation[] = [];
     const apps: Conversation[] = [];
 
+    // Preserve the exact backend/Slack order inside each bucket.
     for (const conv of matches) {
-      if (starredSet.has(conv.id)) {
+      if (localStarred.has(conv.id) || conv.sectionName === "Starred") {
         starred.push(conv);
+        continue;
+      }
+      if (conv.sectionName) {
+        const list = customMap.get(conv.sectionName) ?? [];
+        list.push(conv);
+        customMap.set(conv.sectionName, list);
         continue;
       }
       if (conv.conversationType === "im") {
@@ -40,8 +53,19 @@ export function useSidebarSections(params: {
       }
     }
 
-    const orderedIds = [...starred, ...channels, ...directMessages, ...apps].map((c) => c.id);
-    return { starred, channels, directMessages, apps, orderedIds };
+    const customSections: CustomSidebarSection[] = Array.from(customMap.entries()).map(
+      ([name, items]) => ({ name, items }),
+    );
+
+    const orderedIds = [
+      ...starred,
+      ...customSections.flatMap((s) => s.items),
+      ...channels,
+      ...directMessages,
+      ...apps,
+    ].map((c) => c.id);
+
+    return { starred, customSections, channels, directMessages, apps, orderedIds };
   }, [conversations, filter, starredIds]);
 
   const navBindings = useMemo<KeyBinding[]>(

@@ -86,6 +86,10 @@ pub fn parse_conversation(
             .pointer("/latest/ts")
             .and_then(Value::as_str)
             .map(str::to_string),
+        sort_order: None,
+        has_unreads: false,
+        mention_count: 0,
+        section_name: None,
     })
 }
 

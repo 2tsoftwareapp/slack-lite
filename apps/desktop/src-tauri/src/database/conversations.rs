@@ -82,8 +82,9 @@ impl LocalDatabase {
                 r#"
                 INSERT INTO conversations (
                     id, workspace_id, name, type, topic, purpose,
-                    is_archived, is_member, num_members, dm_user_id, last_message_ts, updated_at
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                    is_archived, is_member, num_members, dm_user_id,
+                    last_message_ts, sort_order, has_unreads, mention_count, section_name, updated_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
                 ON CONFLICT(workspace_id, id) DO UPDATE SET
                     name = excluded.name,
                     type = excluded.type,
@@ -94,6 +95,10 @@ impl LocalDatabase {
                     num_members = COALESCE(excluded.num_members, conversations.num_members),
                     dm_user_id = COALESCE(excluded.dm_user_id, conversations.dm_user_id),
                     last_message_ts = COALESCE(excluded.last_message_ts, conversations.last_message_ts),
+                    sort_order = excluded.sort_order,
+                    has_unreads = excluded.has_unreads,
+                    mention_count = excluded.mention_count,
+                    section_name = excluded.section_name,
                     updated_at = excluded.updated_at
                 "#,
             )
@@ -108,6 +113,10 @@ impl LocalDatabase {
             .bind(conv.num_members)
             .bind(&conv.dm_user_id)
             .bind(&conv.last_message_ts)
+            .bind(conv.sort_order)
+            .bind(if conv.has_unreads { 1 } else { 0 })
+            .bind(conv.mention_count)
+            .bind(&conv.section_name)
             .bind(now)
             .execute(&mut *tx)
             .await?;
@@ -116,12 +125,43 @@ impl LocalDatabase {
         Ok(())
     }
 
+    pub async fn touch_conversation_latest_ts(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        ts: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            r#"
+            UPDATE conversations
+            SET last_message_ts = CASE
+                    WHEN last_message_ts IS NULL OR CAST(?3 AS REAL) > CAST(last_message_ts AS REAL)
+                    THEN ?3
+                    ELSE last_message_ts
+                END,
+                updated_at = ?4
+            WHERE workspace_id = ?1 AND id = ?2
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(ts)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Returns conversations ordered like real Slack:
+    /// - Channels: Slack section `sort_order` first (when present), then A-Z (public & private together)
+    /// - DMs & group DMs: most recent message timestamp (`last_message_ts`) descending, then `sort_order`, then A-Z
     pub async fn list_conversations(&self, workspace_id: &str) -> AppResult<Vec<Conversation>> {
         let rows = sqlx::query(
             r#"
             SELECT c.id, c.workspace_id, c.name, c.type, c.topic, c.purpose,
                    c.is_archived, c.is_member, c.num_members, c.dm_user_id,
-                   c.last_message_ts, u.avatar_url,
+                   c.last_message_ts, c.sort_order, c.has_unreads, c.mention_count,
+                   c.section_name, u.avatar_url,
                    CASE
                        WHEN c.dm_user_id = 'USLACKBOT' THEN 1
                        ELSE COALESCE(u.is_bot, 0)
@@ -131,13 +171,16 @@ impl LocalDatabase {
               ON u.workspace_id = c.workspace_id AND u.id = c.dm_user_id
             WHERE c.workspace_id = ?1 AND c.is_archived = 0 AND c.is_member = 1
             ORDER BY
-                CASE c.type
-                    WHEN 'public_channel' THEN 0
-                    WHEN 'private_channel' THEN 1
-                    WHEN 'mpim' THEN 2
-                    WHEN 'im' THEN 3
-                    ELSE 4
+                CASE
+                    WHEN c.type IN ('public_channel', 'private_channel') THEN 0
+                    ELSE 1
                 END,
+                CASE
+                    WHEN c.type IN ('im', 'mpim') THEN -CAST(COALESCE(c.last_message_ts, '0') AS REAL)
+                    ELSE 0
+                END ASC,
+                CASE WHEN c.sort_order IS NULL THEN 1 ELSE 0 END ASC,
+                COALESCE(c.sort_order, 0) ASC,
                 c.name COLLATE NOCASE ASC
             "#,
         )
@@ -161,6 +204,10 @@ impl LocalDatabase {
                 avatar_url: row.get("avatar_url"),
                 is_bot: row.get::<i64, _>("is_bot") != 0,
                 last_message_ts: row.get("last_message_ts"),
+                sort_order: row.get("sort_order"),
+                has_unreads: row.get::<i64, _>("has_unreads") != 0,
+                mention_count: row.get("mention_count"),
+                section_name: row.get("section_name"),
             })
             .collect())
     }

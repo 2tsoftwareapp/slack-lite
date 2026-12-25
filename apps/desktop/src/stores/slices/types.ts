@@ -55,6 +55,7 @@ export interface MessagingSlice {
   conversations: Conversation[];
   loadingConversations: boolean;
   activeChannelId: string | null;
+  lastChannelByWorkspace: Record<string, string>;
   messages: Message[];
   messagesCursor: string | null;
   messagesHasMore: boolean;

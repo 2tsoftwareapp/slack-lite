@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS conversations (
     num_members INTEGER,
     dm_user_id TEXT,
     last_message_ts TEXT,
+    sort_order INTEGER,
+    has_unreads INTEGER NOT NULL DEFAULT 0,
+    mention_count INTEGER NOT NULL DEFAULT 0,
+    section_name TEXT,
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_id, id)
 );

@@ -48,9 +48,11 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
   selectWorkspace: async (workspaceId) => {
     try {
       await tauriApi.setActiveWorkspace(workspaceId);
-      const workspaces = await tauriApi.listWorkspaces();
-      set({
-        workspaces,
+      set((state) => ({
+        workspaces: state.workspaces.map((w) => ({
+          ...w,
+          isActive: w.id === workspaceId,
+        })),
         activeWorkspaceId: workspaceId,
         activePanel: "messages",
         conversations: [],
@@ -58,7 +60,7 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
         messages: [],
         activeThreadTs: null,
         messageError: null,
-      });
+      }));
       await get().validateActiveSession();
       await get().loadConversations(workspaceId, false);
       void get().refreshMetrics();

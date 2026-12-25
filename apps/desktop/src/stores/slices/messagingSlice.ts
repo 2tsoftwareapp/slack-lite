@@ -5,6 +5,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
   conversations: [],
   loadingConversations: false,
   activeChannelId: null,
+  lastChannelByWorkspace: {},
   messages: [],
   messagesCursor: null,
   messagesHasMore: false,
@@ -26,13 +27,17 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
     try {
       const conversations = await tauriApi.listConversations(workspaceId, forceRefresh);
       const currentChannel = get().activeChannelId;
-      const stillPresent = conversations.some((c) => c.id === currentChannel);
+      const rememberedChannel = get().lastChannelByWorkspace[workspaceId] ?? null;
+      const candidateChannel = currentChannel ?? rememberedChannel;
+      const stillPresent = candidateChannel
+        ? conversations.some((c) => c.id === candidateChannel)
+        : false;
       const preferredDefault =
         conversations.find((c) => c.isMember && c.name.toLowerCase() === "general") ??
         conversations.find((c) => c.isMember) ??
         conversations[0] ??
         null;
-      const nextChannelId = stillPresent ? currentChannel : (preferredDefault?.id ?? null);
+      const nextChannelId = stillPresent ? candidateChannel : (preferredDefault?.id ?? null);
 
       set({
         conversations,
@@ -57,13 +62,20 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
     const workspaceId = get().activeWorkspaceId;
     if (!workspaceId) return;
 
-    set({
+    set((state) => ({
       activeChannelId: channelId,
+      lastChannelByWorkspace: {
+        ...state.lastChannelByWorkspace,
+        [workspaceId]: channelId,
+      },
       loadingMessages: true,
       messageError: null,
       activeThreadTs: null,
       threadMessages: [],
-    });
+      conversations: state.conversations.map((c) =>
+        c.id === channelId ? { ...c, hasUnreads: false, mentionCount: 0 } : c,
+      ),
+    }));
 
     try {
       const page = await tauriApi.getMessages(workspaceId, channelId, {

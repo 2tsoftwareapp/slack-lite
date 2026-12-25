@@ -139,6 +139,10 @@ pub struct Conversation {
     pub avatar_url: Option<String>,
     pub is_bot: bool,
     pub last_message_ts: Option<String>,
+    pub sort_order: Option<i64>,
+    pub has_unreads: bool,
+    pub mention_count: i64,
+    pub section_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

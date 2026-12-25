@@ -50,6 +50,15 @@ impl LocalDatabase {
 
     async fn init_schema(&self) -> AppResult<()> {
         sqlx::raw_sql(SCHEMA_SQL).execute(&self.pool).await?;
+        // Lightweight forward migrations for existing local caches.
+        for alter in [
+            "ALTER TABLE conversations ADD COLUMN sort_order INTEGER",
+            "ALTER TABLE conversations ADD COLUMN has_unreads INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE conversations ADD COLUMN mention_count INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE conversations ADD COLUMN section_name TEXT",
+        ] {
+            let _ = sqlx::query(alter).execute(&self.pool).await;
+        }
         Ok(())
     }
 
@@ -156,5 +165,36 @@ mod tests {
         db.delete_workspace_data("T123").await.unwrap();
         assert!(db.list_workspaces().await.unwrap().is_empty());
         assert!(db.list_messages("T123", "C1", 50).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn switching_active_workspace_keeps_stable_order() {
+        let db = LocalDatabase::connect_in_memory().await.unwrap();
+        let make_ws = |id: &str, name: &str| Workspace {
+            id: id.into(),
+            name: name.into(),
+            domain: None,
+            url: None,
+            icon_url: None,
+            user_id: None,
+            user_name: None,
+            is_active: false,
+            source_browser: None,
+            source_profile: None,
+            cookie_expires_at: None,
+        };
+        db.upsert_workspaces(&[make_ws("T1", "Alpha"), make_ws("T2", "Beta")], Some("T1"))
+            .await
+            .unwrap();
+        db.set_active_workspace("T2").await.unwrap();
+
+        let ordered: Vec<String> = db
+            .list_workspaces()
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|w| w.id)
+            .collect();
+        assert_eq!(ordered, vec!["T1", "T2"]);
     }
 }

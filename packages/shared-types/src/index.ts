@@ -68,6 +68,10 @@ export interface Conversation {
   avatarUrl: string | null;
   isBot: boolean;
   lastMessageTs: string | null;
+  sortOrder: number | null;
+  hasUnreads: boolean;
+  mentionCount: number;
+  sectionName: string | null;
 }
 
 export interface Reaction {

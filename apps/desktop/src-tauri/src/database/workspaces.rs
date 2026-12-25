@@ -88,7 +88,7 @@ impl LocalDatabase {
             SELECT id, name, domain, url, icon_url, user_id, user_name,
                    is_active, source_browser, source_profile, cookie_expires_at
             FROM workspaces
-            ORDER BY is_active DESC, name COLLATE NOCASE ASC
+            ORDER BY created_at ASC, name COLLATE NOCASE ASC, id ASC
             "#,
         )
         .fetch_all(&self.pool)

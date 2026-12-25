@@ -23,6 +23,7 @@ export function ConversationRow({
   const displayName = formatConversationName(conversation);
   const isIm = conversation.conversationType === "im";
   const isMpim = conversation.conversationType === "mpim";
+  const unread = !active && (conversation.hasUnreads || conversation.mentionCount > 0);
 
   return (
     <div
@@ -30,7 +31,9 @@ export function ConversationRow({
         "group flex items-center rounded-md pr-1 transition-colors",
         active
           ? "bg-[var(--sl-sidebar-active-bg)] text-[var(--sl-sidebar-active-text)]"
-          : "text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)]",
+          : unread
+            ? "text-[var(--sl-sidebar-text)] hover:bg-[var(--sl-sidebar-hover)]"
+            : "text-[var(--sl-sidebar-text-muted)] hover:bg-[var(--sl-sidebar-hover)] hover:text-[var(--sl-sidebar-text)]",
       )}
     >
       <button
@@ -38,7 +41,7 @@ export function ConversationRow({
         onClick={onSelect}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left text-[13px]",
-          active && "font-semibold",
+          (active || unread) && "font-semibold",
         )}
       >
         {isIm ? (
@@ -66,8 +69,14 @@ export function ConversationRow({
         )}
 
         <span className="truncate">{displayName}</span>
-        {isSelfDm && <span className="shrink-0 text-[11px] opacity-70">(you)</span>}
+        {isSelfDm && <span className="shrink-0 text-[11px] font-normal opacity-70">(you)</span>}
       </button>
+
+      {conversation.mentionCount > 0 && !active && (
+        <span className="mr-1 shrink-0 rounded-full bg-[var(--sl-presence-error)] px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">
+          {conversation.mentionCount}
+        </span>
+      )}
 
       <button
         type="button"
@@ -83,10 +92,7 @@ export function ConversationRow({
             : "opacity-0 group-hover:opacity-65 hover:!opacity-100",
         )}
       >
-        <Star
-          className="h-3 w-3"
-          fill={starred ? "currentColor" : "none"}
-        />
+        <Star className="h-3 w-3" fill={starred ? "currentColor" : "none"} />
       </button>
     </div>
   );

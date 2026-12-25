@@ -23,10 +23,10 @@ export function ChannelSidebar() {
   } = useAppStore();
 
   const [filter, setFilter] = useState("");
-  const [starredOpen, setStarredOpen] = useState(true);
-  const [channelsOpen, setChannelsOpen] = useState(true);
-  const [dmsOpen, setDmsOpen] = useState(true);
-  const [appsOpen, setAppsOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ Apps: true });
+  const isSectionOpen = (name: string) => !collapsed[name];
+  const toggleSection = (name: string) =>
+    setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }));
 
   const { starredIds, toggleStar } = useSidebarFavorites(activeWorkspaceId);
   const { width, updateWidth } = useSidebarWidth();
@@ -38,7 +38,7 @@ export function ChannelSidebar() {
     [selectChannel],
   );
 
-  const { starred, channels, directMessages, apps } = useSidebarSections({
+  const { starred, customSections, channels, directMessages, apps } = useSidebarSections({
     conversations,
     filter,
     starredIds,
@@ -122,18 +122,30 @@ export function ChannelSidebar() {
               <SidebarSection
                 title="Starred"
                 count={starred.length}
-                open={starredOpen}
-                onToggle={() => setStarredOpen((v) => !v)}
+                open={isSectionOpen("Starred")}
+                onToggle={() => toggleSection("Starred")}
               >
                 {starred.map(renderRow)}
               </SidebarSection>
             )}
 
+            {customSections.map((section) => (
+              <SidebarSection
+                key={section.name}
+                title={section.name}
+                count={section.items.length}
+                open={isSectionOpen(section.name)}
+                onToggle={() => toggleSection(section.name)}
+              >
+                {section.items.map(renderRow)}
+              </SidebarSection>
+            ))}
+
             <SidebarSection
               title="Channels"
               count={channels.length}
-              open={channelsOpen}
-              onToggle={() => setChannelsOpen((v) => !v)}
+              open={isSectionOpen("Channels")}
+              onToggle={() => toggleSection("Channels")}
             >
               {channels.map(renderRow)}
               {channels.length === 0 && (
@@ -146,8 +158,8 @@ export function ChannelSidebar() {
             <SidebarSection
               title="Direct messages"
               count={directMessages.length}
-              open={dmsOpen}
-              onToggle={() => setDmsOpen((v) => !v)}
+              open={isSectionOpen("Direct messages")}
+              onToggle={() => toggleSection("Direct messages")}
             >
               {directMessages.map(renderRow)}
               {directMessages.length === 0 && (
@@ -161,8 +173,8 @@ export function ChannelSidebar() {
               <SidebarSection
                 title="Apps"
                 count={apps.length}
-                open={appsOpen}
-                onToggle={() => setAppsOpen((v) => !v)}
+                open={isSectionOpen("Apps")}
+                onToggle={() => toggleSection("Apps")}
               >
                 {apps.map(renderRow)}
               </SidebarSection>

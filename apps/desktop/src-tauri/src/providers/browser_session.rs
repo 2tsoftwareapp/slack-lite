@@ -81,14 +81,33 @@ impl SlackProvider for BrowserSessionProvider {
     ) -> AppResult<Vec<Conversation>> {
         if !force_refresh {
             let cached = self.db.list_conversations(workspace_id).await?;
-            if !cached.is_empty() {
+            let has_order_metadata = cached
+                .iter()
+                .any(|c| c.last_message_ts.is_some() || c.sort_order.is_some());
+            if !cached.is_empty() && has_order_metadata {
                 return Ok(cached);
             }
         }
 
         let client = self.client_for(workspace_id)?;
         let users = self.ensure_users(workspace_id, &client, force_refresh).await?;
-        let fetched = client.list_conversations(workspace_id, &users).await?;
+        let mut fetched = client.list_conversations(workspace_id, &users).await?;
+        let sidebar = client.fetch_sidebar_metadata().await;
+
+        for conv in &mut fetched {
+            if let Some(act) = sidebar.activity.get(&conv.id) {
+                if act.last_message_ts.is_some() {
+                    conv.last_message_ts = act.last_message_ts.clone();
+                }
+                conv.has_unreads = act.has_unreads;
+                conv.mention_count = act.mention_count;
+            }
+            if let Some(place) = sidebar.placements.get(&conv.id) {
+                conv.sort_order = Some(place.sort_order);
+                conv.section_name = place.section_name.clone();
+            }
+        }
+
         self.db.upsert_conversations(&fetched).await?;
         self.db.list_conversations(workspace_id).await
     }
@@ -130,6 +149,12 @@ impl SlackProvider for BrowserSessionProvider {
             .await?;
 
         self.db.upsert_messages(&page.messages).await?;
+        if let Some(latest) = page.messages.last() {
+            let _ = self
+                .db
+                .touch_conversation_latest_ts(workspace_id, channel_id, &latest.ts)
+                .await;
+        }
         let _ = self
             .db
             .set_sync_cursor(workspace_id, channel_id, page.next_cursor.as_deref())
@@ -151,6 +176,10 @@ impl SlackProvider for BrowserSessionProvider {
             .post_message(workspace_id, channel_id, text, thread_ts.as_deref(), &users)
             .await?;
         self.db.upsert_messages(std::slice::from_ref(&msg)).await?;
+        let _ = self
+            .db
+            .touch_conversation_latest_ts(workspace_id, channel_id, &msg.ts)
+            .await;
         Ok(msg)
     }
 
