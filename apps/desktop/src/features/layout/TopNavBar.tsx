@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useActiveIpcCount } from "@/hooks/useAsyncAction";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { TopSearchBox } from "@/features/search/TopSearchBox";
@@ -34,6 +35,9 @@ export function TopNavBar() {
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const historyRef = useRef<HTMLDivElement>(null);
+
+  useDismissibleLayer(historyOpen, () => setHistoryOpen(false), historyRef);
 
   const activeIpcCount = useActiveIpcCount();
   const rssMb = metrics?.rssMb ?? null;
@@ -76,7 +80,7 @@ export function TopNavBar() {
         >
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
-        <div className="relative">
+        <div ref={historyRef} className="relative">
           <button
             type="button"
             title="Recent history"

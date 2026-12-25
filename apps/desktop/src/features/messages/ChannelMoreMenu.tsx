@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Info, Link2, MoreVertical, Rows3 } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import type { MessageDensity } from "@/stores/slices/types";
 
 interface ChannelMoreMenuProps {
@@ -24,9 +25,12 @@ export function ChannelMoreMenu({
   onLeave,
 }: ChannelMoreMenuProps) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useDismissibleLayer(open, () => setOpen(false), containerRef);
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         title="More conversation actions"

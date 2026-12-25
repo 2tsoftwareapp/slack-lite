@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AtSign, Search } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { tauriApi } from "@/services/tauri";
 import type { WorkspaceUser } from "@/types";
 
@@ -22,6 +23,8 @@ const BROADCASTS = [
 export function MentionPopover({ workspaceId, onSelect, onClose }: MentionPopoverProps) {
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState<WorkspaceUser[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  useDismissibleLayer(true, onClose, containerRef);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +55,10 @@ export function MentionPopover({ workspaceId, onSelect, onClose }: MentionPopove
   }, [query, users]);
 
   return (
-    <div className="absolute bottom-10 left-0 z-50 w-72 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-2 shadow-xl">
+    <div
+      ref={containerRef}
+      className="absolute bottom-10 left-0 z-50 w-72 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-2 shadow-xl"
+    >
       <div className="mb-1.5 flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2 py-1">
         <Search className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
         <input

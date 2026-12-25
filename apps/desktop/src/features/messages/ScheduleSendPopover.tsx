@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Clock } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 
 interface ScheduleSendPopoverProps {
   onSchedule: (postAtSecs: number) => void;
@@ -8,6 +9,8 @@ interface ScheduleSendPopoverProps {
 
 export function ScheduleSendPopover({ onSchedule, onClose }: ScheduleSendPopoverProps) {
   const [customTime, setCustomTime] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  useDismissibleLayer(true, onClose, containerRef);
 
   const nowSecs = Math.floor(Date.now() / 1000);
   const tomorrow9am = (() => {
@@ -33,7 +36,10 @@ export function ScheduleSendPopover({ onSchedule, onClose }: ScheduleSendPopover
   };
 
   return (
-    <div className="absolute right-0 bottom-10 z-50 w-64 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-2.5 text-xs shadow-xl">
+    <div
+      ref={containerRef}
+      className="absolute right-0 bottom-10 z-50 w-64 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-2.5 text-xs shadow-xl"
+    >
       <p className="mb-1.5 flex items-center gap-1.5 font-semibold text-[var(--sl-text-primary)]">
         <Clock className="h-3.5 w-3.5 text-[var(--sl-link)]" />
         Schedule message

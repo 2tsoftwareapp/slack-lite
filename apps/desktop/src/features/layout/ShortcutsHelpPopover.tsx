@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { X } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
 
 interface ShortcutsHelpPopoverProps {
@@ -15,8 +17,14 @@ const SHORTCUT_ITEMS = [
 ];
 
 export function ShortcutsHelpPopover({ onClose }: ShortcutsHelpPopoverProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDismissibleLayer(true, onClose, ref);
+
   return (
-    <div className="absolute top-11 right-3 z-50 w-72 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3.5 text-[var(--sl-text-primary)] shadow-xl">
+    <div
+      ref={ref}
+      className="absolute top-11 right-3 z-50 w-72 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3.5 text-[var(--sl-text-primary)] shadow-xl"
+    >
       <div className="mb-2.5 flex items-center justify-between">
         <h3 className="text-xs font-bold">Keyboard shortcuts</h3>
         <button

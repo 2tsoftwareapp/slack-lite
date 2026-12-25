@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Calendar, ChevronDown } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 
 export interface DateJumpOption {
   label: string;
@@ -18,11 +19,14 @@ export function MessageDateDivider({
   onJumpToTs,
 }: MessageDateDividerProps) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useDismissibleLayer(open, () => setOpen(false), containerRef);
 
   return (
     <div className="relative my-4 flex items-center justify-center">
       <div className="absolute inset-x-0 h-px bg-[var(--sl-canvas-border)]" />
-      <div className="relative">
+      <div ref={containerRef} className="relative">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

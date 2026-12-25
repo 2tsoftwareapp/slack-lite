@@ -48,7 +48,12 @@ export function BrowseChannelsModal() {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setBrowseChannelsOpen(false);
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+    >
       <div className="flex max-h-[75vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--sl-canvas-border)] px-4 py-3">
           <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Browse channels</h2>

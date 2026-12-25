@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Forward, Loader2, Search, X } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -21,6 +22,8 @@ export function ForwardMessageDialog({
   const [targetId, setTargetId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
+
+  useDismissibleLayer(true, onClose);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -49,7 +52,12 @@ export function ForwardMessageDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
       <div className="w-full max-w-md rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-4 shadow-2xl">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-bold text-[var(--sl-text-primary)]">

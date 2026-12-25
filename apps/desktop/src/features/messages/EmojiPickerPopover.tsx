@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface EmojiPickerPopoverProps {
@@ -51,6 +52,8 @@ export function EmojiPickerPopover({
   position = "bottom",
 }: EmojiPickerPopoverProps) {
   const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  useDismissibleLayer(true, onClose, containerRef);
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const customEmojis = useAppStore((s) =>
     activeWorkspaceId ? (s.customEmojisByWorkspace[activeWorkspaceId] ?? null) : null,
@@ -72,6 +75,7 @@ export function EmojiPickerPopover({
 
   return (
     <div
+      ref={containerRef}
       className={`absolute z-50 w-72 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-2.5 shadow-xl ${
         align === "right" ? "right-0" : "left-0"
       } ${position === "top" ? "bottom-10" : "top-9"}`}

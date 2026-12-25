@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Bookmark,
   Check,
@@ -12,6 +12,7 @@ import {
   SmilePlus,
   Trash2,
 } from "lucide-react";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { QUICK_REACTIONS } from "@/lib/slackEmoji";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
 
@@ -46,6 +47,9 @@ export function MessageHoverToolbar({
 }: MessageHoverToolbarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useDismissibleLayer(moreOpen, () => setMoreOpen(false), moreRef);
 
   return (
     <div
@@ -115,7 +119,7 @@ export function MessageHoverToolbar({
         </button>
       )}
 
-      <div className="relative">
+      <div ref={moreRef} className="relative">
         <button
           type="button"
           title="More actions"
