@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
@@ -26,12 +26,17 @@ import {
   decodeBytesToText,
   resolvePreviewMime,
 } from "./fileKind";
-import { DocxPreview } from "./DocxPreview";
-import { HtmlPreview } from "./HtmlPreview";
-import { MarkdownPreview } from "./MarkdownPreview";
-import { PptxPreview } from "./PptxPreview";
-import { SpreadsheetPreview } from "./SpreadsheetPreview";
-import { TextPreview } from "./TextPreview";
+
+const DocxPreview = lazy(() => import("./DocxPreview").then((m) => ({ default: m.DocxPreview })));
+const HtmlPreview = lazy(() => import("./HtmlPreview").then((m) => ({ default: m.HtmlPreview })));
+const MarkdownPreview = lazy(() =>
+  import("./MarkdownPreview").then((m) => ({ default: m.MarkdownPreview })),
+);
+const PptxPreview = lazy(() => import("./PptxPreview").then((m) => ({ default: m.PptxPreview })));
+const SpreadsheetPreview = lazy(() =>
+  import("./SpreadsheetPreview").then((m) => ({ default: m.SpreadsheetPreview })),
+);
+const TextPreview = lazy(() => import("./TextPreview").then((m) => ({ default: m.TextPreview })));
 
 interface FilePreviewModalProps {
   workspaceId: string;
@@ -291,17 +296,29 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
               <video controls src={blobUrl} className="max-h-full max-w-full rounded" />
             </div>
           ) : kind === "word" && bytes ? (
-            <DocxPreview bytes={bytes} fileName={file.name} />
+            <Suspense fallback={<PreviewChunkFallback />}>
+              <DocxPreview bytes={bytes} fileName={file.name} />
+            </Suspense>
           ) : kind === "pptx" && bytes ? (
-            <PptxPreview bytes={bytes} fileName={file.name} />
+            <Suspense fallback={<PreviewChunkFallback />}>
+              <PptxPreview bytes={bytes} fileName={file.name} />
+            </Suspense>
           ) : kind === "spreadsheet" && bytes ? (
-            <SpreadsheetPreview bytes={bytes} fileName={file.name} />
+            <Suspense fallback={<PreviewChunkFallback />}>
+              <SpreadsheetPreview bytes={bytes} fileName={file.name} />
+            </Suspense>
           ) : kind === "markdown" ? (
-            <MarkdownPreview text={textContent} />
+            <Suspense fallback={<PreviewChunkFallback />}>
+              <MarkdownPreview text={textContent} />
+            </Suspense>
           ) : kind === "html" ? (
-            <HtmlPreview text={textContent} fileName={file.name} reloadKey={reloadNonce} />
+            <Suspense fallback={<PreviewChunkFallback />}>
+              <HtmlPreview text={textContent} fileName={file.name} reloadKey={reloadNonce} />
+            </Suspense>
           ) : kind === "text" ? (
-            <TextPreview text={textContent} fileName={file.name} />
+            <Suspense fallback={<PreviewChunkFallback />}>
+              <TextPreview text={textContent} fileName={file.name} />
+            </Suspense>
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
               <FileText className="h-10 w-10 text-[var(--sl-text-muted)]" />
@@ -319,4 +336,13 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
   );
 
   return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
+}
+
+function PreviewChunkFallback() {
+  return (
+    <div className="flex h-full items-center justify-center gap-2 text-xs text-[var(--sl-text-muted)]">
+      <Loader2 className="h-5 w-5 animate-spin text-[var(--sl-link)]" />
+      Loading viewer...
+    </div>
+  );
 }

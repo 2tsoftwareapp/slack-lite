@@ -1,4 +1,5 @@
 import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
+import { clearImagePreviewCache } from "@/features/files/imagePreviewCache";
 import { tauriApi } from "@/services/tauri";
 import type { AppSliceCreator, WorkspaceSlice } from "./types";
 
@@ -63,6 +64,7 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
   },
 
   selectWorkspace: async (workspaceId) => {
+    clearImagePreviewCache();
     cancelAsyncActions(
       "conversations",
       "messages",

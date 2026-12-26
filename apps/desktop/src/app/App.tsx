@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { TopNavBar } from "@/features/layout/TopNavBar";
@@ -5,21 +6,51 @@ import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
 import { ChannelSidebar } from "@/features/channels/ChannelSidebar";
 import { MessagePane } from "@/features/messages/MessagePane";
 import { ThreadPanel } from "@/features/threads/ThreadPanel";
-import { SearchResultsView } from "@/features/search/SearchResultsView";
-import { SessionImportView } from "@/features/session-import/SessionImportView";
-import { SettingsView } from "@/features/settings/SettingsView";
-import { ResourceMonitorView } from "@/features/monitor/ResourceMonitorView";
-import { UnreadsView } from "@/features/sidebar-views/UnreadsView";
-import { ThreadsOverview } from "@/features/sidebar-views/ThreadsOverview";
-import { DraftsView } from "@/features/sidebar-views/DraftsView";
-import { ActivityView, DmsView } from "@/features/sidebar-views/DmsAndActivityView";
-import { FilesView } from "@/features/sidebar-views/FilesView";
-import { SavedView } from "@/features/sidebar-views/SavedView";
-import { DirectoriesView } from "@/features/sidebar-views/DirectoriesView";
 import { BrowseChannelsModal } from "@/features/sidebar-views/BrowseChannelsModal";
 import { NewDmModal } from "@/features/sidebar-views/NewDmModal";
 import { useAppLifecycle } from "./useAppLifecycle";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
+
+const SearchResultsView = lazy(() =>
+  import("@/features/search/SearchResultsView").then((m) => ({ default: m.SearchResultsView })),
+);
+const SessionImportView = lazy(() =>
+  import("@/features/session-import/SessionImportView").then((m) => ({
+    default: m.SessionImportView,
+  })),
+);
+const SettingsView = lazy(() =>
+  import("@/features/settings/SettingsView").then((m) => ({ default: m.SettingsView })),
+);
+const ResourceMonitorView = lazy(() =>
+  import("@/features/monitor/ResourceMonitorView").then((m) => ({
+    default: m.ResourceMonitorView,
+  })),
+);
+const UnreadsView = lazy(() =>
+  import("@/features/sidebar-views/UnreadsView").then((m) => ({ default: m.UnreadsView })),
+);
+const ThreadsOverview = lazy(() =>
+  import("@/features/sidebar-views/ThreadsOverview").then((m) => ({ default: m.ThreadsOverview })),
+);
+const DraftsView = lazy(() =>
+  import("@/features/sidebar-views/DraftsView").then((m) => ({ default: m.DraftsView })),
+);
+const DmsView = lazy(() =>
+  import("@/features/sidebar-views/DmsAndActivityView").then((m) => ({ default: m.DmsView })),
+);
+const ActivityView = lazy(() =>
+  import("@/features/sidebar-views/DmsAndActivityView").then((m) => ({ default: m.ActivityView })),
+);
+const FilesView = lazy(() =>
+  import("@/features/sidebar-views/FilesView").then((m) => ({ default: m.FilesView })),
+);
+const SavedView = lazy(() =>
+  import("@/features/sidebar-views/SavedView").then((m) => ({ default: m.SavedView })),
+);
+const DirectoriesView = lazy(() =>
+  import("@/features/sidebar-views/DirectoriesView").then((m) => ({ default: m.DirectoriesView })),
+);
 
 export function App() {
   const bootstrapped = useAppStore((s) => s.bootstrapped);
@@ -60,19 +91,28 @@ export function App() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <WorkspaceRail />
 
-        {activePanel === "import" ? (
-          <SessionImportView />
-        ) : activePanel === "settings" ? (
-          <SettingsView />
-        ) : activePanel === "monitor" ? (
-          <ResourceMonitorView />
-        ) : (
-          <>
-            <ChannelSidebar />
-            {renderMainWorkspaceView()}
-            <ThreadPanel />
-          </>
-        )}
+        <Suspense
+          fallback={
+            <div className="flex flex-1 items-center justify-center text-xs text-[var(--sl-text-muted)]">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Loading...
+            </div>
+          }
+        >
+          {activePanel === "import" ? (
+            <SessionImportView />
+          ) : activePanel === "settings" ? (
+            <SettingsView />
+          ) : activePanel === "monitor" ? (
+            <ResourceMonitorView />
+          ) : (
+            <>
+              <ChannelSidebar />
+              {renderMainWorkspaceView()}
+              <ThreadPanel />
+            </>
+          )}
+        </Suspense>
       </div>
 
       <BrowseChannelsModal />

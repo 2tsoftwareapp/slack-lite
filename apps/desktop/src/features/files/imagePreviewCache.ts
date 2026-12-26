@@ -2,9 +2,16 @@ import { tauriApi } from "@/services/tauri";
 import type { MessageFile } from "@/types";
 import { decodeBase64ToBytes, resolvePreviewMime } from "./fileKind";
 
-const MAX_CACHE_ENTRIES = 80;
+const MAX_CACHE_ENTRIES = 32;
 const blobUrlCache = new Map<string, string>();
 const inflight = new Map<string, Promise<string>>();
+
+export function clearImagePreviewCache(): void {
+  for (const url of blobUrlCache.values()) {
+    URL.revokeObjectURL(url);
+  }
+  blobUrlCache.clear();
+}
 
 export function getCachedImageBlobUrl(key: string): string | null {
   const existing = blobUrlCache.get(key);

@@ -4,7 +4,7 @@ import { isExternalHref, openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
 import { useNotificationPoller } from "./useNotificationPoller";
 
-const METRICS_POLL_INTERVAL_MS = 15_000;
+const METRICS_POLL_INTERVAL_MS = 30_000;
 
 export function useAppLifecycle(): void {
   useNotificationPoller();
@@ -61,6 +61,7 @@ export function useAppLifecycle(): void {
       .catch(() => {});
 
     const interval = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       void refreshMetrics();
     }, METRICS_POLL_INTERVAL_MS);
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
@@ -28,7 +28,7 @@ interface MessageItemProps {
   onDelete: (ts: string) => void;
 }
 
-export function MessageItem({
+export const MessageItem = memo(function MessageItem({
   message,
   compact,
   isOwn,
@@ -230,4 +230,4 @@ export function MessageItem({
       </article>
     </div>
   );
-}
+});
