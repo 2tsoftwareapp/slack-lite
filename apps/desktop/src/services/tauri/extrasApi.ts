@@ -1,5 +1,6 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  WorkspaceUser,
   ChannelBookmark,
   ChannelPin,
   Conversation,
@@ -163,6 +164,15 @@ export const extrasApi = {
 
   unarchiveChannel: (workspaceId: string, channelId: string) =>
     invokeRust<void>("unarchive_channel", { workspaceId, channelId }),
+
+  listChannelMembers: (workspaceId: string, channelId: string) =>
+    invokeRust<WorkspaceUser[]>("list_channel_members", { workspaceId, channelId }),
+
+  inviteChannelMembers: (workspaceId: string, channelId: string, userIds: string[]) =>
+    invokeRust<void>("invite_channel_members", { workspaceId, channelId, userIds }),
+
+  kickChannelMember: (workspaceId: string, channelId: string, userId: string) =>
+    invokeRust<void>("kick_channel_member", { workspaceId, channelId, userId }),
 
   onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
     listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),

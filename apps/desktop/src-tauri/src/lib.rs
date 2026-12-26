@@ -112,6 +112,9 @@ pub fn run() {
             commands::channel_admin::convert_channel_to_public,
             commands::channel_admin::archive_channel,
             commands::channel_admin::unarchive_channel,
+            commands::channel_members::list_channel_members,
+            commands::channel_members::invite_channel_members,
+            commands::channel_members::kick_channel_member,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

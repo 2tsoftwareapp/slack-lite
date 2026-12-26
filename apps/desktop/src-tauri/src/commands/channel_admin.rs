@@ -6,7 +6,10 @@ use crate::models::{Conversation, ConversationType};
 use crate::slack::client::SlackApiClient;
 use crate::state::AppState;
 
-fn build_client(state: &State<'_, AppState>, workspace_id: &str) -> AppResult<SlackApiClient> {
+pub(super) fn build_client(
+    state: &State<'_, AppState>,
+    workspace_id: &str,
+) -> AppResult<SlackApiClient> {
     let creds = state
         .cred_store
         .load()?
