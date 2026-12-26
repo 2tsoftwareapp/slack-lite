@@ -56,3 +56,10 @@ export const bookmarkSchema = z.object({
   link: z.string().refine(isSafeHttpUrl, "Enter a valid http:// or https:// URL"),
   emoji: z.string().max(64, "Emoji shortcode is too long"),
 });
+
+export const snippetSchema = z.object({
+  title: z.string().max(120, "Title is too long"),
+  ext: z.string().min(1),
+  content: z.string().refine((v) => v.trim().length > 0, "Snippet content is required"),
+  comment: z.string().max(500, "Comment is too long"),
+});

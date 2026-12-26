@@ -5,6 +5,7 @@ import {
   normalizeBookmarkUrl,
   normalizeChannelSlug,
   renameChannelSchema,
+  snippetSchema,
 } from "./formSchemas";
 
 describe("formSchemas (Zod)", () => {
@@ -31,6 +32,15 @@ describe("formSchemas (Zod)", () => {
     ).toBe(false);
     expect(
       bookmarkSchema.safeParse({ title: "   ", link: "https://example.com", emoji: "" }).success,
+    ).toBe(false);
+  });
+
+  it("validates text snippet payloads", () => {
+    expect(
+      snippetSchema.safeParse({ title: "log", ext: "txt", content: "hello", comment: "" }).success,
+    ).toBe(true);
+    expect(
+      snippetSchema.safeParse({ title: "", ext: "txt", content: "   ", comment: "" }).success,
     ).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 import {
   registerKeyListeners,
   type KeyBinding,
@@ -13,22 +13,21 @@ interface UseKeyListenerOptions {
 }
 
 /**
- * Subscribe to multiple keyboard shortcuts with a single shared DOM listener.
+ * Subscribe to multiple keyboard shortcuts with a single shared DOM listener,
+ * using React 19 `useEffectEvent` so changing bindings never re-attaches listeners.
  */
 export function useKeyBindings(
   bindings: readonly KeyBinding[],
   options?: UseKeyListenerOptions,
 ): void {
-  const bindingsRef = useRef(bindings);
-  bindingsRef.current = bindings;
-
+  const getBindings = useEffectEvent(() => bindings);
   const enabled = options?.enabled ?? true;
   const eventType = options?.eventType ?? "keydown";
   const target = options?.target;
 
   useEffect(() => {
     if (!enabled) return;
-    return registerKeyListeners(() => bindingsRef.current, {
+    return registerKeyListeners(getBindings, {
       target,
       eventType,
     });

@@ -136,7 +136,7 @@ export function MessagePane() {
           />
         )}
 
-        {subTab !== "messages" && activeWorkspaceId ? (
+        {subTab !== "messages" && activeWorkspaceId && (
           <ChannelSubTabViews
             workspaceId={activeWorkspaceId}
             channelId={channel.id}
@@ -146,8 +146,9 @@ export function MessagePane() {
               void openSearchHit(channel.id, ts);
             }}
           />
-        ) : (
-          <>
+        )}
+        <Activity mode={subTab === "messages" ? "visible" : "hidden"}>
+          <div className="relative flex min-h-0 flex-1 flex-col">
             {messagesReq.status === "loading" && messages.length === 0 ? (
               <div className="flex-1 overflow-y-auto py-3">
                 <MessageSkeleton channelName={formatConversationName(channel)} />
@@ -224,8 +225,8 @@ export function MessagePane() {
               onSend={(text) => sendMessage(text)}
               onFileUploaded={() => void selectChannel(channel.id, true)}
             />
-          </>
-        )}
+          </div>
+        </Activity>
       </main>
 
       <Activity mode={detailsOpen ? "visible" : "hidden"}>

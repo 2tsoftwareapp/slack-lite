@@ -15,14 +15,16 @@ import { FilePreviewHeader } from "./FilePreviewHeader";
 
 const DocxPreview = lazy(() => import("./DocxPreview").then((m) => ({ default: m.DocxPreview })));
 const HtmlPreview = lazy(() => import("./HtmlPreview").then((m) => ({ default: m.HtmlPreview })));
-const MarkdownPreview = lazy(() =>
-  import("./MarkdownPreview").then((m) => ({ default: m.MarkdownPreview })),
-);
+const MarkdownPreview = lazy(() => import("./MarkdownPreview").then((m) => ({ default: m.MarkdownPreview })));
 const PptxPreview = lazy(() => import("./PptxPreview").then((m) => ({ default: m.PptxPreview })));
-const SpreadsheetPreview = lazy(() =>
-  import("./SpreadsheetPreview").then((m) => ({ default: m.SpreadsheetPreview })),
-);
+const SpreadsheetPreview = lazy(() => import("./SpreadsheetPreview").then((m) => ({ default: m.SpreadsheetPreview })));
 const TextPreview = lazy(() => import("./TextPreview").then((m) => ({ default: m.TextPreview })));
+
+function errMsg(err: unknown, fallback: string): string {
+  return err && typeof err === "object" && "message" in err
+    ? String((err as { message: unknown }).message)
+    : fallback;
+}
 
 interface FilePreviewModalProps {
   workspaceId: string;
@@ -30,18 +32,29 @@ interface FilePreviewModalProps {
   onClose: () => void;
 }
 
+interface PreviewState {
+  loading: boolean;
+  error: string | null;
+  bytes: Uint8Array | null;
+  blobUrl: string | null;
+  zoomed: boolean;
+  fullscreen: boolean;
+  reloadNonce: number;
+}
+
+const INITIAL_PREVIEW: PreviewState = {
+  loading: true, error: null, bytes: null, blobUrl: null,
+  zoomed: false, fullscreen: false, reloadNonce: 0,
+};
+
 export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModalProps) {
   const kind = useMemo(() => classifyFileKind(file), [file]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [bytes, setBytes] = useState<Uint8Array | null>(null);
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [zoomed, setZoomed] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [reloadNonce, setReloadNonce] = useState(0);
-  const [downloading, setDownloading] = useState(false);
-  const [savedPath, setSavedPath] = useState<string | null>(null);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PreviewState>(INITIAL_PREVIEW);
+  const [download, setDownload] = useState<{
+    downloading: boolean;
+    savedPath: string | null;
+    error: string | null;
+  }>({ downloading: false, savedPath: null, error: null });
 
   useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: onClose });
 
@@ -51,42 +64,33 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
 
     const load = async () => {
       if (kind === "other") {
-        setLoading(false);
+        setPreview((p) => ({ ...p, loading: false }));
         return;
       }
       if (!file.urlPrivate) {
-        if (file.textPreview) {
-          setBytes(new TextEncoder().encode(file.textPreview));
-        } else {
-          setError("No preview URL available for this file.");
-        }
-        setLoading(false);
+        setPreview((p) => ({
+          ...p,
+          loading: false,
+          bytes: file.textPreview ? new TextEncoder().encode(file.textPreview) : null,
+          error: file.textPreview ? null : "No preview URL available for this file.",
+        }));
         return;
       }
 
-      setLoading(true);
-      setError(null);
+      setPreview((p) => ({ ...p, loading: true, error: null }));
       try {
         const res = await tauriApi.fetchFilePreview(workspaceId, file.urlPrivate);
         if (cancelled) return;
         const decoded = decodeBase64ToBytes(res.bytesBase64);
-        setBytes(decoded);
-
         if (kind === "image" || kind === "pdf" || kind === "audio" || kind === "video") {
           const mime = resolvePreviewMime(file, res.contentType);
-          const blob = new Blob([decoded.buffer as ArrayBuffer], { type: mime });
-          objectUrl = URL.createObjectURL(blob);
-          setBlobUrl(objectUrl);
+          objectUrl = URL.createObjectURL(new Blob([decoded.buffer as ArrayBuffer], { type: mime }));
         }
+        setPreview((p) => ({ ...p, loading: false, bytes: decoded, blobUrl: objectUrl }));
       } catch (err) {
         if (!cancelled) {
-          const msg = err && typeof err === "object" && "message" in err
-            ? String((err as { message: unknown }).message)
-            : "Failed to load file preview";
-          setError(msg);
+          setPreview((p) => ({ ...p, loading: false, error: errMsg(err, "Failed to load file preview") }));
         }
-      } finally {
-        if (!cancelled) setLoading(false);
       }
     };
 
@@ -95,49 +99,44 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file, kind, reloadNonce, workspaceId]);
+  }, [file, kind, preview.reloadNonce, workspaceId]);
 
   const textContent = useMemo(() => {
-    if (!bytes) return file.textPreview ?? "";
-    if (kind === "markdown" || kind === "html" || kind === "text") return decodeBytesToText(bytes);
+    if (!preview.bytes) return file.textPreview ?? "";
+    if (kind === "markdown" || kind === "html" || kind === "text") {
+      return decodeBytesToText(preview.bytes);
+    }
     return "";
-  }, [bytes, file.textPreview, kind]);
+  }, [preview.bytes, file.textPreview, kind]);
 
   const handleDownload = async () => {
-    if (!file.urlPrivate || downloading) return;
-    if (savedPath) {
-      void tauriApi.revealInFileManager(savedPath);
+    if (!file.urlPrivate || download.downloading) return;
+    if (download.savedPath) {
+      void tauriApi.revealInFileManager(download.savedPath);
       return;
     }
-    setDownloading(true);
-    setDownloadError(null);
+    setDownload((d) => ({ ...d, downloading: true, error: null }));
     try {
       const saved = await tauriApi.downloadFile(workspaceId, file.urlPrivate, file.name);
-      setSavedPath(saved.path);
+      setDownload({ downloading: false, savedPath: saved.path, error: null });
       void tauriApi.revealInFileManager(saved.path);
     } catch (err) {
-      const msg =
-        err && typeof err === "object" && "message" in err
-          ? String((err as { message: unknown }).message)
-          : "Download failed";
-      setDownloadError(msg);
-    } finally {
-      setDownloading(false);
+      setDownload((d) => ({ ...d, downloading: false, error: errMsg(err, "Download failed") }));
     }
   };
 
   const modal = (
     <div
       className={`fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-[2px] ${
-        fullscreen ? "p-0" : "p-3"
+        preview.fullscreen ? "p-0" : "p-3"
       }`}
       onMouseDown={(e) => {
-        if (!fullscreen && e.target === e.currentTarget) onClose();
+        if (!preview.fullscreen && e.target === e.currentTarget) onClose();
       }}
     >
       <div
         className={`flex flex-col overflow-hidden border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] shadow-2xl ${
-          fullscreen
+          preview.fullscreen
             ? "h-screen w-screen rounded-none border-0"
             : "h-[92vh] w-[94vw] max-w-7xl rounded-xl border"
         }`}
@@ -145,69 +144,69 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
         <FilePreviewHeader
           file={file}
           kind={kind}
-          hasBlobUrl={Boolean(blobUrl)}
-          loading={loading}
-          zoomed={zoomed}
-          fullscreen={fullscreen}
-          downloading={downloading}
-          savedPath={savedPath}
-          downloadError={downloadError}
-          onToggleZoom={() => setZoomed((v) => !v)}
-          onReload={() => setReloadNonce((n) => n + 1)}
-          onToggleFullscreen={() => setFullscreen((v) => !v)}
+          hasBlobUrl={Boolean(preview.blobUrl)}
+          loading={preview.loading}
+          zoomed={preview.zoomed}
+          fullscreen={preview.fullscreen}
+          downloading={download.downloading}
+          savedPath={download.savedPath}
+          downloadError={download.error}
+          onToggleZoom={() => setPreview((p) => ({ ...p, zoomed: !p.zoomed }))}
+          onReload={() => setPreview((p) => ({ ...p, reloadNonce: p.reloadNonce + 1 }))}
+          onToggleFullscreen={() => setPreview((p) => ({ ...p, fullscreen: !p.fullscreen }))}
           onDownload={() => void handleDownload()}
           onClose={onClose}
         />
 
         <div className="relative flex-1 overflow-hidden bg-[var(--sl-canvas-bg)]">
-          {loading ? (
+          {preview.loading ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-[var(--sl-text-muted)]">
               <Loader2 className="h-6 w-6 animate-spin text-[var(--sl-link)]" />
               Loading preview...
             </div>
-          ) : error ? (
+          ) : preview.error ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
               <AlertTriangle className="h-7 w-7 text-[var(--sl-danger-text)]" />
-              <p className="max-w-md text-xs text-[var(--sl-text-secondary)]">{error}</p>
+              <p className="max-w-md text-xs text-[var(--sl-text-secondary)]">{preview.error}</p>
             </div>
-          ) : kind === "image" && blobUrl ? (
+          ) : kind === "image" && preview.blobUrl ? (
             <div className="flex h-full items-center justify-center overflow-auto p-4">
               <img
-                src={blobUrl}
+                src={preview.blobUrl}
                 alt={file.title || file.name}
-                className={zoomed ? "max-w-none" : "max-h-full max-w-full rounded object-contain"}
+                className={preview.zoomed ? "max-w-none" : "max-h-full max-w-full rounded object-contain"}
               />
             </div>
-          ) : kind === "pdf" && blobUrl ? (
+          ) : kind === "pdf" && preview.blobUrl ? (
             <iframe
-              key={reloadNonce}
-              src={blobUrl}
+              key={preview.reloadNonce}
+              src={preview.blobUrl}
               title={file.title || file.name}
               className="h-full w-full border-0"
             />
-          ) : kind === "audio" && blobUrl ? (
+          ) : kind === "audio" && preview.blobUrl ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
               <FileAudio className="h-12 w-12 text-[var(--sl-link)]" />
               <p className="text-sm font-medium text-[var(--sl-text-primary)]">
                 {file.title || file.name}
               </p>
-              <audio controls autoPlay={false} src={blobUrl} className="w-full max-w-md" />
+              <audio controls autoPlay={false} src={preview.blobUrl} className="w-full max-w-md" />
             </div>
-          ) : kind === "video" && blobUrl ? (
+          ) : kind === "video" && preview.blobUrl ? (
             <div className="flex h-full items-center justify-center bg-black p-4">
-              <video controls src={blobUrl} className="max-h-full max-w-full rounded" />
+              <video controls src={preview.blobUrl} className="max-h-full max-w-full rounded" />
             </div>
-          ) : kind === "word" && bytes ? (
+          ) : kind === "word" && preview.bytes ? (
             <Suspense fallback={<PreviewChunkFallback />}>
-              <DocxPreview bytes={bytes} fileName={file.name} />
+              <DocxPreview bytes={preview.bytes} fileName={file.name} />
             </Suspense>
-          ) : kind === "pptx" && bytes ? (
+          ) : kind === "pptx" && preview.bytes ? (
             <Suspense fallback={<PreviewChunkFallback />}>
-              <PptxPreview bytes={bytes} fileName={file.name} />
+              <PptxPreview bytes={preview.bytes} fileName={file.name} />
             </Suspense>
-          ) : kind === "spreadsheet" && bytes ? (
+          ) : kind === "spreadsheet" && preview.bytes ? (
             <Suspense fallback={<PreviewChunkFallback />}>
-              <SpreadsheetPreview bytes={bytes} fileName={file.name} />
+              <SpreadsheetPreview bytes={preview.bytes} fileName={file.name} />
             </Suspense>
           ) : kind === "markdown" ? (
             <Suspense fallback={<PreviewChunkFallback />}>
@@ -215,7 +214,7 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
             </Suspense>
           ) : kind === "html" ? (
             <Suspense fallback={<PreviewChunkFallback />}>
-              <HtmlPreview text={textContent} fileName={file.name} reloadKey={reloadNonce} />
+              <HtmlPreview text={textContent} fileName={file.name} reloadKey={preview.reloadNonce} />
             </Suspense>
           ) : kind === "text" ? (
             <Suspense fallback={<PreviewChunkFallback />}>
@@ -240,11 +239,9 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
   return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
 }
 
-function PreviewChunkFallback() {
-  return (
-    <div className="flex h-full items-center justify-center gap-2 text-xs text-[var(--sl-text-muted)]">
-      <Loader2 className="h-5 w-5 animate-spin text-[var(--sl-link)]" />
-      Loading viewer...
-    </div>
-  );
-}
+const PreviewChunkFallback = () => (
+  <div className="flex h-full items-center justify-center gap-2 text-xs text-[var(--sl-text-muted)]">
+    <Loader2 className="h-5 w-5 animate-spin text-[var(--sl-link)]" />
+    Loading viewer...
+  </div>
+);
