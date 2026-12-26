@@ -162,4 +162,18 @@ pub trait SlackProvider: Send + Sync {
         comment: Option<String>,
         thread_ts: Option<String>,
     ) -> AppResult<UploadedFileResult>;
+
+    async fn set_channel_topic(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        topic: &str,
+    ) -> AppResult<String>;
+
+    async fn set_channel_purpose(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        purpose: &str,
+    ) -> AppResult<String>;
 }

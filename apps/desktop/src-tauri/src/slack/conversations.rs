@@ -160,6 +160,38 @@ impl SlackApiClient {
         let _ = self.call("conversations.mark", &params).await?;
         Ok(())
     }
+
+    pub async fn set_conversation_topic(&self, channel_id: &str, topic: &str) -> AppResult<String> {
+        let params = vec![
+            ("channel", channel_id.to_string()),
+            ("topic", topic.to_string()),
+        ];
+        let data = self.call("conversations.setTopic", &params).await?;
+        Ok(data
+            .pointer("/channel/topic/value")
+            .or_else(|| data.get("topic"))
+            .and_then(Value::as_str)
+            .unwrap_or(topic)
+            .to_string())
+    }
+
+    pub async fn set_conversation_purpose(
+        &self,
+        channel_id: &str,
+        purpose: &str,
+    ) -> AppResult<String> {
+        let params = vec![
+            ("channel", channel_id.to_string()),
+            ("purpose", purpose.to_string()),
+        ];
+        let data = self.call("conversations.setPurpose", &params).await?;
+        Ok(data
+            .pointer("/channel/purpose/value")
+            .or_else(|| data.get("purpose"))
+            .and_then(Value::as_str)
+            .unwrap_or(purpose)
+            .to_string())
+    }
 }
 
 fn extract_messages(

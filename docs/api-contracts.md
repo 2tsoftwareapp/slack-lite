@@ -41,6 +41,7 @@ All TypeScript interfaces live in `packages/shared-types/src/index.ts` and mirro
 | `upload_file_bytes` | `{ workspaceId: string, channelId: string, fileName: string, bytes: number[], comment?: string, threadTs?: string }` | `UploadedFileResult` | Uploads files or text snippets to Slack |
 | `schedule_message` | `{ workspaceId: string, channelId: string, text: string, postAt: number, threadTs?: string }` | `ScheduledMessageResult` | Schedules a message via `chat.scheduleMessage` |
 | `list_pins` / `add_pin` / `remove_pin` | `{ workspaceId, channelId, ts? }` | `ChannelPin[]` / `void` | Manages pinned channel messages |
+| `set_channel_topic` / `set_channel_purpose` | `{ workspaceId, channelId, topic \| purpose }` | `string` | Updates channel topic (`conversations.setTopic`) or description (`conversations.setPurpose`) and syncs SQLite |
 | `list_bookmarks` | `{ workspaceId, channelId }` | `ChannelBookmark[]` | Lists channel bookmarks |
 | `list_custom_emojis` | `{ workspaceId }` | `Record<string, string>` | Resolves workspace custom emoji shortcodes & chained aliases to HTTPS URLs |
 | `get_user_dnd` | `{ workspaceId, userId }` | `UserDndInfo` | Fetches recipient Do Not Disturb / snooze status |

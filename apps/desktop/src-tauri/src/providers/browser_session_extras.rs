@@ -116,4 +116,42 @@ impl BrowserSessionProvider {
         })
         .await
     }
+
+    pub(super) async fn set_channel_topic_live(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        topic: &str,
+    ) -> AppResult<String> {
+        let updated = self
+            .with_client(workspace_id, |client| async move {
+                client.set_conversation_topic(channel_id, topic).await
+            })
+            .await?;
+        let stored = (!updated.trim().is_empty()).then_some(updated.as_str());
+        let _ = self
+            .db
+            .update_conversation_topic(workspace_id, channel_id, stored)
+            .await;
+        Ok(updated)
+    }
+
+    pub(super) async fn set_channel_purpose_live(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        purpose: &str,
+    ) -> AppResult<String> {
+        let updated = self
+            .with_client(workspace_id, |client| async move {
+                client.set_conversation_purpose(channel_id, purpose).await
+            })
+            .await?;
+        let stored = (!updated.trim().is_empty()).then_some(updated.as_str());
+        let _ = self
+            .db
+            .update_conversation_purpose(workspace_id, channel_id, stored)
+            .await;
+        Ok(updated)
+    }
 }

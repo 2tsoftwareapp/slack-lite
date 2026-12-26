@@ -92,6 +92,8 @@ pub fn run() {
             commands::extras::upload_file_bytes,
             commands::extras::list_channel_files,
             commands::extras::send_desktop_notification,
+            commands::extras::set_channel_topic,
+            commands::extras::set_channel_purpose,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

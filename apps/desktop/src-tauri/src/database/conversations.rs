@@ -178,6 +178,42 @@ impl LocalDatabase {
         Ok(())
     }
 
+    pub async fn update_conversation_topic(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        topic: Option<&str>,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE conversations SET topic = ?3, updated_at = ?4 WHERE workspace_id = ?1 AND id = ?2",
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(topic)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn update_conversation_purpose(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        purpose: Option<&str>,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE conversations SET purpose = ?3, updated_at = ?4 WHERE workspace_id = ?1 AND id = ?2",
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(purpose)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     pub async fn set_conversation_section(
         &self,
         workspace_id: &str,

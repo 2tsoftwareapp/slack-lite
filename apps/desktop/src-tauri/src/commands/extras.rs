@@ -140,3 +140,29 @@ pub async fn send_desktop_notification(
     .await
     .map_err(|e| crate::error::AppError::Internal(format!("Notification task failed: {e}")))?
 }
+
+#[tauri::command]
+pub async fn set_channel_topic(
+    state: State<'_, AppState>,
+    workspace_id: String,
+    channel_id: String,
+    topic: String,
+) -> AppResult<String> {
+    state
+        .provider
+        .set_channel_topic(&workspace_id, &channel_id, &topic)
+        .await
+}
+
+#[tauri::command]
+pub async fn set_channel_purpose(
+    state: State<'_, AppState>,
+    workspace_id: String,
+    channel_id: String,
+    purpose: String,
+) -> AppResult<String> {
+    state
+        .provider
+        .set_channel_purpose(&workspace_id, &channel_id, &purpose)
+        .await
+}

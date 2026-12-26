@@ -279,6 +279,12 @@ export const tauriApi = {
       { silent: true },
     ),
 
+  setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>
+    invokeRust<string>("set_channel_topic", { workspaceId, channelId, topic }),
+
+  setChannelPurpose: (workspaceId: string, channelId: string, purpose: string) =>
+    invokeRust<string>("set_channel_purpose", { workspaceId, channelId, purpose }),
+
   onWebviewSessionImported: (cb: (result: ImportSessionResult) => void): Promise<UnlistenFn> =>
     listen<ImportSessionResult>("session:imported", (event) => cb(event.payload)),
 

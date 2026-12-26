@@ -361,4 +361,24 @@ impl SlackProvider for BrowserSessionProvider {
         self.upload_file_bytes_live(workspace_id, channel_id, file_name, bytes, comment, thread_ts)
             .await
     }
+
+    async fn set_channel_topic(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        topic: &str,
+    ) -> AppResult<String> {
+        self.set_channel_topic_live(workspace_id, channel_id, topic)
+            .await
+    }
+
+    async fn set_channel_purpose(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        purpose: &str,
+    ) -> AppResult<String> {
+        self.set_channel_purpose_live(workspace_id, channel_id, purpose)
+            .await
+    }
 }
