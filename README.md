@@ -20,47 +20,94 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 
 ---
 
-## Feature Parity & Roadmap (Slack Lite vs Official Slack)
+## Feature Parity Audit (Slack Lite vs Official Slack)
 
-### 1. Authentication, Workspaces & Security — **Done**
+> Complete audit of official Slack Desktop capabilities vs **Slack Lite**.
+> Legend: `[x]` Implemented · `[ ]` Not yet implemented (tracked in the [Implementation Roadmap](#implementation-roadmap) below).
+
+### 1. Authentication, Workspaces & Security
 - [x] Chromium-family browser detection (Chrome, Chromium, Edge, Brave) & profile picker with explicit user consent
 - [x] Native OS cookie decryption + ephemeral Tauri Webview sign-in fallback
 - [x] Multi-workspace switching & session health validation / auto-recovery
 - [x] OS Keychain credential storage (`keyring`) + `ZeroizeOnDrop` & redacted `Debug` logs (zero secrets in React or SQLite)
 - [ ] Official OAuth 2.0 `SlackProvider` implementation (for public/approved Slack App distribution)
+- [ ] Firefox / Safari session import support
+- [ ] Enterprise Grid organization view & org-wide unified workspace switcher
+- [ ] Corporate proxy / custom CA certificate network settings
 
-### 2. Channels, DMs & Navigation — **Done**
+### 2. Real-Time Sync, Presence & Offline Resilience
+- [x] Background 15-second notification & unread poller
+- [x] Local SQLite cache for instant cold-start rendering & >90-day offline archive
+- [x] Offline / API error recovery banners with manual refresh
+- [ ] Persistent WebSocket / RTM event stream (sub-second messages, edits, deletes, reactions, pins, channel updates)
+- [ ] Real-time typing indicators (`"Alice is typing..."`) in channels, DMs, and threads
+- [ ] Live user presence dots (active / away / offline) & manual "Set yourself as active / away"
+- [ ] Offline message outbox queue (compose while offline, auto-send on reconnect)
+- [ ] Real-time multi-device read-cursor sync
+
+### 3. Channels, DMs, Slack Connect & Sidebar Organization
 - [x] Public channels, private channels, DMs, and group DMs (MPIMs) with unread & mention badges
 - [x] Starred / custom sidebar sections, channel filtering, Unreads-only toggle, mute/leave/join/browse channels, and New DM picker
 - [x] Resizable left & right sidebars (persisted widths + double-click reset)
 - [x] Unified Back / Forward navigation history across channels, DMs, sidebar views, and Settings
 - [x] Channel details panel with inline **Add / Edit Topic** (`conversations.setTopic`) and **Add / Edit Description** (`conversations.setPurpose`)
-- [x] Channel sub-tabs: Messages, Pins (list/pin/unpin), Bookmarks, and Channel Files
+- [x] Channel sub-tabs: Messages, Pins (list/pin/unpin), Bookmarks (view), and Channel Files
 - [x] Sidebar views: Unreads, Threads overview, Drafts, Saved items, DMs, Activity, Files, and Directories
-- [ ] Create new channel & invite/remove channel members UI
-- [ ] Drag-and-drop custom sidebar section ordering
+- [ ] **Create new channel** (public/private), rename, convert public ↔ private, and archive/unarchive channel
+- [ ] **Channel member management** (full member list with roles, invite users, remove members)
+- [ ] **Bookmarks CRUD** (add, edit, delete, reorder channel bookmarks & bookmark folders)
+- [ ] **Drag-and-drop sidebar sections** (create/rename/delete custom sections synced with Slack, drag channels, sort alphabetically / recent / priority)
+- [ ] **Mark as unread** from any specific message (`Option+Click` / message menu) + red `"New"` unread divider line
+- [ ] **Per-channel notification overrides** (`All messages` / `Mentions only` / `Nothing`, independent of Mute)
+- [ ] **Slack Connect** external org badges, external user banners, invite external organizations, accept/decline invites
+- [ ] **Split view / multi-window** (open a second channel, DM, or thread side-by-side or in a separate OS window)
 
-### 3. Messaging, Rich Composer & Reactions — **Done**
+### 4. Messaging, Rich Composer & Formatting
 - [x] Virtualized message timeline with automatic scroll-to-top pagination (seamlessly bridges into >90-day local SQLite archive)
-- [x] WYSIWYG rich-text composer (both main channel & right-sidebar Thread panel):
+- [x] WYSIWYG rich-text composer (main channel & right-sidebar Thread panel):
   - [x] Inline autocomplete for `@user`, `@here`/`@channel`/`@everyone`, `#channel`, `:emoji`, and `/` slash commands
   - [x] Live formatting toolbar & shortcuts (`⌘B`, `⌘I`, `⌘⇧X`, `⌘⇧C`, `⌘⇧U`, `⌘⇧7/8/9`, blockquote, code block) with active-state highlights
   - [x] Paste URL onto selected text to create a formatted link
   - [x] `+` menu with **Text snippet (`⌘⇧Enter`)** modal, file upload, clipboard paste, drag-and-drop files, and **Schedule send**
   - [x] Auto-saved per-channel drafts synced to SQLite
 - [x] Block Kit & Markdown rendering: tables (`table` blocks), headings (`header` / `rich_text_heading`), code blocks with language bar + line numbers + Copy, blockquotes, lists, unfurls, and relative-link normalization
-- [x] Full emoji engine (**1,870+ standard Slack emojis** via lazy-loaded `@emoji-mart/data` + 8 categories + search + recently used + skin tones `::skin-tone-2..6` + workspace custom emojis)
-- [x] Optimistic emoji reactions on root messages & thread messages (portal-anchored picker)
 - [x] Edit, delete, forward, pin, save, copy text, and copy link actions
 - [x] External `http(s)` and `mailto:` links open in the OS default browser
-- [ ] Live slash command execution (`/status`, `/remind`, `/invite`, `/topic`, `/mute`, `/leave`)
-- [ ] Typing indicators & live presence (online/away green dots)
-- [ ] Message reminders ("Remind me about this in 20m / 1h / tomorrow")
-- [ ] Thread reply broadcast ("Also send to #channel" checkbox)
-- [ ] Multi-file attachments in a single message & upload progress bar
+- [x] DND notice banner in DM composer (`"User has paused their notifications"`)
+- [ ] **User Groups (`@subteam`)** autocomplete, highlight pills, and member preview popover
+- [ ] **Live slash command execution** (`/status`, `/remind`, `/invite`, `/kick`, `/topic`, `/mute`, `/leave`, `/shrug`, `/dnd`, `/collapse`, `/expand`, plus third-party app slash commands)
+- [ ] **Scheduled messages management** (view, edit, reschedule, cancel, or send-now in Drafts & Sent)
+- [ ] **Sent messages history** tab inside Drafts & Sent
+- [ ] **Multi-file attachments** in a single message + upload progress bar + cancel upload + captions
+- [ ] **Jump to date** picker (click date divider → Today / Yesterday / Last week / Pick a date)
+- [ ] **Rich link unfurl cards** (collapsible previews, dismiss unfurl, inline quote card when pasting a Slack message link)
+- [ ] **Edit history tooltip** (`(edited)` timestamp) & rich system event banners (join/leave/topic/purpose/pin changes)
+- [ ] **Composer Enter behavior** preference (`Enter` sends vs `Enter` inserts new line)
+- [ ] **Quick Polls** inside channels
 
-### 4. Files & Rich In-App Previews — **Done**
-- [x] Always-visible inline authenticated image previews (with bounded LRU `blob:` cache) & document thumbnails in chat
+### 5. Threads, Later (Saved Items), Reminders & Activity
+- [x] Right-sidebar Thread panel with full WYSIWYG composer & reactions
+- [x] Threads overview, Saved items, and Activity sidebar views
+- [ ] **Thread broadcast** (`"Also send to #channel"` checkbox when replying in a thread)
+- [ ] **Follow / Unfollow thread** notifications toggle
+- [ ] **Rich thread preview bar** on root messages (participant avatars, unread reply indicator, relative last-reply time)
+- [ ] **Full "Later" workflow** synced with Slack (`In Progress` / `Archived` / `Completed` tabs, due dates, mark complete)
+- [ ] **Reminders** (`"Remind me about this"` in 20m / 1h / 3h / Tomorrow / Next week / Custom, `/remind` parser, list/snooze/complete reminders)
+- [ ] **Activity feed filters** (`All` / `Mentions` / `Threads` / `Reactions` / `Apps` / `Invitations` + mark all read)
+
+### 6. Emoji, Reactions & GIFs
+- [x] Full standard emoji engine (**1,870+ emojis** via lazy-loaded `@emoji-mart/data`, 8 categories, search, recently used, skin tones `::skin-tone-2..6`)
+- [x] Workspace custom emojis rendered in messages, reactions, and picker
+- [x] Optimistic emoji reactions on root messages & thread messages (portal-anchored picker)
+- [ ] **Who-reacted tooltip & modal** (hover reaction pill to see full list of users who reacted)
+- [ ] **Customizable 3 one-click hover quick-reactions**
+- [ ] **Default skin tone preference** persisted in settings
+- [ ] **Jumbomoji** (enlarged rendering for emoji-only messages)
+- [ ] **GIF picker** (Giphy/Tenor search & `/giphy` shuffle preview)
+- [ ] **Custom emoji management** (upload/delete workspace custom emojis & aliases)
+
+### 7. Files, Media & Rich In-App Previews
+- [x] Always-visible inline authenticated image previews (bounded LRU `blob:` cache) & document thumbnails in chat
 - [x] Click-to-preview modal everywhere (chat messages, channel Files tab, sidebar Files view) with **Reload** and **Full screen** mode:
   - [x] **Images** (zoom toggle)
   - [x] **PDF** (embedded viewer)
@@ -72,21 +119,77 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
   - [x] **Audio & Video** native players
   - [x] **TXT / JSON / Code** line-numbered viewer with JSON pretty-print & Copy
 - [x] Unicode-safe downloads to `~/Downloads/SlackLite/` with automatic Finder / File Manager reveal
-- [ ] Image/PDF annotation or multi-file gallery carousel (Prev/Next across files in the same message)
+- [ ] **Multi-file gallery carousel** (Prev/Next buttons & arrow keys across files in the same message or channel)
+- [ ] **Image lightbox enhancements** (scroll/pinch zoom, drag pan, rotate, Copy Image to clipboard)
+- [ ] **File details & actions** (file comments/threads, share file to another channel, rename/delete own files)
+- [ ] **PDF viewer enhancements** (in-PDF text search, page jump, zoom, rotation)
+- [ ] **Voice & Video Clips** (record mic audio or screen/camera clip from composer, 1x/1.5x/2x playback speed, transcripts)
 
-### 5. Search, Notifications, Themes & Telemetry — **Done**
+### 8. User Profiles, Status & Do Not Disturb (DND)
+- [x] Workspace user directory (`DirectoriesView`) & `@mention` user lookup
+- [x] DND indicator when messaging paused users (`get_user_dnd`)
+- [ ] **Interactive User Profile Popover & Drawer** (click any avatar/name → title, local time/timezone, status, email/phone, custom fields, quick DM / Copy member ID)
+- [ ] **Set & clear custom Status** (emoji + text + auto-expiration presets: 30m, 1h, 4h, Today, This week, Custom)
+- [ ] **Do Not Disturb (DND) controls** (Pause notifications for 30m / 1h / 2h / Until tomorrow + recurring working-hours schedule)
+- [ ] **Edit own profile** (display name, title, pronouns, timezone, avatar upload)
+
+### 9. Search & Local Archive
 - [x] Instant local SQLite FTS5 accent-insensitive search (>90-day history) merged with live Slack `search.messages`
 - [x] Jump-to-message windowing (`get_messages_around`) with highlight flash
-- [x] Native OS desktop notifications (macOS Notification Center / Windows Toast / Linux `notify-send`) + 15s background poller with `All messages` / `DMs & mentions` / `Off` and sound controls
-- [x] Cozy vs Compact message density & multiple Slack theme presets
-- [x] Live Resource Monitor (`⌘⇧M`) with Activity Monitor–accurate macOS `ri_phys_footprint`, CPU, network telemetry, and SQLite vacuum/optimize
+- [x] Recent searches & scope tabs
+- [ ] **Full search modifier autocomplete & filter chips** (`from:@user`, `in:#channel`, `has:link`, `has:reaction`, `has:star`, `has:pin`, `before:`, `after:`, `on:`, `is:thread`, `is:saved`, `-exclude`)
+- [ ] **Unified search across Files, Channels, People & Canvases** + sort by Most relevant / Most recent
+- [ ] **In-channel Find (`⌘F`)** with match counter & Next/Prev jump
+- [ ] **Local archive export** (export channel or DM history to Markdown / JSON / CSV)
+
+### 10. Notifications, System Tray & OS Integration
+- [x] Native OS desktop notifications (macOS Notification Center / Windows Toast / Linux `notify-send`) + 15s background poller
+- [x] Global notification modes (`All messages` / `DMs & mentions` / `Off`) and sound toggle
 - [x] Cross-platform app manifests & icons (`.icns`, `.ico`, Linux PNGs, `Info.plist`, `site.webmanifest`)
-- [ ] **Phase A — Realtime WebSocket / RTM sync:** Replace 15s polling with persistent WebSocket event stream for sub-second message delivery, typing indicators, live presence, and instant reaction sync
-- [ ] **Phase B — User Status, DND & Custom Preferences:** Set custom user status emoji/text/expiration, pause notifications (DND snooze), and per-channel notification overrides
-- [ ] **Phase C — System Tray & Background Mode:** Menu bar / system tray icon with unread badge count, minimize-to-tray, and launch-at-login
-- [ ] **Phase D — Audio/Video Huddles & Voice Clips:** Record & send audio/video clips directly from composer; join Slack Huddles (or deep-link handoff)
-- [ ] **Phase E — Slack Canvas, Lists & Workflows:** View/edit Slack Canvases, Slack Lists, and trigger Workflow Builder shortcuts
-- [ ] **Phase F — Auto-Updater & Signed Installers:** CI release pipeline producing signed macOS `.dmg`, Windows `.msi`/NSIS, and Linux `.deb`/`.AppImage` with `tauri-plugin-updater`
+- [ ] **Click notification to jump** directly to that workspace, channel, and message
+- [ ] **Custom notification keywords** (`"My Keywords"` alert trigger in any channel)
+- [ ] **System Tray / Menu Bar icon** with unread dot/count, quick status/DND toggle, and minimize-to-tray on close
+- [ ] **Dock / Taskbar unread badge count** (macOS Dock, Windows Taskbar overlay, Linux launcher)
+- [ ] **Launch at login** & start minimized in background
+- [ ] **Deep link handler (`slack://`)** to open channels/messages from external apps
+- [ ] **Auto-updater & signed installers** (macOS `.dmg`, Windows `.msi`/NSIS, Linux `.deb`/`.AppImage` via `tauri-plugin-updater`)
+
+### 11. Apps, Interactive Block Kit, Huddles, Canvas, Lists & Workflows
+- [x] Static Block Kit rendering (sections, tables, headers, rich text, code blocks, context, dividers, images)
+- [ ] **Interactive Block Kit actions** (clickable buttons, select menus, date/time pickers, checkboxes, overflow menus)
+- [ ] **App Modals & App Home tabs** (interactive forms and app home surfaces)
+- [ ] **Huddles** (live audio/video drop-in calls, screen share, live reactions — or one-click deep-link handoff)
+- [ ] **Slack Canvas** (view & edit channel/standalone canvases)
+- [ ] **Slack Lists** (view & update collaborative task lists/boards)
+- [ ] **Workflow Builder** (discover & trigger channel/global workflow shortcuts)
+- [ ] **Optional Local / BYOK AI Catch-up** (thread/channel summaries using user-configured local or API model)
+
+### 12. Preferences, Accessibility, Shortcuts & Telemetry
+- [x] Cozy vs Compact message density & multiple Slack theme presets
+- [x] Keyboard shortcuts (`⌘K` quick switcher, `⌘⇧M` monitor, composer formatting) + Shortcuts Help popover (`⌘/`)
+- [x] Live Resource Monitor (`⌘⇧M`) with Activity Monitor–accurate macOS `ri_phys_footprint`, CPU, network telemetry, and SQLite vacuum/optimize
+- [ ] **Power-user keyboard shortcuts**: `Esc` mark channel read, `Shift+Esc` mark all read, `Option+↑/↓` cycle unreads, `⌘⇧D` toggle sidebar, `⌘[`/`⌘]` history, `⌘1..9` switch workspace, `↑` in empty composer to edit last message, `⌘F` in-channel find
+- [ ] **Theme & display controls**: Auto OS Light/Dark sync, custom Slack sidebar theme hex import, UI zoom (`⌘+`/`⌘-`/`⌘0`), 12h/24h clock format
+- [ ] **Accessibility**: Reduce motion / pause animated GIFs, high-contrast mode, full ARIA roles & screen-reader announcements
+- [ ] **Internationalization (i18n)**: UI translations (English, Vietnamese, Japanese, etc.)
+- [ ] **Cache & storage controls**: Configurable media cache cap, clear cache button, per-workspace SQLite breakdown
+
+---
+
+## Implementation Roadmap
+
+Prioritized phases designed to reach daily-driver parity with Official Slack while keeping Slack Lite under **~50 MB RAM**:
+
+| Phase | Priority | Focus Area | Key Deliverables |
+| --- | --- | --- | --- |
+| **Phase 1** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, offline outbox queue |
+| **Phase 2** | **P0** | **Daily Messaging & Thread Polish** | Thread broadcast (`Also send to #channel`), Follow/Unfollow thread, Who-reacted tooltip, Mark as unread + red `"New"` divider, User Groups (`@subteam`), `↑` edit-last-message, `Esc` / `Option+↑↓` shortcuts, Scheduled messages & Sent tab |
+| **Phase 3** | **P1** | **User Profiles, Status & DND** | Interactive User Profile popover/drawer, Set/Clear Status with expiration, DND pause & working-hours schedule, clickable notification deep-jump, `"My Keywords"` triggers, per-channel notification overrides |
+| **Phase 4** | **P1** | **Channel & Sidebar Management** | Create/rename/archive channel, member list + invite/remove, Bookmarks CRUD, drag-and-drop sidebar sections, Jump-to-date picker, Slack Connect badges |
+| **Phase 5** | **P1** | **Reminders, Later & Power Search** | Full Reminders (`/remind` + message reminder menu), synced Later (`In Progress`/`Completed`), search modifier autocomplete (`from:`/`in:`/`has:`/`before:`/`after:`), in-channel `⌘F`, multi-file gallery carousel & image lightbox |
+| **Phase 6** | **P2** | **System Tray, Native OS & Distribution** | Menu bar / system tray with unread badge, Dock/Taskbar badge, minimize-to-tray, launch-at-login, `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |
+| **Phase 7** | **P2** | **Interactive Apps & Block Kit** | Live slash command execution, clickable Block Kit buttons/selects/pickers, App Modals & App Home views, custom emoji upload, GIF picker |
+| **Phase 8** | **P3** | **Media, Collaboration & Enterprise** | Voice/Video Clips, Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, Split view / multi-window, Enterprise Grid, Official OAuth 2.0 `SlackProvider`, i18n & Accessibility |
 
 ---
 
