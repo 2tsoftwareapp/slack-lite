@@ -208,6 +208,7 @@ export function MessageList({
                 dateDivider={dateDivider}
                 dateOptions={dateOptions}
                 onJumpToTs={handleJumpToTs}
+                onJumpToDate={(target) => void useAppStore.getState().jumpToDate(channelId, target)}
                 onAddReaction={onAddReaction}
                 onOpenThread={onOpenThread}
                 onForward={onForward}

@@ -5,6 +5,7 @@ import { SlackMessageText } from "./SlackMessageText";
 import { MessageAttachments } from "./MessageAttachments";
 import { MessageEditBox } from "./MessageEditBox";
 import { MessageHoverToolbar } from "./MessageHoverToolbar";
+import type { DateJumpTarget } from "./dateJump";
 import { MessageDateDivider, MessageUnreadDivider, type DateJumpOption } from "./MessageDateDivider";
 import { MessageOptimisticStatus, MessageThreadSummary } from "./MessageItemExtras";
 import { MessageReactionsBar } from "./MessageReactionsBar";
@@ -21,6 +22,7 @@ interface MessageItemProps {
   dateDivider: string | null;
   dateOptions: DateJumpOption[];
   onJumpToTs: (ts: string) => void;
+  onJumpToDate?: (target: DateJumpTarget) => void;
   onAddReaction: (ts: string, name: string) => void;
   onOpenThread: (threadTs: string) => void;
   onForward: (message: Message) => void;
@@ -33,7 +35,7 @@ interface MessageItemProps {
 
 export const MessageItem = memo(function MessageItem({
   message, compact, isOwn, ownUserId, focused = false, isUnreadStart = false,
-  highlightTokens, dateDivider, dateOptions, onJumpToTs, onAddReaction,
+  highlightTokens, dateDivider, dateOptions, onJumpToTs, onJumpToDate, onAddReaction,
   onOpenThread, onForward, onPin, onMarkUnread, onClearUnread, onEdit, onDelete,
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
@@ -73,7 +75,12 @@ export const MessageItem = memo(function MessageItem({
   return (
     <div>
       {dateDivider && (
-        <MessageDateDivider label={dateDivider} dateOptions={dateOptions} onJumpToTs={onJumpToTs} />
+        <MessageDateDivider
+          label={dateDivider}
+          dateOptions={dateOptions}
+          onJumpToTs={onJumpToTs}
+          onJumpToDate={onJumpToDate}
+        />
       )}
       {isUnreadStart && <MessageUnreadDivider onClear={onClearUnread} />}
 

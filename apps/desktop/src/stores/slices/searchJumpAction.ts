@@ -87,3 +87,56 @@ export function createOpenSearchHitAction(
     }
   };
 }
+
+/**
+ * Jumps directly to any date in channel history (today/latest, specific date, or the very beginning)
+ * using `get_messages_around` across both live Slack history and local >90-day SQLite archive.
+ */
+export function createJumpToDateAction(
+  set: AppStoreSet,
+  get: AppStoreGet,
+): SearchSlice["jumpToDate"] {
+  return async (channelId, target) => {
+    const workspaceId = get().activeWorkspaceId;
+    if (!workspaceId) return;
+    if (target.kind === "latest") {
+      await get().selectChannel(channelId, true);
+      return;
+    }
+
+    const targetTs = target.kind === "beginning" ? "0.000000" : `${target.unixSecs}.000000`;
+    cancelAsyncActions("messages:more", "thread");
+
+    await runAsyncAction({
+      key: "messages",
+      mode: "latest",
+      timeoutMs: 25_000,
+      onStart: (messagesReq) => set({ messagesReq, loadingMessages: true, messageError: null }),
+      task: () => tauriApi.getMessagesAround(workspaceId, channelId, targetTs, 50),
+      onSuccess: (page, messagesReq) => {
+        if (get().activeWorkspaceId !== workspaceId || get().activeChannelId !== channelId) return;
+        const focusMsg =
+          target.kind === "beginning"
+            ? page.messages[0]
+            : page.messages.find((m) => Number(m.ts) >= target.unixSecs) ??
+              page.messages[page.messages.length - 1];
+        set({
+          messages: page.messages,
+          messagesCursor: page.nextCursor,
+          messagesHasMore: page.hasMore,
+          messagesHasNewer: Boolean(page.hasNewer),
+          messagesFromCache: page.fromCache,
+          messagesReq,
+          loadingMessages: false,
+          highlightedMessageTs: focusMsg?.ts ?? null,
+          highlightQuery: "",
+          focusMessageTs: focusMsg?.ts ?? null,
+        });
+      },
+      onError: (err, messagesReq) => {
+        if (get().activeWorkspaceId !== workspaceId || get().activeChannelId !== channelId) return;
+        set({ messagesReq, loadingMessages: false, messageError: err });
+      },
+    });
+  };
+}

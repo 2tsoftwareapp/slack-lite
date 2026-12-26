@@ -1,6 +1,6 @@
 import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
-import { createOpenSearchHitAction } from "./searchJumpAction";
+import { createJumpToDateAction, createOpenSearchHitAction } from "./searchJumpAction";
 import type { AppSliceCreator, SearchSlice } from "./types";
 
 const SEARCH_KEYS = ["search:local", "search:live"] as const;
@@ -144,5 +144,6 @@ export const createSearchSlice: AppSliceCreator<SearchSlice> = (set, get) => {
     },
 
     openSearchHit: createOpenSearchHitAction(set, get),
+    jumpToDate: createJumpToDateAction(set, get),
   };
 };

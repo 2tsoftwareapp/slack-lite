@@ -134,6 +134,10 @@ export interface SearchSlice {
     ts: string,
     threadTs?: string | null,
   ) => Promise<void>;
+  jumpToDate: (
+    channelId: string,
+    target: { kind: "latest" } | { kind: "beginning" } | { kind: "timestamp"; unixSecs: number },
+  ) => Promise<void>;
   openPlace: (channelId: string) => Promise<void>;
   trackRecentPlace: (channelId: string) => void;
   clearFocusMessage: () => void;
