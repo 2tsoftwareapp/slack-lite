@@ -2,8 +2,8 @@ import { useCallback, useState } from "react";
 
 const SIDEBAR_WIDTH_KEY = "slacklite:sidebar-width";
 
-export const MIN_SIDEBAR_WIDTH = 216;
-export const MAX_SIDEBAR_WIDTH = 360;
+export const MIN_SIDEBAR_WIDTH = 200;
+export const MAX_SIDEBAR_WIDTH = 480;
 export const DEFAULT_SIDEBAR_WIDTH = 260;
 
 export function useSidebarWidth() {

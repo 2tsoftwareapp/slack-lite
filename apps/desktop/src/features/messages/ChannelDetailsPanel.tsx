@@ -2,6 +2,7 @@ import { Hash, Lock, MessageSquare, RefreshCw, Users, X } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { useKeyListener } from "@/hooks/useKeyListener";
+import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { KEYS } from "@/lib/keyboard";
 import type { Conversation } from "@/types";
 
@@ -18,6 +19,14 @@ export function ChannelDetailsPanel({
   onSync,
   onClose,
 }: ChannelDetailsPanelProps) {
+  const { width, dragging, startResize, resetWidth } = useResizablePanel({
+    storageKey: "slacklite:details-panel-width",
+    defaultWidth: 320,
+    minWidth: 260,
+    maxWidth: 520,
+    side: "right",
+  });
+
   useKeyListener({
     key: KEYS.ESCAPE,
     allowInInput: true,
@@ -44,7 +53,23 @@ export function ChannelDetailsPanel({
           : Hash;
 
   return (
-    <aside className="flex h-full w-80 shrink-0 flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]">
+    <aside
+      style={{ width }}
+      className="relative flex h-full shrink-0 flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]"
+    >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        title="Drag to resize · Double-click to reset"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          startResize(e.clientX);
+        }}
+        onDoubleClick={resetWidth}
+        className={`absolute top-0 -left-1 z-20 h-full w-2 cursor-col-resize transition-colors ${
+          dragging ? "bg-[var(--sl-link)]/70" : "hover:bg-[var(--sl-link)]/50"
+        }`}
+      />
       <div className="flex h-12 items-center justify-between border-b border-[var(--sl-canvas-border)] px-4">
         <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Details</h2>
         <button

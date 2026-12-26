@@ -15,7 +15,7 @@ export type SlackToken =
   | { type: "custom_emoji"; name: string };
 
 export interface SlackBlock {
-  kind: "quote" | "bullet_list" | "ordered_list" | "paragraph";
+  kind: "quote" | "bullet_list" | "ordered_list" | "heading" | "table" | "divider" | "paragraph";
   content: string;
 }
 
@@ -57,12 +57,27 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
     let content = line;
 
     if (!isCodeLine) {
-      const quoteMatch = line.match(/^(?:&gt;|>)\s?(.*)$/);
-      const bulletMatch = !quoteMatch ? line.match(/^\s*(?:•|-|\*)\s+(.+)$/) : null;
+      const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+      const dividerMatch = /^---+$/.test(line.trim());
+      const tableMatch = /^\s*\|.+\|\s*$/.test(line);
+      const quoteMatch = !headingMatch && !tableMatch ? line.match(/^(?:&gt;|>)\s?(.*)$/) : null;
+      const bulletMatch =
+        !headingMatch && !tableMatch && !quoteMatch ? line.match(/^\s*(?:•|-|\*)\s+(.+)$/) : null;
       const orderedMatch =
-        !quoteMatch && !bulletMatch ? line.match(/^\s*\d+\.\s+(.+)$/) : null;
+        !headingMatch && !tableMatch && !quoteMatch && !bulletMatch
+          ? line.match(/^\s*\d+\.\s+(.+)$/)
+          : null;
 
-      if (quoteMatch) {
+      if (headingMatch) {
+        kind = "heading";
+        content = headingMatch[1];
+      } else if (dividerMatch) {
+        kind = "divider";
+        content = "";
+      } else if (tableMatch) {
+        kind = "table";
+        content = line.trim();
+      } else if (quoteMatch) {
         kind = "quote";
         content = quoteMatch[1];
       } else if (bulletMatch) {
@@ -75,7 +90,12 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
     }
 
     const prev = blocks[blocks.length - 1];
-    if (prev && prev.kind === kind) {
+    if (
+      prev &&
+      prev.kind === kind &&
+      kind !== "heading" &&
+      kind !== "divider"
+    ) {
       prev.content = `${prev.content}\n${content}`;
     } else {
       blocks.push({ kind, content });
@@ -86,7 +106,7 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
 }
 
 const TOKEN_PATTERN =
-  /```([\s\S]*?)```|`([^`\n]+)`|<(https?:\/\/[^|>\s]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|\*([^*\n]+)\*|(?<![A-Za-z0-9])_([^_\n]+)_(?![A-Za-z0-9])|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
+  /```([\s\S]*?)```|`([^`\n]+)`|<((?:https?:\/\/|mailto:)[^|>\s]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|<([^@#!>\s][^|>\s]*)\|([^>]+)>|\*([^*\n]+)\*|(?<![A-Za-z0-9])_([^_\n]+)_(?![A-Za-z0-9])|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
 
 export function parseSlackText(raw: string): SlackToken[] {
   if (!raw) return [];
@@ -117,17 +137,20 @@ export function parseSlackText(raw: string): SlackToken[] {
     } else if (match[9] !== undefined) {
       tokens.push({ type: "channel", label: `#${match[10] ?? match[9]}` });
     } else if (match[11] !== undefined) {
-      tokens.push({ type: "bold", value: unescapeSlackEntities(match[11].replaceAll("`", "")) });
-    } else if (match[12] !== undefined) {
-      tokens.push({ type: "italic", value: unescapeSlackEntities(match[12]) });
+      // Non-HTTP relative link like <.claude/foo.md|plan T_00011>: display label like official Slack
+      tokens.push({ type: "text", value: unescapeSlackEntities(match[12]) });
     } else if (match[13] !== undefined) {
-      tokens.push({ type: "strike", value: unescapeSlackEntities(match[13]) });
+      tokens.push({ type: "bold", value: unescapeSlackEntities(match[13].replaceAll("`", "")) });
     } else if (match[14] !== undefined) {
-      const emoji = resolveSlackEmoji(match[14]);
+      tokens.push({ type: "italic", value: unescapeSlackEntities(match[14]) });
+    } else if (match[15] !== undefined) {
+      tokens.push({ type: "strike", value: unescapeSlackEntities(match[15]) });
+    } else if (match[16] !== undefined) {
+      const emoji = resolveSlackEmoji(match[16]);
       if (emoji) {
         tokens.push({ type: "emoji", value: emoji });
       } else {
-        tokens.push({ type: "custom_emoji", name: match[14] });
+        tokens.push({ type: "custom_emoji", name: match[16] });
       }
     }
 

@@ -103,7 +103,10 @@ pub fn parse_message(
         .or_else(|| user_id.clone());
 
     let avatar_url = cached_user.and_then(|u| u.avatar_url.clone());
-    let raw_text = item.get("text").and_then(Value::as_str).unwrap_or("");
+    let blocks_text = crate::slack::blocks::extract_blocks_text(item);
+    let raw_text = blocks_text
+        .as_deref()
+        .unwrap_or_else(|| item.get("text").and_then(Value::as_str).unwrap_or(""));
     let text = resolve_user_mentions(raw_text, users);
 
     let created_at = ts

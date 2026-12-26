@@ -4,6 +4,7 @@ import { HighlightedText } from "@/features/search/HighlightedText";
 import { openExternalUrl } from "@/lib/externalLink";
 import { closeTruncatedCodeFence, parseSlackText, splitSlackBlocks } from "@/lib/slackFormat";
 import { useAppStore } from "@/stores/useAppStore";
+import { CodeBlockCard } from "./CodeBlockCard";
 
 interface SlackMessageTextProps {
   text: string;
@@ -40,8 +41,81 @@ export function SlackMessageText({
   }
 
   return (
-    <div className="space-y-1 text-[14px] leading-[1.46] text-[var(--sl-text-secondary)]">
+    <div className="space-y-1.5 text-[14px] leading-[1.5] text-[var(--sl-text-secondary)]">
       {blocks.map((block, bIdx) => {
+        if (block.kind === "heading") {
+          return (
+            <div
+              key={bIdx}
+              className="pt-2 text-[14.5px] font-bold leading-snug text-[var(--sl-text-primary)] first:pt-0"
+            >
+              <InlineTokens
+                text={block.content}
+                highlightTokens={highlightTokens}
+                customEmojis={customEmojis}
+              />
+            </div>
+          );
+        }
+        if (block.kind === "divider") {
+          return <hr key={bIdx} className="my-2 border-[var(--sl-canvas-border)]" />;
+        }
+        if (block.kind === "table") {
+          const rows = block.content
+            .split("\n")
+            .map((r) =>
+              r
+                .replace(/^\||\|$/g, "")
+                .split("|")
+                .map((c) => c.trim()),
+            )
+            .filter((r) => r.length > 0 && !r.every((c) => /^:?-{2,}:?$/.test(c)));
+          if (rows.length === 0) return null;
+          const [header, ...body] = rows;
+          return (
+            <div
+              key={bIdx}
+              className="my-2 overflow-x-auto rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]/45"
+            >
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]">
+                    {header.map((cell, ci) => (
+                      <th
+                        key={ci}
+                        className="border-r border-[var(--sl-canvas-border)] px-3 py-2 font-semibold text-[var(--sl-text-primary)] last:border-r-0"
+                      >
+                        <InlineTokens
+                          text={cell}
+                          highlightTokens={highlightTokens}
+                          customEmojis={customEmojis}
+                        />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--sl-canvas-border)]">
+                  {body.map((row, ri) => (
+                    <tr key={ri}>
+                      {header.map((_, ci) => (
+                        <td
+                          key={ci}
+                          className="border-r border-[var(--sl-canvas-border)] px-3 py-2 align-top last:border-r-0"
+                        >
+                          <InlineTokens
+                            text={row[ci] ?? ""}
+                            highlightTokens={highlightTokens}
+                            customEmojis={customEmojis}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
         if (block.kind === "quote") {
           return (
             <blockquote
@@ -161,15 +235,21 @@ function InlineTokens({
                 {renderText(token.value)}
               </code>
             );
-          case "codeblock":
+          case "codeblock": {
+            const firstNewline = token.value.indexOf("\n");
+            const firstLine = firstNewline >= 0 ? token.value.slice(0, firstNewline).trim() : "";
+            const hasLang = firstNewline >= 0 && /^[a-z0-9_+#.-]{1,16}$/i.test(firstLine);
+            const lang = hasLang ? firstLine : null;
+            const code = hasLang ? token.value.slice(firstNewline + 1) : token.value;
             return (
-              <pre
+              <CodeBlockCard
                 key={idx}
-                className="my-1.5 overflow-x-auto rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-2.5 font-mono text-[12px] leading-relaxed text-[var(--sl-text-primary)]"
-              >
-                <code>{renderText(token.value)}</code>
-              </pre>
+                code={code}
+                language={lang}
+                highlightTokens={highlightTokens}
+              />
             );
+          }
           case "link":
             return (
               <a

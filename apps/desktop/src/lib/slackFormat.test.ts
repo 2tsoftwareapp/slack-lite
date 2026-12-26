@@ -56,6 +56,14 @@ describe("parseSlackText", () => {
       { type: "text", value: "check foo_bar_baz and " },
       { type: "italic", value: "italic" },
     ]);
+
+    // Relative links display label as plain text; mailto links remain clickable
+    expect(parseSlackText("see <.claude/doc.md|plan T_00011> or <mailto:a@b.com|email>")).toEqual([
+      { type: "text", value: "see " },
+      { type: "text", value: "plan T_00011" },
+      { type: "text", value: " or " },
+      { type: "link", href: "mailto:a@b.com", label: "email" },
+    ]);
   });
 
   test("resolves known emoji reactions and preserves custom shortcodes", () => {

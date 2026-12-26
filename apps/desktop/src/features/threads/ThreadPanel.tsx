@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, Loader2, SmilePlus, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
+import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
 import { tokenizeQuery } from "@/lib/searchHits";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
@@ -29,13 +30,36 @@ export function ThreadPanel() {
 
   const [reactingTs, setReactingTs] = useState<string | null>(null);
   const reactBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const { width, dragging, startResize, resetWidth } = useResizablePanel({
+    storageKey: "slacklite:thread-panel-width",
+    defaultWidth: 400,
+    minWidth: 300,
+    maxWidth: 680,
+    side: "right",
+  });
   const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? null;
   const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
 
   if (!activeThreadTs) return null;
 
   return (
-    <aside className="flex h-full w-96 shrink-0 flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]">
+    <aside
+      style={{ width }}
+      className="relative flex h-full shrink-0 flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]"
+    >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        title="Drag to resize · Double-click to reset"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          startResize(e.clientX);
+        }}
+        onDoubleClick={resetWidth}
+        className={`absolute top-0 -left-1 z-20 h-full w-2 cursor-col-resize transition-colors ${
+          dragging ? "bg-[var(--sl-link)]/70" : "hover:bg-[var(--sl-link)]/50"
+        }`}
+      />
       <div className="flex h-12 items-center justify-between border-b border-[var(--sl-canvas-border)] px-4">
         <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Thread</h2>
         <button
@@ -151,9 +175,8 @@ export function ThreadPanel() {
             workspaceId={activeWorkspaceId}
             channelId={activeChannelId}
             threadTs={activeThreadTs}
-            placeholder="Reply in thread..."
+            placeholder="Reply..."
             sending={sendingMessage}
-            compact
             onSend={(text) => sendMessage(text, activeThreadTs)}
             onFileUploaded={() => void openThread(activeThreadTs)}
           />

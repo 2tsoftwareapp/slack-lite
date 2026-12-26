@@ -9,7 +9,7 @@ import { SidebarTopShortcuts } from "./SidebarTopShortcuts";
 import { ConversationRow } from "./ConversationRow";
 import { ConversationContextMenu } from "./ConversationContextMenu";
 import { useSidebarCollapsed } from "./useSidebarCollapsed";
-import { useSidebarWidth } from "./useSidebarFavorites";
+import { DEFAULT_SIDEBAR_WIDTH, useSidebarWidth } from "./useSidebarFavorites";
 import { useSidebarSections } from "./useSidebarSections";
 
 export function ChannelSidebar() {
@@ -284,11 +284,13 @@ export function ChannelSidebar() {
       <div
         role="separator"
         aria-orientation="vertical"
+        title="Drag to resize · Double-click to reset"
         onMouseDown={(e) => {
           e.preventDefault();
           startResize(e.clientX);
         }}
-        className="absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-[var(--sl-link)]/50"
+        onDoubleClick={() => updateWidth(DEFAULT_SIDEBAR_WIDTH)}
+        className="absolute top-0 -right-1 z-20 h-full w-2 cursor-col-resize transition-colors hover:bg-[var(--sl-link)]/50"
       />
     </aside>
   );
