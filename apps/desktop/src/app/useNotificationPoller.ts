@@ -3,7 +3,11 @@ import { useAppStore } from "@/stores/useAppStore";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
 import { formatConversationName } from "@/features/channels/formatConversationName";
-import { getNotificationPrefs } from "@/lib/notificationPrefs";
+import {
+  getChannelNotificationOverride,
+  getNotificationPrefs,
+  shouldDeliverChannelNotification,
+} from "@/lib/notificationPrefs";
 import type { Conversation } from "@/types";
 
 const POLL_INTERVAL_MS = 15_000;
@@ -28,16 +32,22 @@ function summarizeText(raw: string): string {
 function shouldNotifyConversation(
   conv: Conversation,
   prev: ConvSnapshot | undefined,
+  wsId: string,
   mode: "all" | "mentions_and_dms" | "off",
+  isMuted: boolean,
 ): boolean {
-  if (mode === "off") return false;
   if (!conv.lastMessageTs || conv.lastMessageTs === prev?.lastMessageTs) return false;
   if (!conv.hasUnreads && conv.mentionCount <= (prev?.mentionCount ?? 0)) return false;
 
   const isDm = conv.conversationType === "im" || conv.conversationType === "mpim";
   const hasNewMention = conv.mentionCount > (prev?.mentionCount ?? 0);
-  if (mode === "mentions_and_dms") return isDm || hasNewMention;
-  return true;
+  return shouldDeliverChannelNotification({
+    globalMode: mode,
+    override: getChannelNotificationOverride(wsId, conv.id),
+    isMuted,
+    isDm,
+    mentionsSelf: hasNewMention,
+  });
 }
 
 /**
@@ -106,8 +116,7 @@ export function useNotificationPoller(): void {
             if (isFocused) continue;
           }
 
-          if (muted.has(conv.id)) continue;
-          if (!shouldNotifyConversation(conv, prev, prefs.mode)) continue;
+          if (!shouldNotifyConversation(conv, prev, wsId, prefs.mode, muted.has(conv.id))) continue;
 
           // Fetch the latest message to get sender + body preview
           let sender = formatConversationName(conv);

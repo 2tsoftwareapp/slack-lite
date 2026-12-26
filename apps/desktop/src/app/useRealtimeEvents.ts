@@ -2,7 +2,11 @@ import { useEffect } from "react";
 import { useAppStore } from "@/stores/useAppStore";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
-import { getNotificationPrefs } from "@/lib/notificationPrefs";
+import {
+  getChannelNotificationOverride,
+  getNotificationPrefs,
+  shouldDeliverChannelNotification,
+} from "@/lib/notificationPrefs";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import type { Message, RealtimeEvent } from "@/types";
 
@@ -169,14 +173,18 @@ function handleRealtimeEvent(event: RealtimeEvent): void {
       }
 
       const muted = new Set(state.mutedByWorkspace[wsId] ?? []);
-      if (muted.has(event.channelId)) return;
-
       const prefs = getNotificationPrefs();
-      if (prefs.mode === "off") return;
       const conv = state.conversations.find((c) => c.id === event.channelId);
       const isDm = conv?.conversationType === "im" || conv?.conversationType === "mpim";
       const mentionsSelf = Boolean(ws?.userId && event.text.includes(`<@${ws.userId}`));
-      if (prefs.mode === "mentions_and_dms" && !isDm && !mentionsSelf) return;
+      const allowed = shouldDeliverChannelNotification({
+        globalMode: prefs.mode,
+        override: getChannelNotificationOverride(wsId, event.channelId),
+        isMuted: muted.has(event.channelId),
+        isDm,
+        mentionsSelf,
+      });
+      if (!allowed) return;
 
       const channelLabel = conv ? formatConversationName(conv) : "Slack Lite";
       const preview = summarizeRealtimeText(event.text);

@@ -11,6 +11,7 @@ import type { Conversation } from "@/types";
 import { ChannelAdminSection } from "./ChannelAdminSection";
 import { ChannelMembersSection } from "./ChannelMembersSection";
 import { ChannelMetaField } from "./ChannelMetaField";
+import { ChannelNotificationsSection } from "./ChannelNotificationsSection";
 
 interface ChannelDetailsPanelProps {
   channel: Conversation;
@@ -215,6 +216,8 @@ export function ChannelDetailsPanel({
             </div>
           </div>
         </div>
+
+        <ChannelNotificationsSection channel={channel} />
 
         <ChannelMembersSection channel={channel} />
 
