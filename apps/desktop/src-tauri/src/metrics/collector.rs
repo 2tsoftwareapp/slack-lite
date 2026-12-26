@@ -33,13 +33,12 @@ pub struct MetricsCollector {
 
 impl MetricsCollector {
     pub fn new() -> Self {
-        let mut system = System::new_with_specifics(
+        let system = System::new_with_specifics(
             RefreshKind::nothing()
                 .with_memory(sysinfo::MemoryRefreshKind::everything())
-                .with_cpu(sysinfo::CpuRefreshKind::everything())
-                .with_processes(ProcessRefreshKind::everything()),
+                .with_cpu(sysinfo::CpuRefreshKind::nothing().with_cpu_usage())
+                .with_processes(ProcessRefreshKind::nothing().with_memory().with_cpu()),
         );
-        system.refresh_processes(ProcessesToUpdate::All, true);
         Self {
             system,
             started_at: Instant::now(),

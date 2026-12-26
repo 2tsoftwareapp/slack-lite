@@ -6,6 +6,7 @@ mod storage;
 mod workspaces;
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use chrono::Utc;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
@@ -32,10 +33,14 @@ impl LocalDatabase {
 
         let options = SqliteConnectOptions::new()
             .filename(db_path)
-            .create_if_missing(true);
+            .create_if_missing(true)
+            .pragma("cache_size", "-1024")
+            .pragma("mmap_size", "0")
+            .pragma("temp_store", "FILE");
 
         let pool = SqlitePoolOptions::new()
-            .max_connections(4)
+            .max_connections(2)
+            .idle_timeout(Duration::from_secs(30))
             .connect_with(options)
             .await?;
 
@@ -201,6 +206,14 @@ mod tests {
         db.delete_workspace_data("T123").await.unwrap();
         assert!(db.list_workspaces().await.unwrap().is_empty());
         assert!(db.list_messages("T123", "C1", 50).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn connects_to_on_disk_sqlite_file_with_low_ram_pragmas() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("test.db");
+        let db = LocalDatabase::connect(&path).await.unwrap();
+        assert!(db.list_workspaces().await.unwrap().is_empty());
     }
 
     #[tokio::test]

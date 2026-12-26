@@ -12,6 +12,7 @@ import {
   saveSkinTone,
   searchSlackEmojis,
   SKIN_TONE_SWATCHES,
+  useFullEmojiReady,
   type EmojiCategoryId,
   type EmojiEntry,
 } from "@/lib/slackEmoji";
@@ -46,11 +47,12 @@ export function EmojiPickerPopover({
   const containerRef = useRef<HTMLDivElement>(null);
   useDismissibleLayer(true, onClose, containerRef);
 
+  const emojiReady = useFullEmojiReady(true);
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const customEmojis = useAppStore((s) =>
     activeWorkspaceId ? (s.customEmojisByWorkspace[activeWorkspaceId] ?? null) : null,
   );
-  const recentEmojis = useMemo(() => getRecentEmojis(), []);
+  const recentEmojis = useMemo(() => getRecentEmojis(), [emojiReady]);
 
   useLayoutEffect(() => {
     const anchor = anchorRef?.current;
@@ -84,7 +86,7 @@ export function EmojiPickerPopover({
     if (tab === "recent") return recentEmojis;
     if (tab === "custom") return [];
     return EMOJIS_BY_CATEGORY.get(tab) ?? [];
-  }, [q, recentEmojis, tab]);
+  }, [emojiReady, q, recentEmojis, tab]);
 
   const visibleCustom = useMemo(() => {
     if (!customEmojis) return [];

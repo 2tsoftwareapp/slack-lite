@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use base64::Engine;
@@ -12,6 +13,21 @@ use crate::models::{DownloadedFile, FilePreviewData};
 use crate::slack::client::SlackApiClient;
 
 const MAX_PREVIEW_BYTES: usize = 25 * 1024 * 1024;
+static SHARED_DOWNLOAD_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+fn shared_download_client() -> AppResult<reqwest::Client> {
+    if let Some(client) = SHARED_DOWNLOAD_CLIENT.get() {
+        return Ok(client.clone());
+    }
+    let built = reqwest::Client::builder()
+        .redirect(Policy::none())
+        .timeout(Duration::from_secs(60))
+        .pool_max_idle_per_host(2)
+        .pool_idle_timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| AppError::Network(format!("Download client init failed: {e}")))?;
+    Ok(SHARED_DOWNLOAD_CLIENT.get_or_init(|| built).clone())
+}
 
 pub fn is_slack_host_url(url: &Url) -> bool {
     if url.scheme() != "https" {
@@ -33,11 +49,7 @@ impl SlackApiClient {
         let mut target = Url::parse(file_url)
             .map_err(|_| AppError::Internal("Invalid file URL".to_string()))?;
 
-        let http = reqwest::Client::builder()
-            .redirect(Policy::none())
-            .timeout(Duration::from_secs(60))
-            .build()
-            .map_err(|e| AppError::Network(format!("Download client init failed: {e}")))?;
+        let http = shared_download_client()?;
 
         let mut redirects = 0u8;
         let response = loop {

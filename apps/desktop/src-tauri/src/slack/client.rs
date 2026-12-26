@@ -1,3 +1,4 @@
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, CONTENT_TYPE, COOKIE, RETRY_AFTER, USER_AGENT};
@@ -15,6 +16,21 @@ pub const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_
 const SLACK_API_BASE: &str = "https://slack.com/api";
 const MAX_RATE_RETRIES: u32 = 3;
 
+static SHARED_HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+fn shared_http_client() -> AppResult<reqwest::Client> {
+    if let Some(client) = SHARED_HTTP_CLIENT.get() {
+        return Ok(client.clone());
+    }
+    let built = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .pool_max_idle_per_host(2)
+        .pool_idle_timeout(Duration::from_secs(45))
+        .build()
+        .map_err(|e| AppError::Network(format!("Failed to build HTTP client: {e}")))?;
+    Ok(SHARED_HTTP_CLIENT.get_or_init(|| built).clone())
+}
+
 pub struct SlackApiClient {
     http: reqwest::Client,
     token: Zeroizing<String>,
@@ -28,10 +44,7 @@ impl SlackApiClient {
         if token.trim().is_empty() {
             return Err(AppError::SessionExpired("missing_token".to_string()));
         }
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(30))
-            .build()
-            .map_err(|e| AppError::Network(format!("Failed to build HTTP client: {e}")))?;
+        let http = shared_http_client()?;
 
         Ok(Self {
             http,
