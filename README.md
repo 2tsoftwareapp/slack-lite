@@ -92,7 +92,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Rich thread preview bar** on root messages (participant avatars, unread reply indicator dot, relative last-reply time swapping to `"View thread"` on hover)
 - [x] **Full "Later" workflow** synced with Slack (`In Progress` / `Archived` / `Completed` tabs, due-date presets & overdue badges, mark complete / reopen / archive synced via `saved.list` / `saved.add` / `saved.complete` / `saved.delete` with `stars.*` fallback)
 - [ ] **Reminders** (`"Remind me about this"` in 20m / 1h / 3h / Tomorrow / Next week / Custom, `/remind` parser, list/snooze/complete reminders)
-- [ ] **Activity feed filters** (`All` / `Mentions` / `Threads` / `Reactions` / `Apps` / `Invitations` + mark all read)
+- [x] **Activity feed filters** (`All` / `Mentions` / `Threads` / `Reactions` / `Apps` / `Invitations` + Unreads toggle + Mark all read)
 
 ### 6. Emoji, Reactions & GIFs
 - [x] Full standard emoji engine (**1,870+ emojis** via lazy-loaded `@emoji-mart/data`, 8 categories, search, recently used, skin tones `::skin-tone-2..6`)

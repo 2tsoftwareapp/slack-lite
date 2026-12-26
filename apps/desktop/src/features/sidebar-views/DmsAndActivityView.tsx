@@ -1,7 +1,9 @@
-import { Bell, MessageSquare, Plus } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+
+export { ActivityView } from "./ActivityView";
 
 export function DmsView() {
   const { conversations, selectChannel, setNewDmOpen } = useAppStore();
@@ -62,50 +64,6 @@ export function DmsView() {
             );
           })}
         </div>
-      </div>
-    </main>
-  );
-}
-
-export function ActivityView() {
-  const { conversations, selectChannel } = useAppStore();
-  const mentions = conversations.filter((c) => c.mentionCount > 0);
-
-  return (
-    <main className="flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--sl-canvas-border)] px-6">
-        <Bell className="h-4 w-4 text-[var(--sl-link)]" />
-        <h1 className="text-[15px] font-bold text-[var(--sl-text-primary)]">Activity</h1>
-      </header>
-      <div className="flex-1 overflow-y-auto px-6 py-4">
-        {mentions.length === 0 ? (
-          <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
-            No unread mentions or alerts right now.
-          </div>
-        ) : (
-          <div className="mx-auto max-w-3xl space-y-2.5">
-            {mentions.map((conv) => (
-              <button
-                key={conv.id}
-                type="button"
-                onClick={() => void selectChannel(conv.id, false)}
-                className="flex w-full items-center justify-between rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-3 text-left hover:border-[var(--sl-link)]"
-              >
-                <div>
-                  <p className="text-sm font-bold text-[var(--sl-text-primary)]">
-                    {formatConversationName(conv)}
-                  </p>
-                  <p className="text-xs text-[var(--sl-text-muted)]">
-                    {conv.mentionCount} unread {conv.mentionCount === 1 ? "mention" : "mentions"}
-                  </p>
-                </div>
-                <span className="rounded-full bg-[var(--sl-presence-error)] px-2 py-0.5 font-mono text-[11px] font-bold text-white">
-                  {conv.mentionCount}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
     </main>
   );
