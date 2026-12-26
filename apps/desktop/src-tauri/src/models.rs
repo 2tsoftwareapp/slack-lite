@@ -191,6 +191,14 @@ pub struct MessageAttachment {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ThreadParticipant {
+    pub user_id: String,
+    pub user_name: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Message {
     pub workspace_id: String,
     pub channel_id: String,
@@ -201,6 +209,10 @@ pub struct Message {
     pub text: String,
     pub thread_ts: Option<String>,
     pub reply_count: i64,
+    #[serde(default)]
+    pub latest_reply_ts: Option<String>,
+    #[serde(default)]
+    pub reply_users: Vec<ThreadParticipant>,
     pub edited_ts: Option<String>,
     pub deleted: bool,
     pub reactions: Vec<Reaction>,

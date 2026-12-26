@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::models::{
     CachedUser, Conversation, ConversationType, Message, MessageAttachment, MessageFile, Reaction,
+    ThreadParticipant,
 };
 
 pub fn parse_conversation(
@@ -121,6 +122,26 @@ pub fn parse_message(
     let thread_ts = non_empty_str(item.get("thread_ts"))
         .or_else(|| extract_permalink_thread_ts(item.get("permalink")));
 
+    let latest_reply_ts = non_empty_str(item.get("latest_reply"));
+    let reply_users: Vec<ThreadParticipant> = item
+        .get("reply_users")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .take(5)
+                .map(|uid| {
+                    let cached = users.get(uid);
+                    ThreadParticipant {
+                        user_id: uid.to_string(),
+                        user_name: cached.map(CachedUser::preferred_name),
+                        avatar_url: cached.and_then(|u| u.avatar_url.clone()),
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
     Some(Message {
         workspace_id: workspace_id.to_string(),
         channel_id: channel_id.to_string(),
@@ -131,6 +152,8 @@ pub fn parse_message(
         text,
         thread_ts,
         reply_count: item.get("reply_count").and_then(Value::as_i64).unwrap_or(0),
+        latest_reply_ts,
+        reply_users,
         edited_ts: non_empty_str(item.pointer("/edited/ts")),
         deleted: false,
         reactions: parse_reactions(item),

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronRight, History } from "lucide-react";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { useAnchoredPosition } from "@/hooks/useAnchoredPosition";
+import { useThreadFollowStore } from "@/lib/threadFollowStore";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Message } from "@/types";
 import { formatRelativeEditTime } from "./systemEvent";
@@ -100,32 +101,74 @@ export function MessageThreadSummary({
   displayName: string;
   onOpenThread: (threadTs: string) => void;
 }) {
+  const threadRootTs = message.threadTs || message.ts;
+  const seenTs = useThreadFollowStore((s) =>
+    s.seenByWorkspace[message.workspaceId]?.[`${message.channelId}:${threadRootTs}`] ??
+    s.getSeenTs(message.workspaceId, message.channelId, threadRootTs),
+  );
+
   if (message.replyCount <= 0) return null;
+
+  const participants =
+    message.replyUsers && message.replyUsers.length > 0
+      ? message.replyUsers.slice(0, 4)
+      : [
+          {
+            userId: message.userId ?? "author",
+            userName: displayName,
+            avatarUrl: message.avatarUrl,
+          },
+        ];
+
+  const latestTs = message.latestReplyTs ?? null;
+  const hasUnreadReplies = Boolean(latestTs && (!seenTs || Number(latestTs) > Number(seenTs)));
+  const lastReplyRel = latestTs ? formatRelativeEditTime(latestTs) : "";
 
   return (
     <button
       type="button"
-      onClick={() => onOpenThread(message.threadTs || message.ts)}
+      data-thread-preview-bar="true"
+      onClick={() => onOpenThread(threadRootTs)}
       className="group/thread mt-1.5 inline-flex max-w-md items-center gap-2 rounded-md border border-transparent px-2 py-1 text-xs transition-colors hover:border-[var(--sl-canvas-border)] hover:bg-[var(--sl-canvas-bg)]"
     >
-      <span className="flex -space-x-1">
-        {message.avatarUrl ? (
-          <img
-            src={message.avatarUrl}
-            alt=""
-            className="h-5 w-5 rounded border border-[var(--sl-canvas-bg)] object-cover"
-          />
-        ) : (
-          <span className="flex h-5 w-5 items-center justify-center rounded border border-[var(--sl-canvas-bg)] bg-[var(--sl-badge-bg)] text-[9px] font-bold text-[var(--sl-text-primary)]">
-            {initialsFrom(displayName)}
-          </span>
+      <span className="flex items-center gap-0.5" data-thread-avatars={participants.length}>
+        {participants.map((p) =>
+          p.avatarUrl ? (
+            <img
+              key={p.userId}
+              src={p.avatarUrl}
+              alt={p.userName ?? ""}
+              title={p.userName ?? undefined}
+              className="h-5 w-5 rounded object-cover"
+            />
+          ) : (
+            <span
+              key={p.userId}
+              title={p.userName ?? undefined}
+              className="flex h-5 w-5 items-center justify-center rounded bg-[var(--sl-badge-bg)] text-[9px] font-bold text-[var(--sl-text-primary)]"
+            >
+              {initialsFrom(p.userName || p.userId)}
+            </span>
+          ),
         )}
       </span>
+      {hasUnreadReplies && (
+        <span
+          data-thread-unread-dot="true"
+          title="Unread replies"
+          className="h-2 w-2 shrink-0 rounded-full bg-[var(--sl-link)]"
+        />
+      )}
       <span className="font-bold text-[var(--sl-link)]">
         {message.replyCount} {message.replyCount === 1 ? "reply" : "replies"}
       </span>
-      <span className="text-[11px] text-[var(--sl-text-muted)]">View thread</span>
-      <ChevronRight className="ml-auto h-3.5 w-3.5 text-[var(--sl-text-muted)] opacity-60 group-hover/thread:opacity-100" />
+      <span className="text-[11px] text-[var(--sl-text-muted)] group-hover/thread:hidden">
+        {lastReplyRel ? `Last reply ${lastReplyRel}` : "View thread"}
+      </span>
+      <span className="hidden text-[11px] text-[var(--sl-text-muted)] group-hover/thread:inline">
+        View thread
+      </span>
+      <ChevronRight className="ml-auto h-3.5 w-3.5 text-[var(--sl-text-muted)] opacity-0 transition-opacity group-hover/thread:opacity-100" />
     </button>
   );
 }

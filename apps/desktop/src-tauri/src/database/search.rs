@@ -187,6 +187,8 @@ mod tests {
             text: text.into(),
             thread_ts: None,
             reply_count: 0,
+            latest_reply_ts: None,
+            reply_users: vec![],
             edited_ts: None,
             deleted: false,
             reactions: vec![],

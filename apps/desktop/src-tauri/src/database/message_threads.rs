@@ -29,6 +29,8 @@ pub(super) fn row_to_message(row: &SqliteRow) -> Message {
         text: row.get::<Option<String>, _>("text").unwrap_or_default(),
         thread_ts: row.get("thread_ts"),
         reply_count: row.get("reply_count"),
+        latest_reply_ts: None,
+        reply_users: vec![],
         edited_ts: row.get("edited_ts"),
         deleted: row.get::<i64, _>("deleted") != 0,
         reactions,

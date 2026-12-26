@@ -26,6 +26,12 @@ export interface MessageAttachment {
   imageUrl: string | null;
 }
 
+export interface ThreadParticipant {
+  userId: string;
+  userName: string | null;
+  avatarUrl: string | null;
+}
+
 export interface Message {
   workspaceId: string;
   channelId: string;
@@ -36,6 +42,8 @@ export interface Message {
   text: string;
   threadTs: string | null;
   replyCount: number;
+  latestReplyTs?: string | null;
+  replyUsers?: ThreadParticipant[];
   editedTs: string | null;
   deleted: boolean;
   reactions: Reaction[];
