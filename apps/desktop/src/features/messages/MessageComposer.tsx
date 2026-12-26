@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { BellOff } from "lucide-react";
 import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
@@ -24,6 +24,7 @@ interface MessageComposerProps {
   sending: boolean;
   compact?: boolean;
   dndNotice?: string | null;
+  footerPrefix?: ReactNode;
   onDraftChange?: (text: string) => void;
   onSend: (text: string) => Promise<boolean>;
   onFileUploaded?: () => void;
@@ -39,6 +40,7 @@ export function MessageComposer({
   sending,
   compact = false,
   dndNotice = null,
+  footerPrefix,
   onDraftChange,
   onSend,
   onFileUploaded,
@@ -202,6 +204,7 @@ export function MessageComposer({
         />
 
         <input ref={fileInputRef} type="file" multiple onChange={handleFilePicked} className="hidden" />
+        {footerPrefix}
         <ComposerFooterBar
           workspaceId={workspaceId}
           showToolbar={showToolbar}

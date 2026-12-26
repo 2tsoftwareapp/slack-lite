@@ -24,15 +24,31 @@ export function SlackInlineTokens({ text, highlightTokens, customEmojis }: Slack
           case "bold":
             return (
               <strong key={idx} className="font-semibold text-[var(--sl-text-primary)]">
-                {renderText(token.value)}
+                {token.value !== text ? (
+                  <SlackInlineTokens text={token.value} highlightTokens={highlightTokens} customEmojis={customEmojis} />
+                ) : (
+                  renderText(token.value)
+                )}
               </strong>
             );
           case "italic":
-            return <em key={idx}>{renderText(token.value)}</em>;
+            return (
+              <em key={idx}>
+                {token.value !== text ? (
+                  <SlackInlineTokens text={token.value} highlightTokens={highlightTokens} customEmojis={customEmojis} />
+                ) : (
+                  renderText(token.value)
+                )}
+              </em>
+            );
           case "strike":
             return (
               <del key={idx} className="opacity-75">
-                {renderText(token.value)}
+                {token.value !== text ? (
+                  <SlackInlineTokens text={token.value} highlightTokens={highlightTokens} customEmojis={customEmojis} />
+                ) : (
+                  renderText(token.value)
+                )}
               </del>
             );
           case "code":

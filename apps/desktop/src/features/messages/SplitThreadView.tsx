@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { formatSlackTs, initialsFrom } from "@/components/ui";
 import { tauriApi } from "@/services/tauri";
 import type { Message } from "@/types";
-import { MessageAttachments } from "./MessageAttachments";
+import { ThreadBroadcastCheckbox } from "@/features/threads/ThreadBroadcastCheckbox";
 import { MessageComposer } from "./MessageComposer";
-import { SlackMessageText } from "./SlackMessageText";
+import { MessageItem } from "./MessageItem";
 
 interface SplitThreadViewProps {
   workspaceId: string;
@@ -116,60 +115,38 @@ export function SplitThreadView({
           </div>
         )}
         {state.error && <p className="text-xs text-[var(--sl-danger-text)]">{state.error}</p>}
-        {state.messages.map((msg, idx) => {
-          const author = msg.userName || msg.userId || "Unknown";
-          return (
-            <div
-              key={msg.ts}
-              className={idx === 0 ? "border-b border-[var(--sl-canvas-border)] pb-2.5" : undefined}
-            >
-              <div className="flex items-start gap-2 text-xs">
-                {msg.avatarUrl ? (
-                  <img src={msg.avatarUrl} alt={author} className="mt-0.5 h-6 w-6 shrink-0 rounded object-cover" />
-                ) : (
-                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[var(--sl-badge-bg)] text-[10px] font-bold text-[var(--sl-text-primary)]">
-                    {initialsFrom(author)}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="font-bold text-[var(--sl-text-primary)]">{author}</span>
-                    <span className="font-mono text-[10px] text-[var(--sl-text-muted)]">
-                      {formatSlackTs(msg.ts)}
-                    </span>
-                  </div>
-                  <SlackMessageText
-                    text={msg.text}
-                    hasAttachments={msg.files.length > 0 || msg.attachments.length > 0}
-                  />
-                  <MessageAttachments
-                    workspaceId={workspaceId}
-                    files={msg.files}
-                    attachments={msg.attachments}
-                  />
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {state.messages.map((msg, idx) => (
+          <div
+            key={msg.ts}
+            className={idx === 0 ? "border-b border-[var(--sl-canvas-border)] pb-2" : undefined}
+          >
+            <MessageItem
+              message={msg}
+              compact={false}
+              inThread
+              isOwn={false}
+              ownUserId={null}
+              onAddReaction={(ts, name) => void tauriApi.addReaction(workspaceId, channelId, ts, name)}
+            />
+          </div>
+        ))}
       </div>
 
       <MessageComposer
         workspaceId={workspaceId}
         channelId={channelId}
-        placeholder="Reply in thread..."
+        compact
+        placeholder="Reply to thread..."
         sending={state.sending}
+        footerPrefix={
+          <ThreadBroadcastCheckbox
+            checked={state.alsoSend}
+            channelName={channelLabel.replace(/^#/, "")}
+            onChange={(checked) => setState((s) => ({ ...s, alsoSend: checked }))}
+          />
+        }
         onSend={handleSendReply}
       />
-      <label className="flex cursor-pointer items-center gap-1.5 px-3 pb-2 text-[11px] text-[var(--sl-text-secondary)] select-none">
-        <input
-          type="checkbox"
-          checked={state.alsoSend}
-          onChange={(e) => setState((s) => ({ ...s, alsoSend: e.target.checked }))}
-          className="h-3 w-3 rounded border-[var(--sl-canvas-border)] accent-[var(--sl-link)]"
-        />
-        <span>Also send to {channelLabel}</span>
-      </label>
     </div>
   );
 }

@@ -25,24 +25,25 @@ interface MessageItemProps {
   ownUserId: string | null;
   focused?: boolean;
   isUnreadStart?: boolean;
+  inThread?: boolean;
   highlightTokens?: string[];
-  dateDivider: string | null;
-  dateOptions: DateJumpOption[];
-  onJumpToTs: (ts: string) => void;
+  dateDivider?: string | null;
+  dateOptions?: DateJumpOption[];
+  onJumpToTs?: (ts: string) => void;
   onJumpToDate?: (target: DateJumpTarget) => void;
   onAddReaction: (ts: string, name: string) => void;
-  onOpenThread: (threadTs: string) => void;
-  onForward: (message: Message) => void;
-  onPin: (ts: string) => void;
+  onOpenThread?: (threadTs: string) => void;
+  onForward?: (message: Message) => void;
+  onPin?: (ts: string) => void;
   onMarkUnread?: (ts: string) => void;
   onClearUnread?: () => void;
-  onEdit: (ts: string, text: string) => Promise<boolean>;
-  onDelete: (ts: string) => void;
+  onEdit?: (ts: string, text: string) => Promise<boolean>;
+  onDelete?: (ts: string) => void;
 }
 
 export const MessageItem = memo(function MessageItem({
-  message, compact, isOwn, ownUserId, focused = false, isUnreadStart = false,
-  highlightTokens, dateDivider, dateOptions, onJumpToTs, onJumpToDate, onAddReaction,
+  message, compact, isOwn, ownUserId, focused = false, isUnreadStart = false, inThread = false,
+  highlightTokens, dateDivider = null, dateOptions = [], onJumpToTs, onJumpToDate, onAddReaction,
   onOpenThread, onForward, onPin, onMarkUnread, onClearUnread, onEdit, onDelete,
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
@@ -96,21 +97,23 @@ export const MessageItem = memo(function MessageItem({
   };
 
   const menuActions = {
-    isOwn, copied, saved: isSaved, isFollowingThread,
-    onReply: () => onOpenThread(threadRootTs),
+    isOwn: Boolean(isOwn && (onEdit || onDelete)),
+    copied, saved: isSaved, isFollowingThread,
+    onReply: onOpenThread ? () => onOpenThread(threadRootTs) : () => {},
     onToggleFollowThread: () => toggleFollowThread(message.workspaceId, message.channelId, threadRootTs, isOwn),
     onRemind: () => setRemindOpen(true),
-    onForward: () => onForward(message),
+    onForward: onForward ? () => onForward(message) : () => {},
     onSave: () => toggleSaveMessage(message),
-    onPin: () => onPin(message.ts),
+    onPin: onPin ? () => onPin(message.ts) : () => {},
     onMarkUnread: onMarkUnread ? () => onMarkUnread(message.ts) : undefined,
     onCopy: handleCopy, onCopyLink: handleCopyLink,
-    onEdit: () => setEditing(true), onDelete: () => onDelete(message.ts),
+    onEdit: () => { if (onEdit) setEditing(true); },
+    onDelete: () => { onDelete?.(message.ts); },
   };
 
   return (
     <div>
-      {dateDivider && (
+      {dateDivider && onJumpToTs && (
         <MessageDateDivider label={dateDivider} dateOptions={dateOptions} onJumpToTs={onJumpToTs} onJumpToDate={onJumpToDate} />
       )}
       {isUnreadStart && <MessageUnreadDivider onClear={onClearUnread} />}
@@ -171,7 +174,7 @@ export const MessageItem = memo(function MessageItem({
           </div>
         )}
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
           {!isCompactMode && !compact && (
             <div className="flex items-baseline gap-2">
               <span className="text-[15px] font-bold leading-snug text-[var(--sl-text-primary)]">
@@ -186,7 +189,7 @@ export const MessageItem = memo(function MessageItem({
             </div>
           )}
 
-          {editing ? (
+          {editing && onEdit ? (
             <MessageEditBox
               initialText={message.text}
               onSave={(text) => onEdit(message.ts, text)}
@@ -210,7 +213,7 @@ export const MessageItem = memo(function MessageItem({
                 </div>
               )}
               {message.editedTs && <EditedBadgeTooltip editedTs={message.editedTs} />}
-              <MessageOptimisticStatus message={message} onDelete={onDelete} />
+              {onDelete && <MessageOptimisticStatus message={message} onDelete={onDelete} />}
             </div>
           )}
 
@@ -219,7 +222,9 @@ export const MessageItem = memo(function MessageItem({
             files={message.files} attachments={message.attachments} highlightTokens={highlightTokens}
           />
           <MessageReactionsBar reactions={visibleReactions} ownUserId={ownUserId} onReact={(name) => onAddReaction(message.ts, name)} />
-          <MessageThreadSummary message={message} displayName={displayName} onOpenThread={onOpenThread} />
+          {!inThread && onOpenThread && (
+            <MessageThreadSummary message={message} displayName={displayName} onOpenThread={onOpenThread} />
+          )}
         </div>
 
         {!editing && !isSending && !isFailed && (
