@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
+  Bell,
+  BellOff,
   Bookmark,
   Check,
   Copy,
@@ -18,7 +20,9 @@ export interface MessageMenuActions {
   isOwn: boolean;
   copied: boolean;
   saved?: boolean;
+  isFollowingThread?: boolean;
   onReply?: () => void;
+  onToggleFollowThread?: () => void;
   onForward?: () => void;
   onSave?: () => void;
   onPin: () => void;
@@ -48,7 +52,9 @@ export function MessageContextMenu({
   isOwn,
   copied,
   saved = false,
+  isFollowingThread = false,
   onReply,
+  onToggleFollowThread,
   onForward,
   onSave,
   onPin,
@@ -139,6 +145,16 @@ export function MessageContextMenu({
         </button>
       )}
       {includeQuickActions && <div className="my-1 h-px bg-[var(--sl-canvas-border)]" />}
+      {onToggleFollowThread && (
+        <button type="button" onClick={run(onToggleFollowThread)} className={itemCls}>
+          {isFollowingThread ? (
+            <BellOff className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
+          ) : (
+            <Bell className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
+          )}
+          {isFollowingThread ? "Unfollow thread" : "Follow thread"}
+        </button>
+      )}
       {onMarkUnread && (
         <button
           type="button"

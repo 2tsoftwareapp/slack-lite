@@ -88,7 +88,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Right-sidebar Thread panel with full WYSIWYG composer & reactions
 - [x] Threads overview, Saved items, and Activity sidebar views
 - [x] **Thread broadcast** (`"Also send to #channel"` checkbox when replying in a thread → `chat.postMessage` with `reply_broadcast: true`, optimistic sync to both thread & channel)
-- [ ] **Follow / Unfollow thread** notifications toggle
+- [x] **Follow / Unfollow thread** notifications toggle (Thread panel header bell toggle + message context menu, persisted per workspace and wired into real-time desktop notifications)
 - [ ] **Rich thread preview bar** on root messages (participant avatars, unread reply indicator, relative last-reply time)
 - [ ] **Full "Later" workflow** synced with Slack (`In Progress` / `Archived` / `Completed` tabs, due dates, mark complete)
 - [ ] **Reminders** (`"Remind me about this"` in 20m / 1h / 3h / Tomorrow / Next week / Custom, `/remind` parser, list/snooze/complete reminders)
@@ -182,7 +182,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | Phase | Status | Priority | Focus Area | Key Deliverables |
 | --- | --- | --- | --- | --- |
 | **Phase 1** | ✅ **Done** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, SQLite offline outbox queue |
-| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + window drag-and-drop, ✅ Optimistic delivery, ✅ Jump to date, ✅ Rich link unfurls, ✅ Edit tooltip & system banners, ✅ Composer Enter behavior, ✅ Quick Polls, ✅ Thread broadcast (`reply_broadcast`); remaining: Follow/Unfollow thread, Who-reacted tooltip, `↑` edit-last-message |
+| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + window drag-and-drop, ✅ Optimistic delivery, ✅ Jump to date, ✅ Rich link unfurls, ✅ Edit tooltip & system banners, ✅ Composer Enter behavior, ✅ Quick Polls, ✅ Thread broadcast (`reply_broadcast`), ✅ Follow/Unfollow thread notifications; remaining: Who-reacted tooltip, `↑` edit-last-message |
 | **Phase 3** | 🚧 **In Progress** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ `/status` & `/dnd` slash commands; remaining: Interactive User Profile popover/drawer, Set/Clear Status UI, DND schedule UI, clickable notification deep-jump, `"My Keywords"` triggers |
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | 📋 **Planned** | **P1** | **Reminders, Later & Power Search** | Full Reminders (`/remind` ✅ + message reminder menu), synced Later (`In Progress`/`Completed`), search modifier autocomplete (`from:`/`in:`/`has:`/`before:`/`after:`), in-channel `⌘F`, multi-file gallery carousel & image lightbox |

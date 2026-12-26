@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, Loader2, SmilePlus, X } from "lucide-react";
+import { AlertTriangle, Bell, BellOff, Loader2, SmilePlus, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
+import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
 import { tokenizeQuery } from "@/lib/searchHits";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
@@ -40,6 +41,15 @@ export function ThreadPanel() {
     side: "right",
   });
   const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? null;
+  const followOverride = useThreadFollowStore((s) =>
+    activeWorkspaceId && activeChannelId && activeThreadTs
+      ? (s.byWorkspace[activeWorkspaceId]?.[`${activeChannelId}:${activeThreadTs}`] ??
+          s.getOverride(activeWorkspaceId, activeChannelId, activeThreadTs))
+      : null,
+  );
+  const toggleFollow = useThreadFollowStore((s) => s.toggleFollow);
+  const participated = Boolean(ownUserId && threadMessages.some((m) => m.userId === ownUserId));
+  const isFollowing = resolveThreadFollowed(followOverride, participated);
   const activeConv = conversations.find((c) => c.id === activeChannelId) ?? null;
   const broadcastLabel =
     activeConv && activeConv.conversationType !== "im" && activeConv.conversationType !== "mpim"
@@ -69,13 +79,36 @@ export function ThreadPanel() {
       />
       <div className="flex h-12 items-center justify-between border-b border-[var(--sl-canvas-border)] px-4">
         <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Thread</h2>
-        <button
-          type="button"
-          onClick={closeThread}
-          className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          {activeWorkspaceId && activeChannelId && (
+            <button
+              type="button"
+              data-thread-follow-btn="true"
+              data-thread-followed={isFollowing ? "true" : "false"}
+              title={
+                isFollowing
+                  ? "Turn off notifications for replies"
+                  : "Get notified about new replies"
+              }
+              onClick={() => toggleFollow(activeWorkspaceId, activeChannelId, activeThreadTs, participated)}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                isFollowing
+                  ? "border-[var(--sl-link)]/50 bg-[var(--sl-link)]/10 text-[var(--sl-link)] hover:bg-[var(--sl-link)]/20"
+                  : "border-[var(--sl-canvas-border)] text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+              }`}
+            >
+              {isFollowing ? <Bell className="h-3 w-3" /> : <BellOff className="h-3 w-3" />}
+              {isFollowing ? "Following" : "Follow"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={closeThread}
+            className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">

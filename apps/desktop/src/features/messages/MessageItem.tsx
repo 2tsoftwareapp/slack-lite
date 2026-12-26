@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
 import { useAppStore } from "@/stores/useAppStore";
+import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { SlackMessageText } from "./SlackMessageText";
 import { MessageAttachments } from "./MessageAttachments";
@@ -57,6 +58,13 @@ export const MessageItem = memo(function MessageItem({
     ),
   );
   const toggleSaveMessage = useAppStore((s) => s.toggleSaveMessage);
+  const threadRootTs = message.threadTs || message.ts;
+  const followOverride = useThreadFollowStore((s) =>
+    s.byWorkspace[message.workspaceId]?.[`${message.channelId}:${threadRootTs}`] ??
+    s.getOverride(message.workspaceId, message.channelId, threadRootTs),
+  );
+  const toggleFollowThread = useThreadFollowStore((s) => s.toggleFollow);
+  const isFollowingThread = resolveThreadFollowed(followOverride, isOwn);
 
   const displayName = message.userName || message.userId || "Unknown";
   const hasAttachments = message.files.length > 0 || message.attachments.length > 0;
@@ -89,7 +97,10 @@ export const MessageItem = memo(function MessageItem({
     isOwn,
     copied,
     saved: isSaved,
-    onReply: () => onOpenThread(message.threadTs || message.ts),
+    isFollowingThread,
+    onReply: () => onOpenThread(threadRootTs),
+    onToggleFollowThread: () =>
+      toggleFollowThread(message.workspaceId, message.channelId, threadRootTs, isOwn),
     onForward: () => onForward(message),
     onSave: () => toggleSaveMessage(message),
     onPin: () => onPin(message.ts),

@@ -6,6 +6,7 @@ import {
   getNotificationPrefs,
   shouldDeliverChannelNotification,
 } from "@/lib/notificationPrefs";
+import { useThreadFollowStore } from "@/lib/threadFollowStore";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { mergeWithPendingOptimistic } from "@/stores/slices/optimisticMessage";
 import type { Message, RealtimeEvent } from "@/types";
@@ -169,6 +170,9 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
       const conv = state.conversations.find((c) => c.id === event.channelId);
       const isDm = conv?.conversationType === "im" || conv?.conversationType === "mpim";
       const mentionsSelf = Boolean(ws?.userId && event.text.includes(`<@${ws.userId}`));
+      const threadFollow = event.threadTs
+        ? useThreadFollowStore.getState().getOverride(wsId, event.channelId, event.threadTs)
+        : null;
       if (
         !shouldDeliverChannelNotification({
           globalMode: prefs.mode,
@@ -176,6 +180,7 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
           isMuted: muted.has(event.channelId),
           isDm,
           mentionsSelf,
+          threadFollow,
         })
       ) {
         return;

@@ -83,9 +83,12 @@ export function shouldDeliverChannelNotification(params: {
   isMuted: boolean;
   isDm: boolean;
   mentionsSelf: boolean;
+  threadFollow?: "following" | "unfollowed" | null;
 }): boolean {
-  const { globalMode, override, isMuted, isDm, mentionsSelf } = params;
+  const { globalMode, override, isMuted, isDm, mentionsSelf, threadFollow } = params;
   if (globalMode === "off" || isMuted) return false;
+  if (threadFollow === "unfollowed") return false;
+  if (threadFollow === "following") return true;
   if (override === "nothing") return false;
   if (override === "all") return true;
   if (override === "mentions") return isDm || mentionsSelf;
