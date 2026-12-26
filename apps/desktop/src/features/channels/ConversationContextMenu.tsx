@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Bell, BellOff, CheckCheck, Copy, Link2, LogOut, Star } from "lucide-react";
+import { Bell, BellOff, CheckCheck, Columns2, Copy, Link2, LogOut, Star } from "lucide-react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import type { Conversation } from "@/types";
@@ -13,6 +13,7 @@ interface ConversationContextMenuProps {
   muted: boolean;
   onClose: () => void;
   onMarkRead: () => void;
+  onOpenSplit: () => void;
   onToggleStar: () => void;
   onToggleMute: () => void;
   onLeave: () => void;
@@ -27,6 +28,7 @@ export function ConversationContextMenu({
   muted,
   onClose,
   onMarkRead,
+  onOpenSplit,
   onToggleStar,
   onToggleMute,
   onLeave,
@@ -69,6 +71,17 @@ export function ConversationContextMenu({
           Mark as read
         </button>
       )}
+      <button
+        type="button"
+        onClick={() => {
+          onOpenSplit();
+          onClose();
+        }}
+        className={itemCls}
+      >
+        <Columns2 className="h-3.5 w-3.5" />
+        Open in split view
+      </button>
       <button
         type="button"
         onClick={() => {

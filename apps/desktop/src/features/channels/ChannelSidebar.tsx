@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
+import { useSplitViewStore } from "@/lib/splitViewStore";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation, SidebarSectionInfo } from "@/types";
 import { ConversationContextMenu } from "./ConversationContextMenu";
@@ -160,6 +161,7 @@ export function ChannelSidebar() {
           muted={mutedIds.has(ui.contextMenu.conv.id)}
           onClose={() => setUi((prev) => ({ ...prev, contextMenu: null }))}
           onMarkRead={() => void store.markChannelRead(ui.contextMenu!.conv.id)}
+          onOpenSplit={() => useSplitViewStore.getState().openSplit(ui.contextMenu!.conv.id)}
           onToggleStar={() =>
             void store.toggleStarConversation(
               ui.contextMenu!.conv.id,

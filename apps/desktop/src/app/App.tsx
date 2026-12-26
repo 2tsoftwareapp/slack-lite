@@ -5,6 +5,7 @@ import { TopNavBar } from "@/features/layout/TopNavBar";
 import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
 import { ChannelSidebar } from "@/features/channels/ChannelSidebar";
 import { MessagePane } from "@/features/messages/MessagePane";
+import { SplitChannelPane } from "@/features/messages/SplitChannelPane";
 import { ThreadPanel } from "@/features/threads/ThreadPanel";
 import { BrowseChannelsModal } from "@/features/sidebar-views/BrowseChannelsModal";
 import { NewDmModal } from "@/features/sidebar-views/NewDmModal";
@@ -109,6 +110,7 @@ export function App() {
             <>
               <ChannelSidebar />
               {renderMainWorkspaceView()}
+              <SplitChannelPane />
               <ThreadPanel />
             </>
           )}

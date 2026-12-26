@@ -58,7 +58,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Mark as unread** from any specific message (`Option+Click` / message menu → `conversations.mark`) + red `"New"` unread divider line
 - [x] **Per-channel notification overrides** (`Default` / `All messages` / `Mentions` / `Nothing`, independent of Mute, wired into both WebSocket & poller notifications)
 - [x] **Slack Connect** external org `EXT` badges, external organization banner, invite external partners (`conversations.inviteShared`), and accept/decline pending invites (`conversations.listConnectInvites` / `acceptSharedInvite` / `declineSharedInvite`)
-- [ ] **Split view / multi-window** (open a second channel, DM, or thread side-by-side or in a separate OS window)
+- [x] **Split view / multi-window** (resizable side-by-side secondary channel/DM pane with independent composer, Swap with main, and sidebar context menu)
 
 ### 4. Messaging, Rich Composer & Formatting
 - [x] Virtualized message timeline with automatic scroll-to-top pagination (seamlessly bridges into >90-day local SQLite archive)
