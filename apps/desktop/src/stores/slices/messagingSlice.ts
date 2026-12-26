@@ -3,8 +3,10 @@ import { tauriApi } from "@/services/tauri";
 import {
   getCachedChannelPage,
   loadLastChannelMap,
+  pickPreferredChannelId,
   saveLastChannelMap,
   setCachedChannelPage,
+  setCachedConversations,
 } from "./channelCache";
 import { createMessageMutations } from "./messageMutations";
 import type { AppSliceCreator, MessagingSlice } from "./types";
@@ -33,23 +35,21 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
       mode: "latest",
       timeoutMs: 30_000,
       onStart: (conversationsReq) =>
-        set({ conversationsReq, loadingConversations: true, messageError: null }),
+        set((state) => ({
+          conversationsReq,
+          loadingConversations: forceRefresh || state.conversations.length === 0,
+          messageError: null,
+        })),
       task: () => tauriApi.listConversations(workspaceId, forceRefresh),
       onSuccess: (conversations, conversationsReq) => {
+        setCachedConversations(workspaceId, conversations);
         if (get().activeWorkspaceId !== workspaceId) return;
         const candidate = get().activeChannelId ?? get().lastChannelByWorkspace[workspaceId] ?? null;
-        const stillPresent = candidate ? conversations.some((c) => c.id === candidate) : false;
-        const preferred =
-          conversations.find((c) => c.isMember && c.name.toLowerCase() === "general") ??
-          conversations.find((c) => c.isMember) ??
-          conversations[0] ??
-          null;
-
         set({
           conversations,
           conversationsReq,
           loadingConversations: false,
-          activeChannelId: stillPresent ? candidate : (preferred?.id ?? null),
+          activeChannelId: pickPreferredChannelId(conversations, candidate),
         });
       },
       onError: (err, conversationsReq) => {

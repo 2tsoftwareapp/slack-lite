@@ -1,6 +1,11 @@
 import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
 import { clearImagePreviewCache } from "@/features/files/imagePreviewCache";
 import { tauriApi } from "@/services/tauri";
+import {
+  getCachedChannelPage,
+  getCachedConversations,
+  pickPreferredChannelId,
+} from "./channelCache";
 import { createSessionValidationActions } from "./sessionValidationActions";
 import type { AppSliceCreator, WorkspaceSlice } from "./types";
 
@@ -41,7 +46,7 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
     void get().refreshMetrics();
     const activeId = get().activeWorkspaceId;
     if (result.ok && activeId) {
-      await get().validateActiveSession();
+      void get().validateActiveSession();
       await get().loadConversations(activeId, false);
     } else {
       await get().refreshBrowsers();
@@ -76,6 +81,15 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
       "session:validate",
     );
 
+    const cachedConvs = getCachedConversations(workspaceId) ?? [];
+    const cachedChannelId = pickPreferredChannelId(
+      cachedConvs,
+      get().lastChannelByWorkspace[workspaceId] ?? null,
+    );
+    const cachedPage = cachedChannelId
+      ? getCachedChannelPage(workspaceId, cachedChannelId)
+      : undefined;
+
     const result = await runAsyncAction({
       key: "workspace:select",
       mode: "latest",
@@ -88,13 +102,17 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
           })),
           activeWorkspaceId: workspaceId,
           activePanel: "messages",
-          conversations: [],
+          conversations: cachedConvs,
           conversationsReq: idleState(),
-          loadingConversations: false,
-          activeChannelId: null,
+          loadingConversations: cachedConvs.length === 0,
+          activeChannelId: cachedChannelId,
           navHistory: [],
           navIndex: -1,
-          messages: [],
+          messages: cachedPage ? cachedPage.messages : [],
+          messagesCursor: cachedPage ? cachedPage.nextCursor : null,
+          messagesHasMore: cachedPage ? cachedPage.hasMore : false,
+          messagesHasNewer: cachedPage ? Boolean(cachedPage.hasNewer) : false,
+          messagesFromCache: Boolean(cachedPage),
           messagesReq: idleState(),
           loadMoreReq: idleState(),
           loadingMessages: false,
@@ -119,7 +137,8 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
     });
 
     if (result.ok && get().activeWorkspaceId === workspaceId) {
-      await get().validateActiveSession();
+      // Run session validation in parallel so sidebar conversations hydrate immediately from SQLite.
+      void get().validateActiveSession();
       await get().loadConversations(workspaceId, false);
       void get().refreshMetrics();
     }

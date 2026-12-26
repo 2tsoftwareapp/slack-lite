@@ -1,8 +1,30 @@
-import type { MessagePage } from "@/types";
+import type { Conversation, MessagePage } from "@/types";
 
 const MAX_CHANNEL_CACHE = 15;
 const LAST_CHANNEL_STORAGE_KEY = "slacklite:last-channel-by-workspace";
 const channelPageCache = new Map<string, MessagePage>();
+const conversationsCache = new Map<string, Conversation[]>();
+
+export function getCachedConversations(workspaceId: string): Conversation[] | undefined {
+  return conversationsCache.get(workspaceId);
+}
+
+export function setCachedConversations(workspaceId: string, conversations: Conversation[]): void {
+  conversationsCache.set(workspaceId, conversations);
+}
+
+export function pickPreferredChannelId(
+  conversations: Conversation[],
+  candidateId: string | null,
+): string | null {
+  if (candidateId && conversations.some((c) => c.id === candidateId)) return candidateId;
+  const preferred =
+    conversations.find((c) => c.isMember && c.name.toLowerCase() === "general") ??
+    conversations.find((c) => c.isMember) ??
+    conversations[0] ??
+    null;
+  return preferred?.id ?? null;
+}
 
 export function loadLastChannelMap(): Record<string, string> {
   try {
