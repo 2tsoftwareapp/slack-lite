@@ -32,7 +32,6 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Native OS cookie decryption + ephemeral Tauri Webview sign-in fallback
 - [x] Multi-workspace switching & session health validation / auto-recovery
 - [x] OS Keychain credential storage (`keyring`) + `ZeroizeOnDrop` & redacted `Debug` logs (zero secrets in React or SQLite)
-- [ ] Official OAuth 2.0 `SlackProvider` implementation (for public/approved Slack App distribution)
 - [ ] Firefox / Safari session import support
 - [ ] Enterprise Grid organization view & org-wide unified workspace switcher
 - [ ] Corporate proxy / custom CA certificate network settings
@@ -191,7 +190,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | **Phase 5** | **P1** | **Reminders, Later & Power Search** | Full Reminders (`/remind` + message reminder menu), synced Later (`In Progress`/`Completed`), search modifier autocomplete (`from:`/`in:`/`has:`/`before:`/`after:`), in-channel `⌘F`, multi-file gallery carousel & image lightbox |
 | **Phase 6** | **P2** | **System Tray, Native OS & Distribution** | Menu bar / system tray with unread badge, Dock/Taskbar badge, minimize-to-tray, launch-at-login, `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |
 | **Phase 7** | **P2** | **Interactive Apps & Block Kit** | Live slash command execution, clickable Block Kit buttons/selects/pickers, App Modals & App Home views, custom emoji upload, GIF picker |
-| **Phase 8** | **P3** | **Media, Collaboration & Enterprise** | Voice/Video Clips, Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, Split view / multi-window, Enterprise Grid, Official OAuth 2.0 `SlackProvider`, i18n & Accessibility |
+| **Phase 8** | **P3** | **Media, Collaboration & Enterprise** | Voice/Video Clips, Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, Split view / multi-window, Enterprise Grid, i18n & Accessibility |
 
 ---
 
