@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { BellOff, Bot, Hash, Loader2, Lock, Pencil, Star, Users } from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
+import { useRealtimeStore } from "@/lib/realtimeStore";
 import { formatConversationName } from "./formatConversationName";
 import type { Conversation } from "@/types";
 
@@ -36,6 +37,11 @@ export function ConversationRow({
   const isIm = conversation.conversationType === "im";
   const isMpim = conversation.conversationType === "mpim";
   const unread = !active && !muted && (conversation.hasUnreads || conversation.mentionCount > 0);
+  const presence = useRealtimeStore((s) =>
+    isIm && conversation.dmUserId && !conversation.isBot
+      ? s.presenceByUser[conversation.dmUserId]
+      : undefined,
+  );
 
   // Auto-scroll active channel into view when navigated via Cmd+K or Alt+Up/Down.
   useEffect(() => {
@@ -77,19 +83,32 @@ export function ConversationRow({
         )}
       >
         {isIm ? (
-          conversation.avatarUrl ? (
-            <img
-              src={conversation.avatarUrl}
-              alt={displayName}
-              className="h-4.5 w-4.5 shrink-0 rounded object-cover"
-            />
-          ) : conversation.isBot ? (
-            <Bot className="h-4 w-4 shrink-0 opacity-85" />
-          ) : (
-            <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded bg-black/25 text-[9px] font-bold">
-              {initialsFrom(displayName)}
-            </span>
-          )
+          <span className="relative flex h-4.5 w-4.5 shrink-0 items-center justify-center">
+            {conversation.avatarUrl ? (
+              <img
+                src={conversation.avatarUrl}
+                alt={displayName}
+                className="h-4.5 w-4.5 rounded object-cover"
+              />
+            ) : conversation.isBot ? (
+              <Bot className="h-4 w-4 opacity-85" />
+            ) : (
+              <span className="flex h-4.5 w-4.5 items-center justify-center rounded bg-black/25 text-[9px] font-bold">
+                {initialsFrom(displayName)}
+              </span>
+            )}
+            {presence && (
+              <span
+                title={presence === "active" ? "Active" : "Away"}
+                className={cn(
+                  "absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full border",
+                  presence === "active"
+                    ? "border-[var(--sl-sidebar-bg)] bg-[var(--sl-presence-online)]"
+                    : "border-[var(--sl-sidebar-text-muted)] bg-[var(--sl-sidebar-bg)]",
+                )}
+              />
+            )}
+          </span>
         ) : isMpim ? (
           <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded bg-black/25 font-mono text-[10px] font-semibold">
             {conversation.numMembers ? conversation.numMembers : <Users className="h-3 w-3" />}

@@ -295,6 +295,19 @@ export const tauriApi = {
   getRealtimeStatus: () =>
     invokeRust<RealtimeStatus>("get_realtime_status", undefined, { silent: true }),
 
+  subscribePresence: (userIds: string[]) =>
+    invokeRust<void>("subscribe_presence", { userIds }, { silent: true }),
+
+  getUsersPresence: (workspaceId: string, userIds: string[]) =>
+    invokeRust<Record<string, string>>(
+      "get_users_presence",
+      { workspaceId, userIds },
+      { silent: true },
+    ),
+
+  setUserPresence: (workspaceId: string, presence: "auto" | "away") =>
+    invokeRust<string>("set_user_presence", { workspaceId, presence }),
+
   onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
     listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),
 

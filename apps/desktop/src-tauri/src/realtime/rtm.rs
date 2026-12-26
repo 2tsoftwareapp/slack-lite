@@ -5,6 +5,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde_json::json;
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter};
+use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::Message as WsMessage;
@@ -24,6 +25,7 @@ const MAX_BACKOFF_SECS: u64 = 30;
 struct ActiveConnection {
     workspace_id: String,
     connected: bool,
+    tx: mpsc::UnboundedSender<String>,
     task: JoinHandle<()>,
 }
 
@@ -69,17 +71,31 @@ impl RealtimeManager {
             prev.task.abort();
         }
 
+        let (tx, rx) = mpsc::unbounded_channel::<String>();
         let inner = self.inner.clone();
         let ws_id_for_task = workspace_id.clone();
         let task = tauri::async_runtime::spawn(async move {
-            run_rtm_loop(ws_id_for_task, app, cred_store, inner).await;
+            run_rtm_loop(ws_id_for_task, app, cred_store, inner, rx).await;
         });
 
         *guard = Some(ActiveConnection {
             workspace_id,
             connected: false,
+            tx,
             task,
         });
+    }
+
+    pub fn subscribe_presence(&self, user_ids: Vec<String>) {
+        if user_ids.is_empty() {
+            return;
+        }
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(conn) = guard.as_ref() {
+            let ids: Vec<String> = user_ids.into_iter().take(100).collect();
+            let payload = json!({ "type": "presence_sub", "ids": ids }).to_string();
+            let _ = conn.tx.send(payload);
+        }
     }
 }
 
@@ -137,11 +153,12 @@ async fn run_rtm_loop(
     app: AppHandle,
     cred_store: CredentialStore,
     inner: Arc<Mutex<Option<ActiveConnection>>>,
+    mut rx: mpsc::UnboundedReceiver<String>,
 ) {
     let mut backoff_secs: u64 = 2;
 
     loop {
-        match connect_and_stream(&workspace_id, &app, &cred_store, &inner).await {
+        match connect_and_stream(&workspace_id, &app, &cred_store, &inner, &mut rx).await {
             Ok(()) => {
                 backoff_secs = 2;
             }
@@ -174,6 +191,7 @@ async fn connect_and_stream(
     app: &AppHandle,
     cred_store: &CredentialStore,
     inner: &Arc<Mutex<Option<ActiveConnection>>>,
+    rx: &mut mpsc::UnboundedReceiver<String>,
 ) -> AppResult<()> {
     let (wss_url, cookie_header) = fetch_rtm_wss_url(workspace_id, cred_store).await?;
 
@@ -209,6 +227,9 @@ async fn connect_and_stream(
 
     loop {
         tokio::select! {
+            Some(outgoing) = rx.recv() => {
+                let _ = sink.send(WsMessage::Text(outgoing.into())).await;
+            }
             _ = ping_interval.tick() => {
                 let payload = json!({ "id": ping_id, "type": "ping" }).to_string();
                 ping_id += 1;

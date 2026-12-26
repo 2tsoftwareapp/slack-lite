@@ -13,6 +13,7 @@ interface RealtimeUiState {
   recordTyping: (channelId: string, userId: string) => void;
   pruneTyping: (now?: number) => void;
   setPresence: (userId: string, presence: string) => void;
+  setPresenceMap: (entries: Record<string, string>) => void;
   reset: () => void;
 }
 
@@ -54,6 +55,11 @@ export const useRealtimeStore = create<RealtimeUiState>((set) => ({
   setPresence: (userId, presence) =>
     set((state) => ({
       presenceByUser: { ...state.presenceByUser, [userId]: presence },
+    })),
+
+  setPresenceMap: (entries) =>
+    set((state) => ({
+      presenceByUser: { ...state.presenceByUser, ...entries },
     })),
 
   reset: () => set({ connected: false, typingByChannel: {}, presenceByUser: {} }),

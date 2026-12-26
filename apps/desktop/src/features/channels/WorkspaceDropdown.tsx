@@ -3,6 +3,8 @@ import { Check, ChevronDown, Plus, RefreshCw, Settings, SquarePen } from "lucide
 import { cn, initialsFrom } from "@/components/ui";
 import { KEYS, formatShortcut } from "@/lib/keyboard";
 import { useKeyListener } from "@/hooks/useKeyListener";
+import { useRealtimeStore } from "@/lib/realtimeStore";
+import { tauriApi } from "@/services/tauri";
 import type { SessionStatus, Workspace } from "@/types";
 
 interface WorkspaceDropdownProps {
@@ -29,7 +31,26 @@ export function WorkspaceDropdown({
   onOpenImport,
 }: WorkspaceDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [updatingPresence, setUpdatingPresence] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const ownPresence = useRealtimeStore((s) =>
+    activeWorkspace.userId ? s.presenceByUser[activeWorkspace.userId] : undefined,
+  );
+  const isAway = ownPresence === "away";
+
+  const handleTogglePresence = async () => {
+    if (updatingPresence) return;
+    const target = isAway ? "auto" : "away";
+    setUpdatingPresence(true);
+    try {
+      const next = await tauriApi.setUserPresence(activeWorkspace.id, target);
+      if (activeWorkspace.userId) {
+        useRealtimeStore.getState().setPresence(activeWorkspace.userId, next);
+      }
+    } finally {
+      setUpdatingPresence(false);
+    }
+  };
 
   useKeyListener({
     key: KEYS.ESCAPE,
@@ -113,6 +134,28 @@ export function WorkspaceDropdown({
               {activeWorkspace.domain ? `${activeWorkspace.domain}.slack.com` : activeWorkspace.id}
               {activeWorkspace.userName ? ` · @${activeWorkspace.userName}` : ""}
             </p>
+            <button
+              type="button"
+              disabled={updatingPresence}
+              onClick={() => void handleTogglePresence()}
+              className="mt-2 flex w-full items-center gap-2 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
+            >
+              <span
+                className={cn(
+                  "h-2.5 w-2.5 shrink-0 rounded-full border",
+                  isAway
+                    ? "border-[var(--sl-text-muted)] bg-transparent"
+                    : "border-transparent bg-[var(--sl-presence-online)]",
+                )}
+              />
+              <span>
+                {updatingPresence
+                  ? "Updating status…"
+                  : isAway
+                    ? "Set yourself as active"
+                    : "Set yourself as away"}
+              </span>
+            </button>
           </div>
 
           <div className="max-h-60 overflow-y-auto py-1">

@@ -81,23 +81,17 @@ function handleRealtimeEvent(event: RealtimeEvent): void {
     case "connected":
       rt.setConnected(true);
       return;
-
     case "disconnected":
       rt.setConnected(false);
       return;
-
     case "user_typing": {
       const ownUserId = state.workspaces.find((w) => w.id === wsId)?.userId;
-      if (event.userId !== ownUserId) {
-        rt.recordTyping(event.channelId, event.userId);
-      }
+      if (event.userId !== ownUserId) rt.recordTyping(event.channelId, event.userId);
       return;
     }
-
     case "presence_change":
       rt.setPresence(event.userId, event.presence);
       return;
-
     case "channel_marked":
       useAppStore.setState({
         conversations: state.conversations.map((c) =>
@@ -194,6 +188,8 @@ function handleRealtimeEvent(event: RealtimeEvent): void {
 export function useRealtimeEvents(): void {
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const bootstrapped = useAppStore((s) => s.bootstrapped);
+  const conversations = useAppStore((s) => s.conversations);
+  const workspaces = useAppStore((s) => s.workspaces);
 
   useEffect(() => {
     if (!bootstrapped || !activeWorkspaceId) {
@@ -221,4 +217,29 @@ export function useRealtimeEvents(): void {
       if (unlisten) unlisten();
     };
   }, [activeWorkspaceId, bootstrapped]);
+
+  // Seed initial presence for DM users + own user and subscribe on RTM socket.
+  useEffect(() => {
+    if (!bootstrapped || !activeWorkspaceId) return;
+    const ids = new Set<string>();
+    const ownId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId;
+    if (ownId) ids.add(ownId);
+    for (const c of conversations) {
+      if (c.conversationType === "im" && c.dmUserId && !c.isBot) {
+        ids.add(c.dmUserId);
+      }
+    }
+    const list = Array.from(ids);
+    if (list.length === 0) return;
+
+    void tauriApi.subscribePresence(list).catch(() => {});
+    void tauriApi
+      .getUsersPresence(activeWorkspaceId, list)
+      .then((map) => {
+        if (useAppStore.getState().activeWorkspaceId === activeWorkspaceId) {
+          useRealtimeStore.getState().setPresenceMap(map);
+        }
+      })
+      .catch(() => {});
+  }, [activeWorkspaceId, bootstrapped, conversations.length, workspaces]);
 }

@@ -98,6 +98,9 @@ pub fn run() {
             commands::realtime::start_realtime,
             commands::realtime::stop_realtime,
             commands::realtime::get_realtime_status,
+            commands::realtime::subscribe_presence,
+            commands::realtime::get_users_presence,
+            commands::realtime::set_user_presence,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

@@ -40,7 +40,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Automatic 15-second background polling fallback when WebSocket is disconnected
 - [x] Local SQLite cache for instant cold-start rendering & >90-day offline archive
 - [x] Offline / API error recovery banners with manual refresh
-- [ ] Live user presence dots in sidebar & manual "Set yourself as active / away"
+- [x] Live user presence dots in sidebar & manual "Set yourself as active / away"
 - [ ] Offline message outbox queue (compose while offline, auto-send on reconnect)
 
 ### 3. Channels, DMs, Slack Connect & Sidebar Organization
