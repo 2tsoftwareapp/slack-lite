@@ -16,6 +16,7 @@ import type {
   ImportSessionResult,
   Message,
   MessagePage,
+  OutboxItem,
   RealtimeEvent,
   RealtimeStatus,
   RuntimeMetrics,
@@ -307,6 +308,29 @@ export const tauriApi = {
 
   setUserPresence: (workspaceId: string, presence: "auto" | "away") =>
     invokeRust<string>("set_user_presence", { workspaceId, presence }),
+
+  listOutbox: (workspaceId: string) =>
+    invokeRust<OutboxItem[]>("list_outbox", { workspaceId }, { silent: true }),
+
+  enqueueOutbox: (
+    workspaceId: string,
+    channelId: string,
+    text: string,
+    threadTs?: string | null,
+    lastError?: string | null,
+  ) =>
+    invokeRust<OutboxItem>("enqueue_outbox", {
+      workspaceId,
+      channelId,
+      threadTs: threadTs ?? null,
+      text,
+      lastError: lastError ?? null,
+    }),
+
+  removeOutbox: (id: number) => invokeRust<void>("remove_outbox", { id }, { silent: true }),
+
+  markOutboxError: (id: number, message: string) =>
+    invokeRust<void>("mark_outbox_error", { id, message }, { silent: true }),
 
   onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
     listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),

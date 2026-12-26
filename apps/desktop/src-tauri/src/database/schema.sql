@@ -91,3 +91,16 @@ CREATE TABLE IF NOT EXISTS drafts (
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_id, channel_id)
 );
+
+CREATE TABLE IF NOT EXISTS outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    workspace_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    thread_ts TEXT,
+    text TEXT NOT NULL,
+    queued_at INTEGER NOT NULL,
+    last_error TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_outbox_workspace
+ON outbox(workspace_id, id);

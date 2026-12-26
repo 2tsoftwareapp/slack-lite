@@ -1,6 +1,7 @@
 mod conversations;
 mod drafts;
 mod messages;
+mod outbox;
 mod search;
 mod storage;
 mod workspaces;
@@ -88,7 +89,14 @@ impl LocalDatabase {
 
     pub async fn delete_workspace_data(&self, workspace_id: &str) -> AppResult<()> {
         let mut tx = self.pool.begin().await?;
-        for table in ["messages", "conversations", "users", "sync_cursors", "drafts"] {
+        for table in [
+            "messages",
+            "conversations",
+            "users",
+            "sync_cursors",
+            "drafts",
+            "outbox",
+        ] {
             let sql = format!("DELETE FROM {table} WHERE workspace_id = ?1");
             sqlx::query(&sql)
                 .bind(workspace_id)

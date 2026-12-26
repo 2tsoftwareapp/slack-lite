@@ -14,6 +14,7 @@ import { MessageComposer } from "./MessageComposer";
 import { MessageSkeleton } from "./MessageSkeleton";
 import { ChannelDetailsPanel } from "./ChannelDetailsPanel";
 import { ForwardMessageDialog } from "./ForwardMessageDialog";
+import { OutboxQueueBar } from "./OutboxQueueBar";
 import { TypingIndicatorBar } from "./TypingIndicatorBar";
 import { useChannelDndNotice } from "./useChannelDndNotice";
 
@@ -205,6 +206,7 @@ export function MessagePane() {
               )
             )}
 
+            {activeWorkspaceId && <OutboxQueueBar workspaceId={activeWorkspaceId} channelId={channel.id} />}
             <TypingIndicatorBar channelId={channel.id} />
 
             <MessageComposer

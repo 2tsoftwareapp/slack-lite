@@ -41,7 +41,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Local SQLite cache for instant cold-start rendering & >90-day offline archive
 - [x] Offline / API error recovery banners with manual refresh
 - [x] Live user presence dots in sidebar & manual "Set yourself as active / away"
-- [ ] Offline message outbox queue (compose while offline, auto-send on reconnect)
+- [x] Offline message outbox queue (compose while offline, persisted in local SQLite `outbox` table, auto-sends FIFO on reconnect with manual Retry / Discard)
 
 ### 3. Channels, DMs, Slack Connect & Sidebar Organization
 - [x] Public channels, private channels, DMs, and group DMs (MPIMs) with unread & mention badges

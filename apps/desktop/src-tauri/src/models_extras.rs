@@ -47,3 +47,15 @@ pub struct UploadedFileResult {
     pub file_id: String,
     pub title: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OutboxItem {
+    pub id: i64,
+    pub workspace_id: String,
+    pub channel_id: String,
+    pub thread_ts: Option<String>,
+    pub text: String,
+    pub queued_at: i64,
+    pub last_error: Option<String>,
+}

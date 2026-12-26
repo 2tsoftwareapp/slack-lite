@@ -101,6 +101,10 @@ pub fn run() {
             commands::realtime::subscribe_presence,
             commands::realtime::get_users_presence,
             commands::realtime::set_user_presence,
+            commands::realtime::list_outbox,
+            commands::realtime::enqueue_outbox,
+            commands::realtime::remove_outbox,
+            commands::realtime::mark_outbox_error,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

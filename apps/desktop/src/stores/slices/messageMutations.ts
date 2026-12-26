@@ -1,4 +1,5 @@
 import { runAsyncAction } from "@/lib/asyncState";
+import { isNetworkCommandError, useOutboxStore } from "@/lib/outboxStore";
 import { tauriApi } from "@/services/tauri";
 import type { AppStore, MessagingSlice } from "./types";
 
@@ -18,6 +19,16 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
       const { activeWorkspaceId, activeChannelId } = get();
       const trimmed = text.trim();
       if (!activeWorkspaceId || !activeChannelId || !trimmed) return false;
+
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await useOutboxStore.getState().enqueue({
+          workspaceId: activeWorkspaceId,
+          channelId: activeChannelId,
+          threadTs: threadTs ?? null,
+          text: trimmed,
+        });
+        return true;
+      }
 
       const sendKey = threadTs
         ? `messages:send:thread:${threadTs}`
@@ -45,12 +56,27 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
                 : { messages: [...state.messages, created] }),
             };
           }),
-        onError: (err, sendReq, meta) =>
-          set({ sendReq, sendingMessage: meta.remainingInFlight > 0, messageError: err }),
+        onError: (err, sendReq, meta) => {
+          if (isNetworkCommandError(err)) {
+            void useOutboxStore.getState().enqueue({
+              workspaceId: activeWorkspaceId,
+              channelId: activeChannelId,
+              threadTs: threadTs ?? null,
+              text: trimmed,
+              lastError: err.message,
+            });
+            set({ sendReq, sendingMessage: meta.remainingInFlight > 0, messageError: null });
+            return;
+          }
+          set({ sendReq, sendingMessage: meta.remainingInFlight > 0, messageError: err });
+        },
       });
 
-      if (result.ok) void get().refreshMetrics();
-      return result.ok;
+      if (result.ok) {
+        void get().refreshMetrics();
+        return true;
+      }
+      return isNetworkCommandError(result.error);
     },
 
     editMessage: async (ts, text) => {

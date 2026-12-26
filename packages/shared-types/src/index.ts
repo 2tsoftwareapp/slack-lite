@@ -274,6 +274,16 @@ export interface UploadedFileResult {
   title: string;
 }
 
+export interface OutboxItem {
+  id: number;
+  workspaceId: string;
+  channelId: string;
+  threadTs: string | null;
+  text: string;
+  queuedAt: number;
+  lastError: string | null;
+}
+
 export interface RealtimeStatus {
   connected: boolean;
   workspaceId: string | null;

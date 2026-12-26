@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use tauri::{AppHandle, State};
 
 use crate::error::{AppError, AppResult};
+use crate::models::OutboxItem;
 use crate::realtime::RealtimeStatus;
 use crate::slack::client::SlackApiClient;
 use crate::state::AppState;
@@ -100,4 +101,47 @@ pub async fn set_user_presence(
     } else {
         "active".to_string()
     })
+}
+
+#[tauri::command]
+pub async fn list_outbox(
+    workspace_id: String,
+    state: State<'_, AppState>,
+) -> AppResult<Vec<OutboxItem>> {
+    state.db.list_outbox(&workspace_id).await
+}
+
+#[tauri::command]
+pub async fn enqueue_outbox(
+    workspace_id: String,
+    channel_id: String,
+    thread_ts: Option<String>,
+    text: String,
+    last_error: Option<String>,
+    state: State<'_, AppState>,
+) -> AppResult<OutboxItem> {
+    state
+        .db
+        .enqueue_outbox(
+            &workspace_id,
+            &channel_id,
+            thread_ts.as_deref(),
+            &text,
+            last_error.as_deref(),
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn remove_outbox(id: i64, state: State<'_, AppState>) -> AppResult<()> {
+    state.db.remove_outbox(id).await
+}
+
+#[tauri::command]
+pub async fn mark_outbox_error(
+    id: i64,
+    message: String,
+    state: State<'_, AppState>,
+) -> AppResult<()> {
+    state.db.mark_outbox_error(id, &message).await
 }

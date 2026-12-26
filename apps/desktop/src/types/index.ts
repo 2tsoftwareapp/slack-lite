@@ -19,6 +19,7 @@ export type {
   MessagePage,
   MetricsSample,
   NetworkMetrics,
+  OutboxItem,
   ProcessMetrics,
   ProcessRole,
   Reaction,
