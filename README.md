@@ -74,7 +74,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] DND notice banner in DM composer (`"User has paused their notifications"`)
 - [x] **User Groups (`@subteam`)** autocomplete (`usergroups.list`), interactive highlight pills (`<!subteam^id|@handle>`), and member preview popover
 - [x] **Live slash command execution** (`/status`, `/remind`, `/invite`, `/kick`, `/topic`, `/purpose`, `/mute`, `/leave`, `/shrug`, `/me`, `/dnd`, `/away`, `/active`, plus third-party `chat.command` forwarding)
-- [ ] **Scheduled messages management** (view, edit, reschedule, cancel, or send-now in Drafts & Sent)
+- [x] **Scheduled messages management** (view, edit, reschedule, cancel, or send-now in Drafts & sent via `chat.scheduledMessages.list` / `deleteScheduledMessage` / `scheduleMessage`)
 - [ ] **Sent messages history** tab inside Drafts & Sent
 - [ ] **Multi-file attachments** in a single message + upload progress bar + cancel upload + captions
 - [ ] **Jump to date** picker (click date divider → Today / Yesterday / Last week / Pick a date)

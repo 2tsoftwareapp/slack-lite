@@ -1,4 +1,9 @@
-import type { SidebarSectionInfo, SlackConnectInvite, UserGroup } from "@/types";
+import type {
+  ScheduledMessageItem,
+  SidebarSectionInfo,
+  SlackConnectInvite,
+  UserGroup,
+} from "@/types";
 import { invokeRust } from "./invoke";
 
 /** Custom sidebar section CRUD & drag-and-drop channel placement synced with Slack. */
@@ -112,4 +117,46 @@ export const sectionsApi = {
     text: string,
   ) =>
     invokeRust<void>("execute_slash_command", { workspaceId, channelId, command, text }),
+
+  listScheduledMessages: (workspaceId: string) =>
+    invokeRust<ScheduledMessageItem[]>("list_scheduled_messages", { workspaceId }),
+
+  deleteScheduledMessage: (
+    workspaceId: string,
+    channelId: string,
+    scheduledMessageId: string,
+  ) =>
+    invokeRust<void>("delete_scheduled_message", {
+      workspaceId,
+      channelId,
+      scheduledMessageId,
+    }),
+
+  rescheduleMessage: (
+    workspaceId: string,
+    channelId: string,
+    scheduledMessageId: string,
+    text: string,
+    postAt: number,
+  ) =>
+    invokeRust<ScheduledMessageItem>("reschedule_message", {
+      workspaceId,
+      channelId,
+      scheduledMessageId,
+      text,
+      postAt,
+    }),
+
+  sendScheduledNow: (
+    workspaceId: string,
+    channelId: string,
+    scheduledMessageId: string,
+    text: string,
+  ) =>
+    invokeRust<void>("send_scheduled_now", {
+      workspaceId,
+      channelId,
+      scheduledMessageId,
+      text,
+    }),
 };

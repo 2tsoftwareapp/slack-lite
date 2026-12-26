@@ -298,6 +298,14 @@ export interface ScheduledMessageResult {
   postAt: number;
 }
 
+export interface ScheduledMessageItem {
+  id: string;
+  channelId: string;
+  postAt: number;
+  dateCreated: number;
+  text: string;
+}
+
 export interface UploadedFileResult {
   fileId: string;
   title: string;

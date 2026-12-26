@@ -72,3 +72,8 @@ export const connectInviteSchema = z.object({
   email: z.string().trim().email("Enter a valid partner email address"),
   externalLimited: z.boolean(),
 });
+
+export const scheduledEditSchema = z.object({
+  text: z.string().trim().min(1, "Message text is required"),
+  postAtIso: z.string().min(1, "Pick a future date and time"),
+});

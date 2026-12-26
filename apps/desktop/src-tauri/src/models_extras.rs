@@ -77,6 +77,16 @@ pub struct ScheduledMessageResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ScheduledMessageItem {
+    pub id: String,
+    pub channel_id: String,
+    pub post_at: i64,
+    pub date_created: i64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UploadedFileResult {
     pub file_id: String,
     pub title: String,

@@ -26,6 +26,7 @@ export type {
   RealtimeEvent,
   RealtimeStatus,
   RuntimeMetrics,
+  ScheduledMessageItem,
   ScheduledMessageResult,
   SessionHealth,
   SessionStatus,
