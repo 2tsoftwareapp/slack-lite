@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, FileAudio, FileText, Loader2 } from "lucide-react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { tauriApi } from "@/services/tauri";
@@ -11,14 +10,8 @@ import {
   decodeBytesToText,
   resolvePreviewMime,
 } from "./fileKind";
+import { FilePreviewBody } from "./FilePreviewBody";
 import { FilePreviewHeader } from "./FilePreviewHeader";
-
-const DocxPreview = lazy(() => import("./DocxPreview").then((m) => ({ default: m.DocxPreview })));
-const HtmlPreview = lazy(() => import("./HtmlPreview").then((m) => ({ default: m.HtmlPreview })));
-const MarkdownPreview = lazy(() => import("./MarkdownPreview").then((m) => ({ default: m.MarkdownPreview })));
-const PptxPreview = lazy(() => import("./PptxPreview").then((m) => ({ default: m.PptxPreview })));
-const SpreadsheetPreview = lazy(() => import("./SpreadsheetPreview").then((m) => ({ default: m.SpreadsheetPreview })));
-const TextPreview = lazy(() => import("./TextPreview").then((m) => ({ default: m.TextPreview })));
 
 function errMsg(err: unknown, fallback: string): string {
   return err && typeof err === "object" && "message" in err
@@ -159,78 +152,17 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
         />
 
         <div className="relative flex-1 overflow-hidden bg-[var(--sl-canvas-bg)]">
-          {preview.loading ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-[var(--sl-text-muted)]">
-              <Loader2 className="h-6 w-6 animate-spin text-[var(--sl-link)]" />
-              Loading preview...
-            </div>
-          ) : preview.error ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-              <AlertTriangle className="h-7 w-7 text-[var(--sl-danger-text)]" />
-              <p className="max-w-md text-xs text-[var(--sl-text-secondary)]">{preview.error}</p>
-            </div>
-          ) : kind === "image" && preview.blobUrl ? (
-            <div className="flex h-full items-center justify-center overflow-auto p-4">
-              <img
-                src={preview.blobUrl}
-                alt={file.title || file.name}
-                className={preview.zoomed ? "max-w-none" : "max-h-full max-w-full rounded object-contain"}
-              />
-            </div>
-          ) : kind === "pdf" && preview.blobUrl ? (
-            <iframe
-              key={preview.reloadNonce}
-              src={preview.blobUrl}
-              title={file.title || file.name}
-              className="h-full w-full border-0"
-            />
-          ) : kind === "audio" && preview.blobUrl ? (
-            <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
-              <FileAudio className="h-12 w-12 text-[var(--sl-link)]" />
-              <p className="text-sm font-medium text-[var(--sl-text-primary)]">
-                {file.title || file.name}
-              </p>
-              <audio controls autoPlay={false} src={preview.blobUrl} className="w-full max-w-md" />
-            </div>
-          ) : kind === "video" && preview.blobUrl ? (
-            <div className="flex h-full items-center justify-center bg-black p-4">
-              <video controls src={preview.blobUrl} className="max-h-full max-w-full rounded" />
-            </div>
-          ) : kind === "word" && preview.bytes ? (
-            <Suspense fallback={<PreviewChunkFallback />}>
-              <DocxPreview bytes={preview.bytes} fileName={file.name} />
-            </Suspense>
-          ) : kind === "pptx" && preview.bytes ? (
-            <Suspense fallback={<PreviewChunkFallback />}>
-              <PptxPreview bytes={preview.bytes} fileName={file.name} />
-            </Suspense>
-          ) : kind === "spreadsheet" && preview.bytes ? (
-            <Suspense fallback={<PreviewChunkFallback />}>
-              <SpreadsheetPreview bytes={preview.bytes} fileName={file.name} />
-            </Suspense>
-          ) : kind === "markdown" ? (
-            <Suspense fallback={<PreviewChunkFallback />}>
-              <MarkdownPreview text={textContent} />
-            </Suspense>
-          ) : kind === "html" ? (
-            <Suspense fallback={<PreviewChunkFallback />}>
-              <HtmlPreview text={textContent} fileName={file.name} reloadKey={preview.reloadNonce} />
-            </Suspense>
-          ) : kind === "text" ? (
-            <Suspense fallback={<PreviewChunkFallback />}>
-              <TextPreview text={textContent} fileName={file.name} />
-            </Suspense>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <FileText className="h-10 w-10 text-[var(--sl-text-muted)]" />
-              <p className="text-sm font-medium text-[var(--sl-text-primary)]">
-                Inline preview is not available for this file type.
-              </p>
-              <p className="text-xs text-[var(--sl-text-muted)]">
-                Use the Download button above to open it locally.
-              </p>
-            </div>
-          )}
+          <FilePreviewBody
+            file={file}
+            kind={kind}
+            loading={preview.loading}
+            error={preview.error}
+            bytes={preview.bytes}
+            blobUrl={preview.blobUrl}
+            textContent={textContent}
+            zoomed={preview.zoomed}
+            reloadNonce={preview.reloadNonce}
+          />
         </div>
       </div>
     </div>
@@ -238,10 +170,3 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
 
   return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
 }
-
-const PreviewChunkFallback = () => (
-  <div className="flex h-full items-center justify-center gap-2 text-xs text-[var(--sl-text-muted)]">
-    <Loader2 className="h-5 w-5 animate-spin text-[var(--sl-link)]" />
-    Loading viewer...
-  </div>
-);

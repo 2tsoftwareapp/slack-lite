@@ -1,5 +1,4 @@
 import { Activity, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, History, MessageSquare } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { tokenizeQuery } from "@/lib/searchHits";
 import { formatConversationName } from "@/features/channels/formatConversationName";
@@ -17,6 +16,7 @@ import { ForwardMessageDialog } from "./ForwardMessageDialog";
 import { OutboxQueueBar } from "./OutboxQueueBar";
 import { TypingIndicatorBar } from "./TypingIndicatorBar";
 import { FileDropOverlay } from "./ComposerAttachmentTray";
+import { MessageEmptyState, MessageJumpButton } from "./MessagePaneOverlays";
 import { useChannelDndNotice } from "./useChannelDndNotice";
 import { useFileDropZone } from "./useFileDropZone";
 
@@ -57,22 +57,7 @@ export function MessagePane() {
   }, [activeChannelId]);
 
   if (!channel) {
-    return (
-      <main className="flex flex-1 flex-col bg-[var(--sl-canvas-bg)]">
-        {messageError && (
-          <MessageErrorBanner error={messageError} onReimport={() => setActivePanel("import")} />
-        )}
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <MessageSquare className="mb-3 h-8 w-8 text-[var(--sl-text-muted)]" />
-          <p className="text-sm font-semibold text-[var(--sl-text-primary)]">
-            Select a channel or direct message
-          </p>
-          <p className="mt-1 text-xs text-[var(--sl-text-muted)]">
-            Messages sync live from Slack and archive permanently in local SQLite.
-          </p>
-        </div>
-      </main>
-    );
+    return <MessageEmptyState error={messageError} onReimport={() => setActivePanel("import")} />;
   }
 
   const handlePin = async (ts: string) => {
@@ -170,29 +155,12 @@ export function MessagePane() {
               />
             )}
 
-            {messagesHasNewer ? (
-              <div className="absolute right-6 bottom-28 z-20">
-                <button
-                  type="button"
-                  onClick={() => void selectChannel(channel.id, true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sl-link)] bg-[var(--sl-canvas-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sl-text-primary)] shadow-md hover:bg-[var(--sl-canvas-hover)]"
-                >
-                  <History className="h-3.5 w-3.5 text-[var(--sl-link)]" />
-                  Viewing older messages · Jump to latest
-                </button>
-              </div>
-            ) : (
-              showScrollBottom && (
-                <button
-                  type="button"
-                  onClick={() => scrollToBottomRef.current?.()}
-                  className="absolute right-6 bottom-28 z-20 inline-flex items-center gap-1.5 rounded-full border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sl-text-primary)] shadow-md hover:border-[var(--sl-link)]"
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                  Jump to latest
-                </button>
-              )
-            )}
+            <MessageJumpButton
+              hasNewer={messagesHasNewer}
+              showScrollBottom={showScrollBottom}
+              onReloadLatest={() => void selectChannel(channel.id, true)}
+              onScrollBottom={() => scrollToBottomRef.current?.()}
+            />
 
             {activeWorkspaceId && <OutboxQueueBar workspaceId={activeWorkspaceId} channelId={channel.id} />}
             <TypingIndicatorBar channelId={channel.id} />

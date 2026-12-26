@@ -1,17 +1,6 @@
 import { useRef, useState } from "react";
-import {
-  AtSign,
-  ChevronDown,
-  FileCode2,
-  Loader2,
-  Plus,
-  SendHorizontal,
-  Slash,
-  Smile,
-  Upload,
-  X,
-} from "lucide-react";
-import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
+import { AtSign, ChevronDown, Loader2, SendHorizontal, Slash, Smile } from "lucide-react";
+import { ComposerPlusMenu } from "./ComposerPlusMenu";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
 import { MentionPopover } from "./MentionPopover";
 import { ScheduleSendPopover } from "./ScheduleSendPopover";
@@ -48,9 +37,7 @@ export function ComposerFooterBar({
   const [mentionOpen, setMentionOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
-  const plusRef = useRef<HTMLDivElement>(null);
   const emojiBtnRef = useRef<HTMLButtonElement>(null);
-  useDismissibleLayer(plusOpen, () => setPlusOpen(false), plusRef);
 
   const closeAll = () => {
     setPlusOpen(false);
@@ -62,55 +49,17 @@ export function ComposerFooterBar({
   return (
     <div className="relative flex items-center justify-between px-2 pb-1.5 pt-1">
       <div className="flex items-center gap-0.5">
-        <div ref={plusRef} className="relative">
-          <button
-            type="button"
-            title="Attach or create"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              const next = !plusOpen;
-              closeAll();
-              setPlusOpen(next);
-            }}
-            className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
-              plusOpen
-                ? "bg-[var(--sl-canvas-hover)] text-[var(--sl-text-primary)]"
-                : "bg-[var(--sl-canvas-surface)] text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
-            }`}
-          >
-            {plusOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-4 w-4" />}
-          </button>
-
-          {plusOpen && (
-            <div className="absolute bottom-9 left-0 z-50 w-64 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] py-1.5 text-xs shadow-2xl">
-              <button
-                type="button"
-                onClick={() => {
-                  setPlusOpen(false);
-                  onOpenSnippet();
-                }}
-                className="flex w-full items-center justify-between px-3 py-2 text-left text-[var(--sl-text-primary)] hover:bg-[var(--sl-link)] hover:text-white"
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <FileCode2 className="h-4 w-4" />
-                  Text snippet
-                </span>
-                <span className="font-mono text-[10px] opacity-75">⌘⇧Enter</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlusOpen(false);
-                  onPickFile();
-                }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[var(--sl-text-primary)] hover:bg-[var(--sl-link)] hover:text-white"
-              >
-                <Upload className="h-4 w-4" />
-                Upload from your computer
-              </button>
-            </div>
-          )}
-        </div>
+        <ComposerPlusMenu
+          open={plusOpen}
+          onToggle={() => {
+            const next = !plusOpen;
+            closeAll();
+            setPlusOpen(next);
+          }}
+          onClose={() => setPlusOpen(false)}
+          onOpenSnippet={onOpenSnippet}
+          onPickFile={onPickFile}
+        />
 
         <button
           type="button"

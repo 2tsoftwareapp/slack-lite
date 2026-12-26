@@ -1,7 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { BellOff } from "lucide-react";
-import { useKeyBindings, useKeyListener } from "@/hooks/useKeyListener";
-import { KEYS, type KeyBinding } from "@/lib/keyboard";
 import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
 import { useAppStore } from "@/stores/useAppStore";
@@ -12,6 +10,7 @@ import { ComposerSnippetModal } from "./ComposerSnippetModal";
 import { ComposerSuggestPopover } from "./ComposerSuggestPopover";
 import { ComposerToolbar } from "./ComposerToolbar";
 import { useComposerEditor } from "./useComposerEditor";
+import { useComposerKeyBindings } from "./useComposerKeyBindings";
 import { useComposerSubmit } from "./useComposerSubmit";
 import { useComposerSuggestions } from "./useComposerSuggestions";
 
@@ -104,32 +103,21 @@ export function MessageComposer({
     void actions.submit(latest);
   };
 
-  // Allow pressing Enter immediately after dropping files even if focus is outside the editor.
-  useKeyListener(
-    { key: KEYS.ENTER, handler: () => submitLatest() },
-    { enabled: !threadTs && actions.attachments.length > 0 && !snippetOpen && !editor.linkDialog },
-  );
-
-  const selectActive = () => editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]);
-  const hasSuggest = Boolean(activeSuggest.trigger && activeSuggest.items.length > 0);
-  const editorBindings: KeyBinding[] = [
-    { key: KEYS.ARROW_UP, allowInInput: true, enabled: hasSuggest, handler: activeSuggest.moveUp },
-    { key: KEYS.ARROW_DOWN, allowInInput: true, enabled: hasSuggest, handler: activeSuggest.moveDown },
-    { key: KEYS.TAB, allowInInput: true, enabled: hasSuggest, handler: selectActive },
-    { key: KEYS.ENTER, allowInInput: true, enabled: hasSuggest, handler: selectActive },
-    { key: KEYS.ESCAPE, allowInInput: true, enabled: hasSuggest, handler: activeSuggest.dismiss },
-    { key: KEYS.ENTER, mod: true, shift: true, allowInInput: true, enabled: Boolean(workspaceId), handler: () => setSnippetOpen(true) },
-    { key: "b", mod: true, allowInInput: true, handler: () => editor.handleFormat("bold") },
-    { key: "i", mod: true, allowInInput: true, handler: () => editor.handleFormat("italic") },
-    { key: "x", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("strike") },
-    { key: "c", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("code") },
-    { key: "u", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("link") },
-    { key: "7", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("ordered") },
-    { key: "8", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("bullet") },
-    { key: "9", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("quote") },
-    { key: KEYS.ENTER, allowInInput: true, stopPropagation: true, handler: submitLatest },
-  ];
-  useKeyBindings(editorBindings, { targetRef: editorRef });
+  useComposerKeyBindings({
+    editorRef,
+    workspaceId,
+    threadTs,
+    hasAttachments: actions.attachments.length > 0,
+    hasModalOpen: snippetOpen || Boolean(editor.linkDialog),
+    hasSuggest: Boolean(activeSuggest.trigger && activeSuggest.items.length > 0),
+    onMoveSuggestUp: activeSuggest.moveUp,
+    onMoveSuggestDown: activeSuggest.moveDown,
+    onSelectSuggest: () => editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]),
+    onDismissSuggest: activeSuggest.dismiss,
+    onOpenSnippet: () => setSnippetOpen(true),
+    onFormat: editor.handleFormat,
+    onSubmit: submitLatest,
+  });
 
   return (
     <div
