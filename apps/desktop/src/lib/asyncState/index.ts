@@ -12,6 +12,8 @@ export {
   resetAsyncSequences,
   runAsyncAction,
 } from "./runner";
+export { runOptimisticMutation } from "./optimisticMutation";
+export type { OptimisticMutationOptions } from "./optimisticMutation";
 export type {
   AsyncCallbackMeta,
   ConcurrencyMode,

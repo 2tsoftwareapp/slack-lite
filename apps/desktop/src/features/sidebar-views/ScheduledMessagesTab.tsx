@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useForm } from "@tanstack/react-form";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Loader2, Pencil, RefreshCw, Send, Trash2 } from "lucide-react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
-import { scheduledEditSchema } from "@/lib/formSchemas";
+import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import type { Conversation, ScheduledMessageItem } from "@/types";
+import { RescheduleMessageForm } from "./RescheduleMessageForm";
 
 interface ScheduledMessagesTabProps {
   workspaceId: string;
@@ -12,7 +13,6 @@ interface ScheduledMessagesTabProps {
   loading: boolean;
   channelsById: Map<string, Conversation>;
   onRefresh: () => void;
-  onItemsChange: (next: ScheduledMessageItem[]) => void;
 }
 
 function toLocalDatetimeValue(unixSecs: number): string {
@@ -23,7 +23,11 @@ function toLocalDatetimeValue(unixSecs: number): string {
 
 function formatScheduledTime(unixSecs: number): string {
   return new Date(unixSecs * 1000).toLocaleString(undefined, {
-    weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -40,73 +44,45 @@ export function ScheduledMessagesTab({
   loading,
   channelsById,
   onRefresh,
-  onItemsChange,
 }: ScheduledMessagesTabProps) {
-  const [ui, setUi] = useState<{
-    editing: ScheduledMessageItem | null;
-    busyId: string | null;
-    error: string | null;
-  }>({ editing: null, busyId: null, error: null });
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<ScheduledMessageItem | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const form = useForm({
-    defaultValues: { text: "", postAtIso: "" },
-    validators: { onSubmit: scheduledEditSchema },
-    onSubmit: async ({ value }) => {
-      const target = ui.editing;
-      if (!target) return;
-      const postAt = Math.floor(new Date(value.postAtIso).getTime() / 1000);
-      if (!Number.isFinite(postAt) || postAt <= Math.floor(Date.now() / 1000)) {
-        setUi((prev) => ({ ...prev, error: "Choose a future date and time." }));
-        return;
-      }
-      setUi((prev) => ({ ...prev, busyId: target.id, error: null }));
-      try {
-        const updated = await tauriApi.rescheduleMessage(
-          workspaceId,
-          target.channelId,
-          target.id,
-          value.text.trim(),
-          postAt,
-        );
-        const next = [...items.filter((i) => i.id !== target.id), updated].sort(
-          (a, b) => a.postAt - b.postAt,
-        );
-        onItemsChange(next);
-        setUi({ editing: null, busyId: null, error: null });
-      } catch (err) {
-        setUi((prev) => ({
-          ...prev,
-          busyId: null,
-          error: errMsg(err, "Could not reschedule message"),
-        }));
-      }
-    },
-  });
-
-  const openEdit = (item: ScheduledMessageItem) => {
-    form.reset({ text: item.text, postAtIso: toLocalDatetimeValue(item.postAt) });
-    setUi({ editing: item, busyId: null, error: null });
-  };
-
-  const handleAction = async (item: ScheduledMessageItem, action: "send" | "cancel") => {
-    if (ui.busyId) return;
-    setUi((prev) => ({ ...prev, busyId: item.id, error: null }));
-    try {
+  const actionMutation = useMutation({
+    mutationFn: async ({ item, action }: { item: ScheduledMessageItem; action: "send" | "cancel" }) => {
       if (action === "send") {
         await tauriApi.sendScheduledNow(workspaceId, item.channelId, item.id, item.text);
       } else {
         await tauriApi.deleteScheduledMessage(workspaceId, item.channelId, item.id);
       }
-      onItemsChange(items.filter((i) => i.id !== item.id));
-      setUi((prev) => ({ ...prev, busyId: null }));
-    } catch (err) {
-      setUi((prev) => ({
-        ...prev,
-        busyId: null,
-        error: errMsg(err, action === "send" ? "Could not send now" : "Could not cancel message"),
-      }));
-    }
-  };
+      return item.id;
+    },
+    onSuccess: (removedId) => {
+      setError(null);
+      qc.setQueryData<ScheduledMessageItem[]>(queryKeys.scheduledMessages(workspaceId), (prev) =>
+        (prev ?? []).filter((i) => i.id !== removedId),
+      );
+      void qc.invalidateQueries({ queryKey: queryKeys.sentMessages(workspaceId) });
+    },
+    onError: (err, vars) =>
+      setError(errMsg(err, vars.action === "send" ? "Could not send now" : "Could not cancel message")),
+  });
+
+  const rescheduleMutation = useMutation({
+    mutationFn: async ({ target, text, postAt }: { target: ScheduledMessageItem; text: string; postAt: number }) =>
+      tauriApi.rescheduleMessage(workspaceId, target.channelId, target.id, text, postAt),
+    onSuccess: (updated, vars) => {
+      setError(null);
+      setEditing(null);
+      qc.setQueryData<ScheduledMessageItem[]>(queryKeys.scheduledMessages(workspaceId), (prev) =>
+        [...(prev ?? []).filter((i) => i.id !== vars.target.id), updated].sort((a, b) => a.postAt - b.postAt),
+      );
+    },
+    onError: (err) => setError(errMsg(err, "Could not reschedule message")),
+  });
+
+  const busy = actionMutation.isPending || rescheduleMutation.isPending;
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
@@ -125,7 +101,7 @@ export function ScheduledMessagesTab({
         </button>
       </div>
 
-      {ui.error && <p className="text-xs text-[var(--sl-danger-text)]">{ui.error}</p>}
+      {error && <p className="text-xs text-[var(--sl-danger-text)]">{error}</p>}
 
       {loading && items.length === 0 ? (
         <div className="flex items-center justify-center gap-2 py-16 text-xs text-[var(--sl-text-muted)]">
@@ -139,7 +115,7 @@ export function ScheduledMessagesTab({
       ) : (
         items.map((item) => {
           const conv = channelsById.get(item.channelId);
-          const isEditing = ui.editing?.id === item.id;
+          const isEditing = editing?.id === item.id;
           return (
             <div
               key={item.id}
@@ -161,8 +137,8 @@ export function ScheduledMessagesTab({
                     <button
                       type="button"
                       title="Send now"
-                      disabled={ui.busyId !== null}
-                      onClick={() => void handleAction(item, "send")}
+                      disabled={busy}
+                      onClick={() => actionMutation.mutate({ item, action: "send" })}
                       className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-[var(--sl-link)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
                     >
                       <Send className="h-3 w-3" />
@@ -171,8 +147,8 @@ export function ScheduledMessagesTab({
                     <button
                       type="button"
                       title="Edit & reschedule"
-                      disabled={ui.busyId !== null}
-                      onClick={() => openEdit(item)}
+                      disabled={busy}
+                      onClick={() => { setError(null); setEditing(item); }}
                       className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -180,8 +156,8 @@ export function ScheduledMessagesTab({
                     <button
                       type="button"
                       title="Cancel scheduled message"
-                      disabled={ui.busyId !== null}
-                      onClick={() => void handleAction(item, "cancel")}
+                      disabled={busy}
+                      onClick={() => actionMutation.mutate({ item, action: "cancel" })}
                       className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-danger-bg)] hover:text-[var(--sl-danger-text)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -191,53 +167,21 @@ export function ScheduledMessagesTab({
               </div>
 
               {isEditing ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void form.handleSubmit();
+                <RescheduleMessageForm
+                  key={item.id}
+                  initialText={item.text}
+                  initialPostAtIso={toLocalDatetimeValue(item.postAt)}
+                  busy={rescheduleMutation.isPending}
+                  onCancel={() => { setEditing(null); setError(null); }}
+                  onSubmit={async (text, postAtIso) => {
+                    const postAt = Math.floor(new Date(postAtIso).getTime() / 1000);
+                    if (!Number.isFinite(postAt) || postAt <= Math.floor(Date.now() / 1000)) {
+                      setError("Choose a future date and time.");
+                      return;
+                    }
+                    await rescheduleMutation.mutateAsync({ target: item, text, postAt });
                   }}
-                  className="space-y-2.5"
-                >
-                  <form.Field name="text">
-                    {(field) => (
-                      <textarea
-                        rows={3}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        className="w-full rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-2 text-xs text-[var(--sl-text-primary)] focus:border-[var(--sl-link)] focus:outline-none"
-                      />
-                    )}
-                  </form.Field>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <form.Field name="postAtIso">
-                      {(field) => (
-                        <input
-                          type="datetime-local"
-                          value={field.state.value}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs text-[var(--sl-text-primary)] focus:border-[var(--sl-link)] focus:outline-none"
-                        />
-                      )}
-                    </form.Field>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setUi((prev) => ({ ...prev, editing: null, error: null }))}
-                        className="rounded px-2.5 py-1 text-xs text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={ui.busyId !== null}
-                        className="inline-flex items-center gap-1 rounded bg-[var(--sl-accent)] px-3 py-1 text-xs font-semibold text-[var(--sl-accent-fg)] disabled:opacity-50"
-                      >
-                        {ui.busyId === item.id && <Loader2 className="h-3 w-3 animate-spin" />}
-                        Reschedule
-                      </button>
-                    </div>
-                  </div>
-                </form>
+                />
               ) : (
                 <p className="whitespace-pre-wrap text-xs text-[var(--sl-text-secondary)]">{item.text}</p>
               )}

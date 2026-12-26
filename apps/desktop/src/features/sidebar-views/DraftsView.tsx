@@ -1,9 +1,10 @@
-import { Activity, useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { PencilLine, Trash2 } from "lucide-react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
-import type { Message, ScheduledMessageItem } from "@/types";
 import { ScheduledMessagesTab } from "./ScheduledMessagesTab";
 import { SentMessagesTab } from "./SentMessagesTab";
 
@@ -13,53 +14,30 @@ export function DraftsView() {
   const { activeWorkspaceId, workspaces, drafts, conversations, selectChannel, openSearchHit, saveDraft } =
     useAppStore();
   const [tab, setTab] = useState<DraftsTab>("drafts");
-  const [scheduled, setScheduled] = useState<{ items: ScheduledMessageItem[]; loading: boolean }>({
-    items: [],
-    loading: false,
-  });
-  const [sent, setSent] = useState<{ items: Message[]; loading: boolean }>({
-    items: [],
-    loading: false,
-  });
 
   const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? null;
-  const channelsById = useMemo(
-    () => new Map(conversations.map((c) => [c.id, c])),
-    [conversations],
-  );
+  const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
   const draftEntries = Object.entries(drafts).filter(([, text]) => text.trim().length > 0);
 
-  const loadScheduled = useCallback(async () => {
-    if (!activeWorkspaceId) return;
-    setScheduled((s) => ({ ...s, loading: true }));
-    try {
-      const items = await tauriApi.listScheduledMessages(activeWorkspaceId);
-      setScheduled({ items, loading: false });
-    } catch {
-      setScheduled((s) => ({ ...s, loading: false }));
-    }
-  }, [activeWorkspaceId]);
+  const scheduledQuery = useQuery({
+    queryKey: queryKeys.scheduledMessages(activeWorkspaceId ?? ""),
+    queryFn: () => tauriApi.listScheduledMessages(activeWorkspaceId!),
+    enabled: Boolean(activeWorkspaceId),
+  });
 
-  const loadSent = useCallback(async () => {
-    if (!activeWorkspaceId || !ownUserId) return;
-    setSent((s) => ({ ...s, loading: true }));
-    try {
-      const items = await tauriApi.listSentMessages(activeWorkspaceId, ownUserId, 100);
-      setSent({ items, loading: false });
-    } catch {
-      setSent((s) => ({ ...s, loading: false }));
-    }
-  }, [activeWorkspaceId, ownUserId]);
+  const sentQuery = useQuery({
+    queryKey: queryKeys.sentMessages(activeWorkspaceId ?? ""),
+    queryFn: () => tauriApi.listSentMessages(activeWorkspaceId!, ownUserId!, 100),
+    enabled: Boolean(activeWorkspaceId && ownUserId),
+  });
 
-  useEffect(() => {
-    void loadScheduled();
-    void loadSent();
-  }, [loadScheduled, loadSent]);
+  const scheduledItems = scheduledQuery.data ?? [];
+  const sentItems = sentQuery.data ?? [];
 
   const tabs: { id: DraftsTab; label: string; count: number }[] = [
     { id: "drafts", label: "Drafts", count: draftEntries.length },
-    { id: "scheduled", label: "Scheduled", count: scheduled.items.length },
-    { id: "sent", label: "Sent", count: sent.items.length },
+    { id: "scheduled", label: "Scheduled", count: scheduledItems.length },
+    { id: "sent", label: "Sent", count: sentItems.length },
   ];
 
   return (
@@ -137,21 +115,20 @@ export function DraftsView() {
           {activeWorkspaceId && (
             <ScheduledMessagesTab
               workspaceId={activeWorkspaceId}
-              items={scheduled.items}
-              loading={scheduled.loading}
+              items={scheduledItems}
+              loading={scheduledQuery.isFetching}
               channelsById={channelsById}
-              onRefresh={() => void loadScheduled()}
-              onItemsChange={(items) => setScheduled((s) => ({ ...s, items }))}
+              onRefresh={() => void scheduledQuery.refetch()}
             />
           )}
         </Activity>
 
         <Activity mode={tab === "sent" ? "visible" : "hidden"}>
           <SentMessagesTab
-            items={sent.items}
-            loading={sent.loading}
+            items={sentItems}
+            loading={sentQuery.isFetching}
             channelsById={channelsById}
-            onRefresh={() => void loadSent()}
+            onRefresh={() => void sentQuery.refetch()}
             onJump={(channelId, ts) => void openSearchHit(channelId, ts)}
           />
         </Activity>

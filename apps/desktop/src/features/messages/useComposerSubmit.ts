@@ -1,16 +1,8 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { tauriApi } from "@/services/tauri";
+import { useAttachmentQueue, type PendingAttachment } from "./useAttachmentQueue";
 
-export interface PendingAttachment {
-  id: string;
-  file: File;
-  caption: string;
-  status: "queued" | "uploading" | "done" | "error";
-  progress: number;
-  error?: string;
-}
-
-const MAX_FILES_PER_MESSAGE = 10;
+export type { PendingAttachment };
 
 interface UseComposerSubmitOptions {
   workspaceId: string | null;
@@ -29,112 +21,56 @@ export function useComposerSubmit({
   onReset,
   onFileUploaded,
 }: UseComposerSubmitOptions) {
-  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
-  const [uploading, setUploading] = useState(false);
+  const queue = useAttachmentQueue();
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
-  const cancelRef = useRef(false);
-
-  const addFiles = (incoming: FileList | File[]) => {
-    const list = Array.from(incoming);
-    if (list.length === 0) return;
-    setAttachments((prev) => {
-      const existingKeys = new Set(prev.map((a) => `${a.file.name}:${a.file.size}:${a.file.lastModified}`));
-      const next = [...prev];
-      for (const file of list) {
-        if (next.length >= MAX_FILES_PER_MESSAGE) break;
-        const key = `${file.name}:${file.size}:${file.lastModified}`;
-        if (existingKeys.has(key)) continue;
-        existingKeys.add(key);
-        next.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          file,
-          caption: "",
-          status: "queued",
-          progress: 0,
-        });
-      }
-      return next;
-    });
-  };
-
-  const removeFile = (id: string) => {
-    if (uploading) return;
-    setAttachments((prev) => prev.filter((a) => a.id !== id));
-  };
-
-  const updateCaption = (id: string, caption: string) => {
-    setAttachments((prev) => prev.map((a) => (a.id === id ? { ...a, caption } : a)));
-  };
-
-  const clearFiles = () => {
-    cancelRef.current = true;
-    setAttachments([]);
-    setUploading(false);
-  };
 
   const cancelUpload = () => {
-    cancelRef.current = true;
+    queue.cancelRef.current = true;
     setStatusNotice("Upload cancelled");
   };
 
   const submit = async (draft: string) => {
-    if (uploading) return;
-    if (attachments.length > 0 && workspaceId) {
-      cancelRef.current = false;
-      setUploading(true);
+    if (queue.uploading) return;
+    if (queue.attachments.length > 0 && workspaceId) {
+      queue.cancelRef.current = false;
+      queue.setUploading(true);
       setStatusNotice(null);
       let anyUploaded = false;
       let failed = false;
 
-      for (let i = 0; i < attachments.length; i++) {
-        if (cancelRef.current) {
+      for (let i = 0; i < queue.attachments.length; i++) {
+        if (queue.cancelRef.current) {
           failed = true;
           break;
         }
-        const item = attachments[i];
-        setAttachments((prev) =>
-          prev.map((a) => (a.id === item.id ? { ...a, status: "uploading", progress: 25, error: undefined } : a)),
-        );
+        const item = queue.attachments[i];
+        queue.patchStatus(item.id, { status: "uploading", progress: 25, error: undefined });
         try {
           const bytes = Array.from(new Uint8Array(await item.file.arrayBuffer()));
-          if (cancelRef.current) {
+          if (queue.cancelRef.current) {
             failed = true;
             break;
           }
-          setAttachments((prev) =>
-            prev.map((a) => (a.id === item.id ? { ...a, progress: 65 } : a)),
-          );
-          const comment =
-            item.caption.trim() || (i === 0 ? draft.trim() : "") || undefined;
-          await tauriApi.uploadFileBytes(
-            workspaceId,
-            channelId,
-            item.file.name,
-            bytes,
-            comment,
-            threadTs,
-          );
+          queue.patchStatus(item.id, { progress: 65 });
+          const comment = item.caption.trim() || (i === 0 ? draft.trim() : "") || undefined;
+          await tauriApi.uploadFileBytes(workspaceId, channelId, item.file.name, bytes, comment, threadTs);
           anyUploaded = true;
-          setAttachments((prev) =>
-            prev.map((a) => (a.id === item.id ? { ...a, status: "done", progress: 100 } : a)),
-          );
+          queue.patchStatus(item.id, { status: "done", progress: 100 });
         } catch (err) {
           failed = true;
           const msg = err instanceof Error ? err.message : "Upload failed";
-          setAttachments((prev) =>
-            prev.map((a) => (a.id === item.id ? { ...a, status: "error", error: msg } : a)),
-          );
+          queue.patchStatus(item.id, { status: "error", error: msg });
           setStatusNotice(msg);
         }
       }
 
-      setUploading(false);
+      queue.setUploading(false);
       if (anyUploaded) onFileUploaded?.();
-      if (!failed && !cancelRef.current) {
-        setAttachments([]);
+      if (!failed && !queue.cancelRef.current) {
+        queue.setAttachments([]);
         onReset();
       } else {
-        setAttachments((prev) => prev.filter((a) => a.status !== "done"));
+        queue.setAttachments((prev) => prev.filter((a) => a.status !== "done"));
       }
       return;
     }
@@ -165,7 +101,7 @@ export function useComposerSubmit({
 
   const uploadSnippet = async (fileName: string, content: string, comment?: string) => {
     if (!workspaceId) return;
-    setUploading(true);
+    queue.setUploading(true);
     try {
       const bytes = Array.from(new TextEncoder().encode(content));
       await tauriApi.uploadFileBytes(workspaceId, channelId, fileName, bytes, comment, threadTs);
@@ -173,18 +109,18 @@ export function useComposerSubmit({
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : "Snippet upload failed");
     } finally {
-      setUploading(false);
+      queue.setUploading(false);
     }
   };
 
   return {
-    attachments,
-    addFiles,
-    removeFile,
-    updateCaption,
-    clearFiles,
+    attachments: queue.attachments,
+    addFiles: queue.addFiles,
+    removeFile: queue.removeFile,
+    updateCaption: queue.updateCaption,
+    clearFiles: queue.clearFiles,
     cancelUpload,
-    uploading,
+    uploading: queue.uploading,
     statusNotice,
     setStatusNotice,
     submit,

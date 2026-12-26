@@ -1,48 +1,13 @@
 import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
-import type { MessagePage } from "@/types";
+import {
+  getCachedChannelPage,
+  loadLastChannelMap,
+  saveLastChannelMap,
+  setCachedChannelPage,
+} from "./channelCache";
 import { createMessageMutations } from "./messageMutations";
 import type { AppSliceCreator, MessagingSlice } from "./types";
-
-const MAX_CHANNEL_CACHE = 15;
-const LAST_CHANNEL_STORAGE_KEY = "slacklite:last-channel-by-workspace";
-const channelPageCache = new Map<string, MessagePage>();
-
-function loadLastChannelMap(): Record<string, string> {
-  try {
-    const raw = localStorage.getItem(LAST_CHANNEL_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveLastChannelMap(map: Record<string, string>): void {
-  try {
-    localStorage.setItem(LAST_CHANNEL_STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota errors.
-  }
-}
-
-export function patchCachedChannelMessages(
-  workspaceId: string,
-  channelId: string,
-  updater: (messages: MessagePage["messages"]) => MessagePage["messages"],
-): void {
-  const key = `${workspaceId}:${channelId}`;
-  const cached = channelPageCache.get(key);
-  if (cached) channelPageCache.set(key, { ...cached, messages: updater(cached.messages) });
-}
-
-function setCachedPage(key: string, page: MessagePage): void {
-  channelPageCache.delete(key);
-  channelPageCache.set(key, page);
-  if (channelPageCache.size > MAX_CHANNEL_CACHE) {
-    const oldest = channelPageCache.keys().next().value;
-    if (oldest) channelPageCache.delete(oldest);
-  }
-}
 
 export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) => ({
   conversations: [],
@@ -115,8 +80,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
       cancelAsyncActions("messages:more", "thread");
     }
 
-    const cacheKey = `${workspaceId}:${channelId}`;
-    const cached = !forceRefresh ? channelPageCache.get(cacheKey) : undefined;
+    const cached = !forceRefresh ? getCachedChannelPage(workspaceId, channelId) : undefined;
 
     const result = await runAsyncAction({
       key: "messages",
@@ -160,7 +124,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
         }),
       task: () => tauriApi.getMessages(workspaceId, channelId, { limit: 50, forceRefresh }),
       onSuccess: (page, messagesReq) => {
-        setCachedPage(cacheKey, page);
+        setCachedChannelPage(workspaceId, channelId, page);
         if (get().activeWorkspaceId !== workspaceId || get().activeChannelId !== channelId) return;
         set({
           messages: page.messages,
