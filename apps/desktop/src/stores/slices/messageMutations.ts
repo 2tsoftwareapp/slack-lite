@@ -106,26 +106,65 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
     },
 
     addReaction: async (ts, name) => {
-      const { activeWorkspaceId, activeChannelId, activeThreadTs } = get();
+      const { activeWorkspaceId, activeChannelId, activeThreadTs, workspaces } = get();
       if (!activeWorkspaceId || !activeChannelId) return;
 
+      const cleanName = name.replace(/^:+|:+$/g, "");
+      const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? "__me__";
+      const prevMessages = get().messages;
+      const prevThread = get().threadMessages;
+
+      const toggleList = (list: typeof prevMessages) =>
+        list.map((m) => {
+          if (m.ts !== ts) return m;
+          const existing = m.reactions.find((r) => r.name === cleanName);
+          if (!existing) {
+            return {
+              ...m,
+              reactions: [...m.reactions, { name: cleanName, count: 1, users: [ownUserId] }],
+            };
+          }
+          const already = existing.users.includes(ownUserId);
+          const nextUsers = already
+            ? existing.users.filter((u) => u !== ownUserId)
+            : [...existing.users, ownUserId];
+          const nextCount = already ? Math.max(0, existing.count - 1) : existing.count + 1;
+          const nextReactions =
+            nextCount === 0
+              ? m.reactions.filter((r) => r.name !== cleanName)
+              : m.reactions.map((r) =>
+                  r.name === cleanName ? { ...r, count: nextCount, users: nextUsers } : r,
+                );
+          return { ...m, reactions: nextReactions };
+        });
+
+      set((state) => ({
+        messages: toggleList(state.messages),
+        threadMessages: toggleList(state.threadMessages),
+      }));
+
       const result = await runAsyncAction({
-        key: `messages:react:${ts}:${name}`,
+        key: `messages:react:${ts}:${cleanName}`,
         mode: "drop",
         timeoutMs: 15_000,
         onStart: () => {},
-        task: () => tauriApi.addReaction(activeWorkspaceId, activeChannelId, ts, name),
+        task: () => tauriApi.addReaction(activeWorkspaceId, activeChannelId, ts, cleanName),
         onSuccess: () => {},
-        onError: (err) => set({ messageError: err }),
+        onError: (err) =>
+          set({
+            messages: prevMessages,
+            threadMessages: prevThread,
+            messageError: err,
+          }),
       });
       if (
         result.ok &&
         get().activeWorkspaceId === activeWorkspaceId &&
         get().activeChannelId === activeChannelId
       ) {
-        await get().selectChannel(activeChannelId, true);
+        void get().selectChannel(activeChannelId, true);
         if (activeThreadTs && get().activeThreadTs === activeThreadTs) {
-          await get().openThread(activeThreadTs);
+          void get().openThread(activeThreadTs);
         }
       }
     },

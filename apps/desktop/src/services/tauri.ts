@@ -12,6 +12,7 @@ import type {
   DetectedBrowser,
   DownloadedFile,
   DraftItem,
+  FilePreviewData,
   ImportSessionResult,
   Message,
   MessagePage,
@@ -92,6 +93,8 @@ export const tauriApi = {
   openSlackInBrowser: (workspaceUrl?: string | null) =>
     invokeRust<void>("open_slack_in_browser", { workspaceUrl: workspaceUrl ?? null }),
 
+  openExternalUrl: (url: string) => invokeRust<void>("open_external_url", { url }),
+
   validateSession: (workspaceId?: string) =>
     invokeRust<SessionStatus>("validate_session", { workspaceId: workspaceId ?? null }),
 
@@ -163,6 +166,9 @@ export const tauriApi = {
 
   downloadFile: (workspaceId: string, fileUrl: string, fileName: string) =>
     invokeRust<DownloadedFile>("download_file", { workspaceId, fileUrl, fileName }),
+
+  fetchFilePreview: (workspaceId: string, fileUrl: string) =>
+    invokeRust<FilePreviewData>("fetch_file_preview", { workspaceId, fileUrl }),
 
   setChannelStarred: (workspaceId: string, channelId: string, starred: boolean) =>
     invokeRust<void>("set_channel_starred", { workspaceId, channelId, starred }),

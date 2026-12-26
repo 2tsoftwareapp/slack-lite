@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' https://*.slack.com https://*.slack-edge.com https://secure.gravatar.com data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' https://*.slack.com https://*.slack-edge.com https://secure.gravatar.com data: blob:; media-src 'self' blob: data:; frame-src 'self' blob:; object-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {

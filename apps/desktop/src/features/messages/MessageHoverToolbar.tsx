@@ -47,6 +47,7 @@ export function MessageHoverToolbar({
 }: MessageHoverToolbarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const pickerBtnRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
 
   useDismissibleLayer(moreOpen, () => setMoreOpen(false), moreRef);
@@ -72,6 +73,7 @@ export function MessageHoverToolbar({
 
       <div className="relative">
         <button
+          ref={pickerBtnRef}
           type="button"
           title="Add reaction"
           onClick={() => {
@@ -84,6 +86,7 @@ export function MessageHoverToolbar({
         </button>
         {pickerOpen && (
           <EmojiPickerPopover
+            anchorRef={pickerBtnRef}
             onSelect={(name) => onReact(name)}
             onClose={() => setPickerOpen(false)}
           />

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { HighlightedText } from "@/features/search/HighlightedText";
+import { openExternalUrl } from "@/lib/externalLink";
 import { parseSlackText, splitSlackBlocks } from "@/lib/slackFormat";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -173,6 +174,10 @@ function InlineTokens({
                 href={token.href}
                 target="_blank"
                 rel="noreferrer"
+                onClick={(e) => {
+                  e.preventDefault();
+                  void openExternalUrl(token.href);
+                }}
                 className="text-[var(--sl-link)] hover:underline"
               >
                 {renderText(token.label)}

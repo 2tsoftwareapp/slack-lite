@@ -3,7 +3,9 @@ use std::path::PathBuf;
 use tauri::State;
 
 use crate::error::AppResult;
-use crate::models::{Conversation, DownloadedFile, Message, MessagePage, Workspace};
+use crate::models::{
+    Conversation, DownloadedFile, FilePreviewData, Message, MessagePage, Workspace,
+};
 use crate::state::AppState;
 
 #[tauri::command]
@@ -186,6 +188,18 @@ pub async fn download_file(
     state
         .provider
         .download_file(&workspace_id, &file_url, &destination)
+        .await
+}
+
+#[tauri::command]
+pub async fn fetch_file_preview(
+    workspace_id: String,
+    file_url: String,
+    state: State<'_, AppState>,
+) -> AppResult<FilePreviewData> {
+    state
+        .provider
+        .fetch_file_preview(&workspace_id, &file_url)
         .await
 }
 

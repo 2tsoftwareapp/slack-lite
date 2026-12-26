@@ -134,6 +134,12 @@ export interface DownloadedFile {
   url: string;
 }
 
+export interface FilePreviewData {
+  bytesBase64: string;
+  contentType: string | null;
+  size: number;
+}
+
 export interface DraftItem {
   workspaceId: string;
   channelId: string;

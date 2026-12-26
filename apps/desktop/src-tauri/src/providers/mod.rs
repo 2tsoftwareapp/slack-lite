@@ -11,8 +11,8 @@ use async_trait::async_trait;
 
 use crate::error::AppResult;
 use crate::models::{
-    CachedUser, ChannelBookmark, ChannelPin, Conversation, DownloadedFile, Message, MessagePage,
-    ScheduledMessageResult, UploadedFileResult, UserDndInfo, Workspace,
+    CachedUser, ChannelBookmark, ChannelPin, Conversation, DownloadedFile, FilePreviewData,
+    Message, MessagePage, ScheduledMessageResult, UploadedFileResult, UserDndInfo, Workspace,
 };
 
 /// Provider abstraction separating UI/storage from the authentication mechanism
@@ -93,6 +93,12 @@ pub trait SlackProvider: Send + Sync {
         file_url: &str,
         destination: &Path,
     ) -> AppResult<DownloadedFile>;
+
+    async fn fetch_file_preview(
+        &self,
+        workspace_id: &str,
+        file_url: &str,
+    ) -> AppResult<FilePreviewData>;
 
     async fn set_channel_starred(
         &self,

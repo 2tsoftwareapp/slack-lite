@@ -226,6 +226,14 @@ pub struct DownloadedFile {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct FilePreviewData {
+    pub bytes_base64: String,
+    pub content_type: Option<String>,
+    pub size: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RuntimeMetrics {
     pub rss_mb: f64,
     pub core_rss_mb: f64,

@@ -161,6 +161,29 @@ pub async fn start_webview_login(
     Ok(())
 }
 
+fn launch_system_url(url_str: &str) -> AppResult<()> {
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(url_str).status();
+
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url_str])
+        .status();
+
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+    let status = std::process::Command::new("xdg-open").arg(url_str).status();
+
+    match status {
+        Ok(s) if s.success() => Ok(()),
+        Ok(s) => Err(AppError::Internal(format!(
+            "System browser launcher exited with status {s}"
+        ))),
+        Err(e) => Err(AppError::Internal(format!(
+            "Could not launch system browser: {e}"
+        ))),
+    }
+}
+
 #[tauri::command]
 pub async fn open_slack_in_browser(workspace_url: Option<String>) -> AppResult<()> {
     let target_url = match workspace_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
@@ -178,28 +201,21 @@ pub async fn open_slack_in_browser(workspace_url: Option<String>) -> AppResult<(
             .map_err(|e| AppError::Internal(format!("Invalid Slack URL: {e}")))?,
     };
 
-    let url_str = target_url.to_string();
+    launch_system_url(target_url.as_str())
+}
 
-    #[cfg(target_os = "macos")]
-    let status = std::process::Command::new("open").arg(&url_str).status();
-
-    #[cfg(target_os = "windows")]
-    let status = std::process::Command::new("cmd")
-        .args(["/C", "start", "", &url_str])
-        .status();
-
-    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    let status = std::process::Command::new("xdg-open").arg(&url_str).status();
-
-    match status {
-        Ok(s) if s.success() => Ok(()),
-        Ok(s) => Err(AppError::Internal(format!(
-            "System browser launcher exited with status {s}"
-        ))),
-        Err(e) => Err(AppError::Internal(format!(
-            "Could not launch system browser: {e}"
-        ))),
+#[tauri::command]
+pub async fn open_external_url(url: String) -> AppResult<()> {
+    let trimmed = url.trim();
+    let parsed = Url::parse(trimmed)
+        .map_err(|e| AppError::Internal(format!("Invalid external URL: {e}")))?;
+    if !matches!(parsed.scheme(), "http" | "https" | "mailto") {
+        return Err(AppError::Internal(format!(
+            "Refused to open unsupported URL scheme: {}",
+            parsed.scheme()
+        )));
     }
+    launch_system_url(parsed.as_str())
 }
 
 #[tauri::command]

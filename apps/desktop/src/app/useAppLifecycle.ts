@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/stores/useAppStore";
+import { isExternalHref, openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
 
 const METRICS_POLL_INTERVAL_MS = 15_000;
@@ -26,6 +27,18 @@ export function useAppLifecycle(): void {
     };
     window.addEventListener("focus", onWindowFocus);
 
+    const onDocumentClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!isExternalHref(href)) return;
+      e.preventDefault();
+      void openExternalUrl(href!);
+    };
+    document.addEventListener("click", onDocumentClick);
+
     const cleanups: Array<() => void> = [];
     void tauriApi
       .onWebviewSessionImported((result) => {
@@ -50,6 +63,7 @@ export function useAppLifecycle(): void {
 
     return () => {
       window.removeEventListener("focus", onWindowFocus);
+      document.removeEventListener("click", onDocumentClick);
       window.clearInterval(interval);
       for (const unlisten of cleanups) {
         unlisten();

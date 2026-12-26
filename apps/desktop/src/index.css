@@ -116,3 +116,91 @@
   background-color: color-mix(in srgb, var(--sl-presence-warn) 44%, transparent);
   box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--sl-presence-warn) 88%, transparent);
 }
+
+/* Official Slack-style WYSIWYG rich-text composer */
+.sl-rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--sl-text-muted);
+  pointer-events: none;
+}
+
+.sl-rich-editor strong,
+.sl-rich-editor b {
+  font-weight: 700;
+  color: var(--sl-text-primary);
+}
+
+.sl-rich-editor code {
+  border-radius: 4px;
+  border: 1px solid var(--sl-badge-border);
+  background: var(--sl-badge-bg);
+  padding: 1px 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--sl-danger-text);
+}
+
+.sl-rich-editor pre {
+  margin: 4px 0;
+  border-radius: 6px;
+  border: 1px solid var(--sl-canvas-border);
+  background: var(--sl-canvas-surface);
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.sl-rich-editor blockquote {
+  margin: 4px 0;
+  border-left: 2px solid color-mix(in srgb, var(--sl-text-muted) 60%, transparent);
+  padding-left: 10px;
+  color: var(--sl-text-muted);
+}
+
+.sl-rich-editor ul {
+  margin: 4px 0;
+  list-style: disc;
+  padding-left: 20px;
+}
+
+.sl-rich-editor ol {
+  margin: 4px 0;
+  list-style: decimal;
+  padding-left: 20px;
+}
+
+.sl-rich-editor a {
+  color: var(--sl-link);
+  text-decoration: underline;
+}
+
+.sl-rich-editor .sl-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-weight: 500;
+  line-height: 1.35;
+  user-select: all;
+}
+
+.sl-rich-editor .sl-chip-mention,
+.sl-rich-editor .sl-chip-channel {
+  background: color-mix(in srgb, var(--sl-link) 18%, transparent);
+  color: var(--sl-link);
+}
+
+.sl-rich-editor .sl-chip-broadcast {
+  background: color-mix(in srgb, var(--sl-presence-warn) 22%, transparent);
+  color: var(--sl-presence-warn);
+  font-weight: 600;
+}
+
+.sl-rich-editor .sl-inline-emoji {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: text-bottom;
+  object-fit: contain;
+}

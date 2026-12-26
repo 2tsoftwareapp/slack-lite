@@ -1,12 +1,19 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, Loader2, Send, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { AlertTriangle, Loader2, SmilePlus, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
 import { tokenizeQuery } from "@/lib/searchHits";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
+import { MessageAttachments } from "@/features/messages/MessageAttachments";
+import { MessageReactionsBar } from "@/features/messages/MessageReactionsBar";
+import { EmojiPickerPopover } from "@/features/messages/EmojiPickerPopover";
+import { MessageComposer } from "@/features/messages/MessageComposer";
 
 export function ThreadPanel() {
   const {
+    workspaces,
+    activeWorkspaceId,
+    activeChannelId,
     activeThreadTs,
     threadMessages,
     threadReq,
@@ -17,19 +24,15 @@ export function ThreadPanel() {
     closeThread,
     openThread,
     sendMessage,
+    addReaction,
   } = useAppStore();
 
-  const [reply, setReply] = useState("");
+  const [reactingTs, setReactingTs] = useState<string | null>(null);
+  const reactBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? null;
   const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
 
   if (!activeThreadTs) return null;
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!reply.trim() || sendingMessage) return;
-    const ok = await sendMessage(reply, activeThreadTs);
-    if (ok) setReply("");
-  };
 
   return (
     <aside className="flex h-full w-96 shrink-0 flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]">
@@ -73,9 +76,10 @@ export function ThreadPanel() {
               <div
                 key={msg.ts}
                 className={
-                  focused
-                    ? "sl-msg-focused -mx-2 flex items-start gap-2.5 rounded-md px-2 py-1.5"
-                    : "flex items-start gap-2.5"
+                  (focused
+                    ? "sl-msg-focused -mx-2 rounded-md px-2 py-1.5"
+                    : "rounded-md px-1 py-1 hover:bg-[var(--sl-canvas-hover)]") +
+                  " group relative flex items-start gap-2.5"
                 }
               >
                 {msg.avatarUrl ? (
@@ -98,32 +102,63 @@ export function ThreadPanel() {
                       {formatSlackTs(msg.ts)}
                     </span>
                   </div>
-                  <SlackMessageText text={msg.text} highlightTokens={highlightTokens} />
+                  <SlackMessageText
+                    text={msg.text}
+                    hasAttachments={msg.files.length > 0 || msg.attachments.length > 0}
+                    highlightTokens={highlightTokens}
+                  />
+                  <MessageAttachments
+                    workspaceId={msg.workspaceId}
+                    files={msg.files}
+                    attachments={msg.attachments}
+                    highlightTokens={highlightTokens}
+                  />
+                  <MessageReactionsBar
+                    reactions={msg.reactions}
+                    ownUserId={ownUserId}
+                    onReact={(emojiName) => void addReaction(msg.ts, emojiName)}
+                  />
                 </div>
+                <button
+                  ref={(el) => {
+                    reactBtnRefs.current[msg.ts] = el;
+                  }}
+                  type="button"
+                  title="Add reaction"
+                  onClick={() => setReactingTs((cur) => (cur === msg.ts ? null : msg.ts))}
+                  className={`absolute top-1 right-1 rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-text-primary)] ${
+                    reactingTs === msg.ts ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                  }`}
+                >
+                  <SmilePlus className="h-3.5 w-3.5" />
+                </button>
+                {reactingTs === msg.ts && (
+                  <EmojiPickerPopover
+                    anchorRef={{ current: reactBtnRefs.current[msg.ts] ?? null }}
+                    onSelect={(emojiName) => void addReaction(msg.ts, emojiName)}
+                    onClose={() => setReactingTs(null)}
+                  />
+                )}
               </div>
             );
           })
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="border-t border-[var(--sl-canvas-border)] p-3">
-        <div className="flex items-center gap-1.5 rounded-lg border border-[var(--sl-composer-border)] bg-[var(--sl-composer-bg)] px-3 py-2 focus-within:border-[var(--sl-composer-focus-border)]">
-          <input
-            type="text"
-            value={reply}
-            onChange={(e) => setReply(e.target.value)}
+      {activeChannelId && (
+        <div className="border-t border-[var(--sl-canvas-border)] pt-2">
+          <MessageComposer
+            workspaceId={activeWorkspaceId}
+            channelId={activeChannelId}
+            threadTs={activeThreadTs}
             placeholder="Reply in thread..."
-            className="flex-1 bg-transparent text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
+            sending={sendingMessage}
+            compact
+            onSend={(text) => sendMessage(text, activeThreadTs)}
+            onFileUploaded={() => void openThread(activeThreadTs)}
           />
-          <button
-            type="submit"
-            disabled={!reply.trim() || sendingMessage}
-            className="rounded-md bg-[var(--sl-accent)] p-1.5 text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-40"
-          >
-            <Send className="h-3.5 w-3.5" />
-          </button>
         </div>
-      </form>
+      )}
     </aside>
   );
 }

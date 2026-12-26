@@ -243,6 +243,17 @@ impl SlackProvider for BrowserSessionProvider {
         .await
     }
 
+    async fn fetch_file_preview(
+        &self,
+        workspace_id: &str,
+        file_url: &str,
+    ) -> AppResult<crate::models::FilePreviewData> {
+        self.with_client(workspace_id, |client| async move {
+            client.fetch_file_preview(file_url).await
+        })
+        .await
+    }
+
     async fn set_channel_starred(
         &self,
         workspace_id: &str,

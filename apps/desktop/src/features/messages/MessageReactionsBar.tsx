@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SmilePlus } from "lucide-react";
 import { formatReactionLabel } from "@/lib/slackEmoji";
 import { useAppStore } from "@/stores/useAppStore";
@@ -17,6 +17,7 @@ export function MessageReactionsBar({
   onReact,
 }: MessageReactionsBarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const addBtnRef = useRef<HTMLButtonElement>(null);
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const customEmojis = useAppStore((s) =>
     activeWorkspaceId ? (s.customEmojisByWorkspace[activeWorkspaceId] ?? null) : null,
@@ -62,6 +63,7 @@ export function MessageReactionsBar({
 
       <div className="relative">
         <button
+          ref={addBtnRef}
           type="button"
           title="Add reaction"
           onClick={() => setPickerOpen((v) => !v)}
@@ -71,6 +73,7 @@ export function MessageReactionsBar({
         </button>
         {pickerOpen && (
           <EmojiPickerPopover
+            anchorRef={addBtnRef}
             align="left"
             onSelect={(name) => onReact(name)}
             onClose={() => setPickerOpen(false)}

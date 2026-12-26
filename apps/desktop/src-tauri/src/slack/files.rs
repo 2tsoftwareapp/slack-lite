@@ -1,14 +1,17 @@
 use std::path::Path;
 use std::time::Duration;
 
-use reqwest::header::{ACCEPT, COOKIE, LOCATION, USER_AGENT};
+use base64::Engine;
+use reqwest::header::{ACCEPT, CONTENT_TYPE, COOKIE, LOCATION, USER_AGENT};
 use reqwest::redirect::Policy;
 use tokio::fs;
 use url::Url;
 
 use crate::error::{AppError, AppResult};
-use crate::models::DownloadedFile;
+use crate::models::{DownloadedFile, FilePreviewData};
 use crate::slack::client::SlackApiClient;
+
+const MAX_PREVIEW_BYTES: usize = 25 * 1024 * 1024;
 
 pub fn is_slack_host_url(url: &Url) -> bool {
     if url.scheme() != "https" {
@@ -22,13 +25,11 @@ pub fn is_slack_host_url(url: &Url) -> bool {
 }
 
 impl SlackApiClient {
-    /// Downloads a Slack-hosted file while strictly validating every redirect stays on
-    /// `https://*.slack.com` (matching 2tsoftwareapp/slack-cli's redirect guard).
-    pub async fn download_file(
+    async fn fetch_slack_file_bytes(
         &self,
         file_url: &str,
-        destination_path: &Path,
-    ) -> AppResult<DownloadedFile> {
+        max_bytes: Option<usize>,
+    ) -> AppResult<(Vec<u8>, Option<String>, String)> {
         let mut target = Url::parse(file_url)
             .map_err(|_| AppError::Internal("Invalid file URL".to_string()))?;
 
@@ -86,10 +87,49 @@ impl SlackApiClient {
             )));
         }
 
+        if let (Some(limit), Some(len)) = (max_bytes, response.content_length()) {
+            if len as usize > limit {
+                return Err(AppError::Internal(format!(
+                    "File is too large for inline preview ({:.1} MB, limit {:.0} MB). Download it instead.",
+                    len as f64 / (1024.0 * 1024.0),
+                    limit as f64 / (1024.0 * 1024.0)
+                )));
+            }
+        }
+
+        let content_type = response
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+
         let bytes = response
             .bytes()
             .await
             .map_err(|e| AppError::Network(format!("Failed reading file bytes: {e}")))?;
+
+        if let Some(limit) = max_bytes {
+            if bytes.len() > limit {
+                return Err(AppError::Internal(format!(
+                    "File is too large for inline preview ({:.1} MB, limit {:.0} MB). Download it instead.",
+                    bytes.len() as f64 / (1024.0 * 1024.0),
+                    limit as f64 / (1024.0 * 1024.0)
+                )));
+            }
+        }
+
+        Ok((bytes.to_vec(), content_type, target.to_string()))
+    }
+
+    /// Downloads a Slack-hosted file while strictly validating every redirect stays on
+    /// `https://*.slack.com` (matching 2tsoftwareapp/slack-cli's redirect guard).
+    pub async fn download_file(
+        &self,
+        file_url: &str,
+        destination_path: &Path,
+    ) -> AppResult<DownloadedFile> {
+        let (bytes, _content_type, final_url) =
+            self.fetch_slack_file_bytes(file_url, None).await?;
 
         if let Some(parent) = destination_path.parent() {
             fs::create_dir_all(parent)
@@ -108,7 +148,21 @@ impl SlackApiClient {
         Ok(DownloadedFile {
             path: destination_path.to_string_lossy().to_string(),
             bytes: bytes.len() as u64,
-            url: target.to_string(),
+            url: final_url,
+        })
+    }
+
+    /// Fetches authenticated Slack file bytes in memory (capped at 25 MB) for in-app preview.
+    pub async fn fetch_file_preview(&self, file_url: &str) -> AppResult<FilePreviewData> {
+        let (bytes, content_type, _final_url) = self
+            .fetch_slack_file_bytes(file_url, Some(MAX_PREVIEW_BYTES))
+            .await?;
+        let size = bytes.len() as u64;
+        let bytes_base64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        Ok(FilePreviewData {
+            bytes_base64,
+            content_type,
+            size,
         })
     }
 }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Bookmark, Download, ExternalLink, FileText, Loader2, Pin, Trash2 } from "lucide-react";
+import { Bookmark, Download, ExternalLink, Eye, FileText, Loader2, Pin, Trash2 } from "lucide-react";
 import { formatFileSize, formatSlackDate, formatSlackTs } from "@/components/ui";
+import { openExternalUrl } from "@/lib/externalLink";
+import { FilePreviewModal } from "@/features/files/FilePreviewModal";
 import { tauriApi } from "@/services/tauri";
-import type { ChannelBookmark, ChannelPin, WorkspaceFileItem } from "@/types";
+import type { ChannelBookmark, ChannelPin, MessageFile, WorkspaceFileItem } from "@/types";
 import type { ChannelSubTab } from "./ChannelSubTabs";
 import { SlackMessageText } from "./SlackMessageText";
 
@@ -23,6 +25,7 @@ export function ChannelSubTabViews({
   const [pins, setPins] = useState<ChannelPin[]>([]);
   const [bookmarks, setBookmarks] = useState<ChannelBookmark[]>([]);
   const [files, setFiles] = useState<WorkspaceFileItem[]>([]);
+  const [previewFile, setPreviewFile] = useState<MessageFile | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -130,6 +133,10 @@ export function ChannelSubTabViews({
                 href={bm.link}
                 target="_blank"
                 rel="noreferrer"
+                onClick={(e) => {
+                  e.preventDefault();
+                  void openExternalUrl(bm.link);
+                }}
                 className="flex items-center justify-between gap-3 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3.5 py-2.5 hover:bg-[var(--sl-canvas-hover)]"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -177,21 +184,40 @@ export function ChannelSubTabViews({
                   </p>
                 </div>
               </div>
-              {item.file.urlPrivate && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    void tauriApi.downloadFile(workspaceId, item.file.urlPrivate!, item.file.name)
-                  }
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
-                >
-                  <Download className="h-3 w-3" />
-                  Download
-                </button>
-              )}
+              <div className="flex shrink-0 items-center gap-1.5">
+                {(item.file.urlPrivate || item.file.textPreview) && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewFile(item.file)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
+                  >
+                    <Eye className="h-3 w-3" />
+                    Preview
+                  </button>
+                )}
+                {item.file.urlPrivate && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void tauriApi.downloadFile(workspaceId, item.file.urlPrivate!, item.file.name)
+                    }
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
+                  >
+                    <Download className="h-3 w-3" />
+                    Download
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
+      )}
+      {previewFile && (
+        <FilePreviewModal
+          workspaceId={workspaceId}
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+        />
       )}
     </div>
   );
