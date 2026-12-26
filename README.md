@@ -34,7 +34,6 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] OS Keychain credential storage (`keyring`) + `ZeroizeOnDrop` & redacted `Debug` logs (zero secrets in React or SQLite)
 - [ ] Firefox / Safari session import support
 - [ ] Enterprise Grid organization view & org-wide unified workspace switcher
-- [ ] Corporate proxy / custom CA certificate network settings
 
 ### 2. Real-Time Sync, Presence & Offline Resilience
 - [x] Background 15-second notification & unread poller
