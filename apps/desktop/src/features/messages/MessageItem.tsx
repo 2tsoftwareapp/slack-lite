@@ -6,7 +6,7 @@ import { SlackMessageText } from "./SlackMessageText";
 import { MessageAttachments } from "./MessageAttachments";
 import { MessageEditBox } from "./MessageEditBox";
 import { MessageHoverToolbar } from "./MessageHoverToolbar";
-import { MessageDateDivider, type DateJumpOption } from "./MessageDateDivider";
+import { MessageDateDivider, MessageUnreadDivider, type DateJumpOption } from "./MessageDateDivider";
 import { MessageReactionsBar } from "./MessageReactionsBar";
 import type { Message } from "@/types";
 
@@ -16,6 +16,7 @@ interface MessageItemProps {
   isOwn: boolean;
   ownUserId: string | null;
   focused?: boolean;
+  isUnreadStart?: boolean;
   highlightTokens?: string[];
   dateDivider: string | null;
   dateOptions: DateJumpOption[];
@@ -24,6 +25,8 @@ interface MessageItemProps {
   onOpenThread: (threadTs: string) => void;
   onForward: (message: Message) => void;
   onPin: (ts: string) => void;
+  onMarkUnread?: (ts: string) => void;
+  onClearUnread?: () => void;
   onEdit: (ts: string, text: string) => Promise<boolean>;
   onDelete: (ts: string) => void;
 }
@@ -34,6 +37,7 @@ export const MessageItem = memo(function MessageItem({
   isOwn,
   ownUserId,
   focused = false,
+  isUnreadStart = false,
   highlightTokens,
   dateDivider,
   dateOptions,
@@ -42,6 +46,8 @@ export const MessageItem = memo(function MessageItem({
   onOpenThread,
   onForward,
   onPin,
+  onMarkUnread,
+  onClearUnread,
   onEdit,
   onDelete,
 }: MessageItemProps) {
@@ -87,8 +93,16 @@ export const MessageItem = memo(function MessageItem({
         />
       )}
 
+      {isUnreadStart && <MessageUnreadDivider onClear={onClearUnread} />}
+
       <article
         data-ts={message.ts}
+        onClick={(e) => {
+          if (e.altKey && onMarkUnread) {
+            e.preventDefault();
+            onMarkUnread(message.ts);
+          }
+        }}
         className={
           (isCompactMode || compact
             ? "group relative flex items-start gap-2.5 px-5 py-0.5 hover:bg-[var(--sl-canvas-hover)]"
@@ -221,6 +235,7 @@ export const MessageItem = memo(function MessageItem({
             onForward={() => onForward(message)}
             onSave={() => toggleSaveMessage(message)}
             onPin={() => onPin(message.ts)}
+            onMarkUnread={onMarkUnread ? () => onMarkUnread(message.ts) : undefined}
             onCopy={handleCopy}
             onCopyLink={handleCopyLink}
             onEdit={() => setEditing(true)}

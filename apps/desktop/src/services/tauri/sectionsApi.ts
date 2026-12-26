@@ -37,4 +37,17 @@ export const sectionsApi = {
       targetSectionId,
       targetSectionName,
     }),
+
+  markChannelUnread: (
+    workspaceId: string,
+    channelId: string,
+    messageTs: string,
+    previousTs: string | null,
+  ) =>
+    invokeRust<void>("mark_channel_unread", {
+      workspaceId,
+      channelId,
+      messageTs,
+      previousTs,
+    }),
 };

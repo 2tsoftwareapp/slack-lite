@@ -72,6 +72,7 @@ pub fn run() {
             commands::slack::fetch_file_preview,
             commands::slack::set_channel_starred,
             commands::sidebar::mark_channel_read,
+            commands::sidebar::mark_channel_unread,
             commands::sidebar::leave_channel,
             commands::sidebar::browse_channels,
             commands::sidebar::join_channel,

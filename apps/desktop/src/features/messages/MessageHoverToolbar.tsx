@@ -5,6 +5,7 @@ import {
   Copy,
   Forward,
   Link2,
+  MailOpen,
   MessageSquareText,
   MoreVertical,
   Pencil,
@@ -25,6 +26,7 @@ interface MessageHoverToolbarProps {
   onForward: () => void;
   onSave?: () => void;
   onPin: () => void;
+  onMarkUnread?: () => void;
   onCopy: () => void;
   onCopyLink: () => void;
   onEdit: () => void;
@@ -40,6 +42,7 @@ export function MessageHoverToolbar({
   onForward,
   onSave,
   onPin,
+  onMarkUnread,
   onCopy,
   onCopyLink,
   onEdit,
@@ -137,6 +140,22 @@ export function MessageHoverToolbar({
 
         {moreOpen && (
           <div className="absolute top-8 right-0 z-30 w-44 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] py-1 text-xs text-[var(--sl-text-primary)] shadow-xl">
+            {onMarkUnread && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onMarkUnread();
+                }}
+                className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-[var(--sl-canvas-hover)]"
+              >
+                <span className="flex items-center gap-2">
+                  <MailOpen className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
+                  Mark unread
+                </span>
+                <span className="text-[10px] text-[var(--sl-text-muted)]">⌥Click</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

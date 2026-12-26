@@ -235,4 +235,20 @@ impl LocalDatabase {
         .await?;
         Ok(())
     }
+
+    pub async fn mark_conversation_unread(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE conversations SET has_unreads = 1, updated_at = ?3 WHERE workspace_id = ?1 AND id = ?2",
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }

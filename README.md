@@ -55,7 +55,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Channel member management** (member list with live presence, invite workspace users via `conversations.invite`, remove members via `conversations.kick`)
 - [x] **Bookmarks CRUD** (add, edit, and delete channel bookmarks synced via `bookmarks.add` / `bookmarks.edit` / `bookmarks.remove`)
 - [x] **Drag-and-drop sidebar sections** (create/rename/delete custom sections synced with Slack `users.channelSections.*`, drag channels between sections, sort alphabetically / recent / priority)
-- [ ] **Mark as unread** from any specific message (`Option+Click` / message menu) + red `"New"` unread divider line
+- [x] **Mark as unread** from any specific message (`Option+Click` / message menu → `conversations.mark`) + red `"New"` unread divider line
 - [ ] **Per-channel notification overrides** (`All messages` / `Mentions only` / `Nothing`, independent of Mute)
 - [ ] **Slack Connect** external org badges, external user banners, invite external organizations, accept/decline invites
 - [ ] **Split view / multi-window** (open a second channel, DM, or thread side-by-side or in a separate OS window)

@@ -9,11 +9,13 @@ interface RealtimeUiState {
   connected: boolean;
   typingByChannel: Record<string, TypingEntry[]>;
   presenceByUser: Record<string, string>;
+  unreadMarkerByChannel: Record<string, string>;
   setConnected: (connected: boolean) => void;
   recordTyping: (channelId: string, userId: string) => void;
   pruneTyping: (now?: number) => void;
   setPresence: (userId: string, presence: string) => void;
   setPresenceMap: (entries: Record<string, string>) => void;
+  setUnreadMarker: (channelId: string, ts: string | null) => void;
   reset: () => void;
 }
 
@@ -23,6 +25,7 @@ export const useRealtimeStore = create<RealtimeUiState>((set) => ({
   connected: false,
   typingByChannel: {},
   presenceByUser: {},
+  unreadMarkerByChannel: {},
 
   setConnected: (connected) => set({ connected }),
 
@@ -62,5 +65,14 @@ export const useRealtimeStore = create<RealtimeUiState>((set) => ({
       presenceByUser: { ...state.presenceByUser, ...entries },
     })),
 
-  reset: () => set({ connected: false, typingByChannel: {}, presenceByUser: {} }),
+  setUnreadMarker: (channelId, ts) =>
+    set((state) => {
+      const next = { ...state.unreadMarkerByChannel };
+      if (ts) next[channelId] = ts;
+      else delete next[channelId];
+      return { unreadMarkerByChannel: next };
+    }),
+
+  reset: () =>
+    set({ connected: false, typingByChannel: {}, presenceByUser: {}, unreadMarkerByChannel: {} }),
 }));

@@ -2,6 +2,9 @@ import { useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Loader2 } from "lucide-react";
 import { formatSlackDate } from "@/components/ui";
+import { useRealtimeStore } from "@/lib/realtimeStore";
+import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import type { Message } from "@/types";
 import { MessageItem } from "./MessageItem";
 import type { DateJumpOption } from "./MessageDateDivider";
@@ -60,6 +63,22 @@ export function MessageList({
   scrollToBottomRef,
 }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const unreadMarkerTs = useRealtimeStore((s) => s.unreadMarkerByChannel[channelId] ?? null);
+
+  const handleMarkUnread = (ts: string, previousTs: string | null) => {
+    const wsId = useAppStore.getState().activeWorkspaceId;
+    if (!wsId) return;
+    useRealtimeStore.getState().setUnreadMarker(channelId, ts);
+    useAppStore.setState((s) => ({
+      conversations: s.conversations.map((c) => (c.id === channelId ? { ...c, hasUnreads: true } : c)),
+    }));
+    void tauriApi.markChannelUnread(wsId, channelId, ts, previousTs).catch(() => {});
+  };
+
+  const handleClearUnread = () => {
+    useRealtimeStore.getState().setUnreadMarker(channelId, null);
+    void useAppStore.getState().markChannelRead(channelId);
+  };
 
   const virtualizer = useVirtualizer({
     count: messages.length,
@@ -184,6 +203,7 @@ export function MessageList({
                 isOwn={Boolean(msg.userId && msg.userId === ownUserId)}
                 ownUserId={ownUserId}
                 focused={msg.ts === highlightedMessageTs}
+                isUnreadStart={msg.ts === unreadMarkerTs}
                 highlightTokens={highlightTokens}
                 dateDivider={dateDivider}
                 dateOptions={dateOptions}
@@ -192,6 +212,8 @@ export function MessageList({
                 onOpenThread={onOpenThread}
                 onForward={onForward}
                 onPin={onPin}
+                onMarkUnread={(ts) => handleMarkUnread(ts, prev?.ts ?? null)}
+                onClearUnread={handleClearUnread}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />
