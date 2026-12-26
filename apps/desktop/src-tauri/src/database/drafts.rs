@@ -165,4 +165,40 @@ impl LocalDatabase {
         .await?;
         Ok(ts.flatten().filter(|s| !s.trim().is_empty()))
     }
+
+    pub async fn set_conversation_archived(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        archived: bool,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE conversations SET is_archived = ?3, updated_at = ?4 WHERE workspace_id = ?1 AND id = ?2",
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(if archived { 1 } else { 0 })
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn set_conversation_type(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        conv_type: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE conversations SET type = ?3, updated_at = ?4 WHERE workspace_id = ?1 AND id = ?2",
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(conv_type)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }

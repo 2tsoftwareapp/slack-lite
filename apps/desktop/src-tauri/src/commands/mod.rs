@@ -1,3 +1,4 @@
+pub mod channel_admin;
 pub mod extras;
 pub mod metrics;
 pub mod realtime;

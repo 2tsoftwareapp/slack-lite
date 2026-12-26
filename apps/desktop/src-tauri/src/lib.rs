@@ -106,6 +106,12 @@ pub fn run() {
             commands::realtime::enqueue_outbox,
             commands::realtime::remove_outbox,
             commands::realtime::mark_outbox_error,
+            commands::channel_admin::create_channel,
+            commands::channel_admin::rename_channel,
+            commands::channel_admin::convert_channel_to_private,
+            commands::channel_admin::convert_channel_to_public,
+            commands::channel_admin::archive_channel,
+            commands::channel_admin::unarchive_channel,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

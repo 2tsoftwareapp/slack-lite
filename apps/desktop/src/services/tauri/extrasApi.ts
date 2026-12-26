@@ -2,6 +2,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   ChannelBookmark,
   ChannelPin,
+  Conversation,
   DetailedMetrics,
   OutboxItem,
   RealtimeEvent,
@@ -134,6 +135,34 @@ export const extrasApi = {
 
   markOutboxError: (id: number, message: string) =>
     invokeRust<void>("mark_outbox_error", { id, message }, { silent: true }),
+
+  createChannel: (
+    workspaceId: string,
+    name: string,
+    isPrivate: boolean,
+    description?: string,
+  ) =>
+    invokeRust<Conversation>("create_channel", {
+      workspaceId,
+      name,
+      isPrivate,
+      description: description?.trim() || null,
+    }),
+
+  renameChannel: (workspaceId: string, channelId: string, newName: string) =>
+    invokeRust<Conversation>("rename_channel", { workspaceId, channelId, newName }),
+
+  convertChannelToPrivate: (workspaceId: string, channelId: string) =>
+    invokeRust<void>("convert_channel_to_private", { workspaceId, channelId }),
+
+  convertChannelToPublic: (workspaceId: string, channelId: string) =>
+    invokeRust<void>("convert_channel_to_public", { workspaceId, channelId }),
+
+  archiveChannel: (workspaceId: string, channelId: string) =>
+    invokeRust<void>("archive_channel", { workspaceId, channelId }),
+
+  unarchiveChannel: (workspaceId: string, channelId: string) =>
+    invokeRust<void>("unarchive_channel", { workspaceId, channelId }),
 
   onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
     listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),

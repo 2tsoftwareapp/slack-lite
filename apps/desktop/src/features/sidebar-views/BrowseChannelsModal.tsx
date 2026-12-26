@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Hash, Loader2, Search, X } from "lucide-react";
+import { Hash, Loader2, Plus, Search, X } from "lucide-react";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { normalizeText } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
+import { CreateChannelModal } from "./CreateChannelModal";
 
 export function BrowseChannelsModal() {
   const {
@@ -18,6 +19,7 @@ export function BrowseChannelsModal() {
   } = useAppStore();
 
   const [filter, setFilter] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
   const browseReq = useAsyncAction({
     key: "sidebar:browse-channels",
     mode: "latest",
@@ -57,14 +59,36 @@ export function BrowseChannelsModal() {
       <div className="flex max-h-[75vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--sl-canvas-border)] px-4 py-3">
           <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Browse channels</h2>
-          <button
-            type="button"
-            onClick={() => setBrowseChannelsOpen(false)}
-            className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {activeWorkspaceId && (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center gap-1 rounded-md bg-[var(--sl-accent)] px-2.5 py-1 text-xs font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create channel
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setBrowseChannelsOpen(false)}
+              className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+
+        {createOpen && activeWorkspaceId && (
+          <CreateChannelModal
+            workspaceId={activeWorkspaceId}
+            onClose={() => {
+              setCreateOpen(false);
+              setBrowseChannelsOpen(false);
+            }}
+          />
+        )}
 
         <div className="border-b border-[var(--sl-canvas-border)] p-3">
           <div className="relative">
