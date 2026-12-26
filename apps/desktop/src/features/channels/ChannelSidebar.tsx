@@ -1,65 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Hash, MessageCircle, Star, type LucideIcon } from "lucide-react";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { useAppStore } from "@/stores/useAppStore";
-import type { Conversation } from "@/types";
-import { WorkspaceDropdown } from "./WorkspaceDropdown";
-import { SidebarFilterBar } from "./SidebarFilterBar";
-import { SidebarSection } from "./SidebarSection";
-import { SidebarTopShortcuts } from "./SidebarTopShortcuts";
-import { SidebarExpiredBanner, SidebarLoadingSkeleton } from "./SidebarStatusChrome";
-import { ConversationRow } from "./ConversationRow";
+import type { Conversation, SidebarSectionInfo } from "@/types";
 import { ConversationContextMenu } from "./ConversationContextMenu";
+import { SidebarFilterBar } from "./SidebarFilterBar";
+import { SidebarSectionList } from "./SidebarSectionList";
+import { SidebarSectionModal } from "./SidebarSectionModal";
+import { SidebarExpiredBanner, SidebarLoadingSkeleton } from "./SidebarStatusChrome";
+import { SidebarTopShortcuts } from "./SidebarTopShortcuts";
+import { useCustomSections } from "./useCustomSections";
 import { useSidebarCollapsed } from "./useSidebarCollapsed";
 import { DEFAULT_SIDEBAR_WIDTH } from "./useSidebarFavorites";
 import { useSidebarSections } from "./useSidebarSections";
+import { WorkspaceDropdown } from "./WorkspaceDropdown";
+
+interface SidebarUiState {
+  filter: string;
+  contextMenu: { x: number; y: number; conv: Conversation } | null;
+  sectionModal: { mode: "create" } | { mode: "rename"; section: SidebarSectionInfo } | null;
+}
 
 export function ChannelSidebar() {
-  const {
-    workspaces,
-    activeWorkspaceId,
-    sessionStatus,
-    refreshingSession,
-    conversations,
-    loadingConversations,
-    activeChannelId,
-    loadingMessages,
-    homeSubView,
-    railView,
-    unreadsOnly,
-    mutedByWorkspace,
-    savedByWorkspace,
-    drafts,
-    starringChannelIds,
-    selectWorkspace,
-    loadConversations,
-    selectChannel,
-    toggleStarConversation,
-    toggleMuteChannel,
-    markChannelRead,
-    leaveChannel,
-    setHomeSubView,
-    setUnreadsOnly,
-    setBrowseChannelsOpen,
-    setNewDmOpen,
-    refreshActiveSession,
-    openSlackInBrowser,
-    setActivePanel,
-  } = useAppStore();
-
-  const [filter, setFilter] = useState("");
-  const [contextMenu, setContextMenu] = useState<{
-    x: number;
-    y: number;
-    conv: Conversation;
-  } | null>(null);
+  const store = useAppStore();
+  const [ui, setUi] = useState<SidebarUiState>({
+    filter: "",
+    contextMenu: null,
+    sectionModal: null,
+  });
 
   useEffect(() => {
-    setFilter("");
-    setContextMenu(null);
-  }, [activeWorkspaceId]);
+    setUi({ filter: "", contextMenu: null, sectionModal: null });
+  }, [store.activeWorkspaceId]);
 
-  const { isSectionOpen, toggleSection } = useSidebarCollapsed(activeWorkspaceId);
+  const { isSectionOpen, toggleSection } = useSidebarCollapsed(store.activeWorkspaceId);
   const { width, startResize, resetWidth } = useResizablePanel({
     storageKey: "slacklite:sidebar-width",
     defaultWidth: DEFAULT_SIDEBAR_WIDTH,
@@ -67,90 +40,33 @@ export function ChannelSidebar() {
     maxWidth: 420,
     side: "left",
   });
+  const custom = useCustomSections(store.activeWorkspaceId);
   const mutedIds = useMemo(
-    () => new Set(activeWorkspaceId ? (mutedByWorkspace[activeWorkspaceId] ?? []) : []),
-    [activeWorkspaceId, mutedByWorkspace],
+    () =>
+      new Set(
+        store.activeWorkspaceId ? (store.mutedByWorkspace[store.activeWorkspaceId] ?? []) : [],
+      ),
+    [store.activeWorkspaceId, store.mutedByWorkspace],
   );
 
   const handleSelectChannel = useCallback(
-    (id: string) => void selectChannel(id, false),
-    [selectChannel],
+    (id: string) => void store.selectChannel(id, false),
+    [store.selectChannel],
   );
 
-  const { starred, customSections, channels, directMessages, apps, unreadIds } = useSidebarSections({
-    conversations,
-    filter,
-    unreadsOnly,
+  const grouped = useSidebarSections({
+    conversations: store.conversations,
+    definedSections: custom.sections,
+    sortMode: custom.sortMode,
+    filter: ui.filter,
+    unreadsOnly: store.unreadsOnly,
     mutedIds,
-    activeChannelId,
+    activeChannelId: store.activeChannelId,
     onSelectChannel: handleSelectChannel,
   });
 
-  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
+  const activeWorkspace = store.workspaces.find((w) => w.id === store.activeWorkspaceId) ?? null;
   if (!activeWorkspace) return null;
-
-  const renderRow = (conv: Conversation) => {
-    const isStarred = conv.sectionName === "Starred";
-    const isActive = railView === "home" && homeSubView === "channel" && conv.id === activeChannelId;
-    return (
-      <ConversationRow
-        key={conv.id}
-        conversation={conv}
-        active={isActive}
-        loading={loadingMessages && isActive}
-        starring={starringChannelIds.includes(conv.id)}
-        isSelfDm={Boolean(conv.dmUserId && conv.dmUserId === activeWorkspace.userId)}
-        starred={isStarred}
-        muted={mutedIds.has(conv.id)}
-        hasDraft={Boolean(drafts[conv.id]?.trim())}
-        onSelect={() => handleSelectChannel(conv.id)}
-        onToggleStar={() => void toggleStarConversation(conv.id, !isStarred)}
-        onContextMenu={(x, y) => setContextMenu({ x, y, conv })}
-      />
-    );
-  };
-
-  const renderSection = (
-    title: string,
-    items: Conversation[],
-    opts?: {
-      icon?: LucideIcon;
-      emptyText?: string;
-      onAdd?: () => void;
-      addTitle?: string;
-      footerActionLabel?: string;
-      onDropChannel?: (channelId: string) => void;
-    },
-  ) => {
-    const unreadItems = items.filter(
-      (c) => c.mentionCount > 0 || (c.hasUnreads && !mutedIds.has(c.id)),
-    );
-    const mentionCount = items.reduce((acc, c) => acc + c.mentionCount, 0);
-    return (
-      <SidebarSection
-        key={title}
-        title={title}
-        icon={opts?.icon}
-        count={items.length}
-        unreadCount={unreadItems.length}
-        mentionCount={mentionCount}
-        open={isSectionOpen(title)}
-        onToggle={() => toggleSection(title)}
-        onAdd={opts?.onAdd}
-        addTitle={opts?.addTitle}
-        footerActionLabel={opts?.footerActionLabel}
-        onDropChannel={opts?.onDropChannel}
-        collapsedChildren={unreadItems.length > 0 ? unreadItems.map(renderRow) : undefined}
-      >
-        {items.map(renderRow)}
-        {items.length === 0 && opts?.emptyText && (
-          <p className="px-2.5 py-1.5 text-[12px] text-[var(--sl-sidebar-text-muted)]">
-            {opts.emptyText}
-          </p>
-        )}
-      </SidebarSection>
-    );
-  };
 
   return (
     <aside
@@ -159,93 +75,117 @@ export function ChannelSidebar() {
     >
       <WorkspaceDropdown
         activeWorkspace={activeWorkspace}
-        workspaces={workspaces}
-        sessionStatus={sessionStatus}
-        loadingConversations={loadingConversations}
-        onSelectWorkspace={(id) => void selectWorkspace(id)}
-        onRefresh={() => void loadConversations(activeWorkspace.id, true)}
-        onCompose={() => setNewDmOpen(true)}
-        onOpenSettings={() => setActivePanel("settings")}
-        onOpenImport={() => setActivePanel("import")}
+        workspaces={store.workspaces}
+        sessionStatus={store.sessionStatus}
+        loadingConversations={store.loadingConversations}
+        onSelectWorkspace={(id) => void store.selectWorkspace(id)}
+        onRefresh={() => void store.loadConversations(activeWorkspace.id, true)}
+        onCompose={() => store.setNewDmOpen(true)}
+        onOpenSettings={() => store.setActivePanel("settings")}
+        onOpenImport={() => store.setActivePanel("import")}
       />
 
       <SidebarFilterBar
-        filter={filter}
-        unreadsOnly={unreadsOnly}
-        onFilterChange={setFilter}
-        onToggleUnreadsOnly={() => setUnreadsOnly(!unreadsOnly)}
+        filter={ui.filter}
+        unreadsOnly={store.unreadsOnly}
+        sortMode={custom.sortMode}
+        onFilterChange={(filter) => setUi((prev) => ({ ...prev, filter }))}
+        onToggleUnreadsOnly={() => store.setUnreadsOnly(!store.unreadsOnly)}
+        onCycleSortMode={custom.cycleSortMode}
+        onCreateSection={() => setUi((prev) => ({ ...prev, sectionModal: { mode: "create" } }))}
       />
 
       <div className="flex-1 overflow-y-auto px-2 pb-4">
         <SidebarTopShortcuts
-          activeSubView={railView === "home" ? homeSubView : "channel"}
-          unreadCount={unreadIds.length}
-          draftCount={Object.keys(drafts).length}
-          savedCount={(activeWorkspaceId ? (savedByWorkspace[activeWorkspaceId] ?? []) : []).length}
-          onSelect={setHomeSubView}
+          activeSubView={store.railView === "home" ? store.homeSubView : "channel"}
+          unreadCount={grouped.unreadIds.length}
+          draftCount={Object.keys(store.drafts).length}
+          savedCount={
+            (store.activeWorkspaceId ? (store.savedByWorkspace[store.activeWorkspaceId] ?? []) : [])
+              .length
+          }
+          onSelect={store.setHomeSubView}
         />
 
-        {loadingConversations && conversations.length === 0 ? (
+        {store.loadingConversations && store.conversations.length === 0 ? (
           <SidebarLoadingSkeleton />
         ) : (
-          <>
-            {renderSection("Starred", starred, {
-              icon: Star,
-              emptyText: "Drag and drop important stuff here",
-              onDropChannel: (id) => void toggleStarConversation(id, true),
-            })}
-            {customSections.map((s) => renderSection(s.name, s.items))}
-            {renderSection("Channels", channels, {
-              icon: Hash,
-              emptyText: unreadsOnly ? "No unread channels" : "No channels matched",
-              onAdd: () => setBrowseChannelsOpen(true),
-              addTitle: "Browse & join channels",
-              footerActionLabel: "Add channels",
-            })}
-            {renderSection("Direct messages", directMessages, {
-              icon: MessageCircle,
-              emptyText: unreadsOnly ? "No unread DMs" : "No direct messages",
-              onAdd: () => setNewDmOpen(true),
-              addTitle: "Start a new direct message",
-              footerActionLabel: "Add teammates",
-            })}
-            {apps.length > 0 && renderSection("Apps", apps, { icon: Bot })}
-          </>
+          <SidebarSectionList
+            activeWorkspaceUserId={activeWorkspace.userId}
+            activeChannelId={store.activeChannelId}
+            isChannelView={store.railView === "home" && store.homeSubView === "channel"}
+            loadingMessages={store.loadingMessages}
+            unreadsOnly={store.unreadsOnly}
+            starringChannelIds={store.starringChannelIds}
+            mutedIds={mutedIds}
+            drafts={store.drafts}
+            starred={grouped.starred}
+            customSections={grouped.customSections}
+            definedSections={custom.sections}
+            channels={grouped.channels}
+            directMessages={grouped.directMessages}
+            apps={grouped.apps}
+            isSectionOpen={isSectionOpen}
+            onToggleSection={toggleSection}
+            onSelectChannel={handleSelectChannel}
+            onToggleStar={(id, starred) => void store.toggleStarConversation(id, starred)}
+            onMoveToSection={(id, target) => void custom.moveChannelToSection(id, target)}
+            onRenameSection={(section) =>
+              setUi((prev) => ({ ...prev, sectionModal: { mode: "rename", section } }))
+            }
+            onDeleteSection={(section) => void custom.deleteSection(section)}
+            onBrowseChannels={() => store.setBrowseChannelsOpen(true)}
+            onNewDm={() => store.setNewDmOpen(true)}
+            onContextMenu={(x, y, conv) => setUi((prev) => ({ ...prev, contextMenu: { x, y, conv } }))}
+          />
         )}
       </div>
 
-      {sessionStatus?.health === "expired" && (
+      {store.sessionStatus?.health === "expired" && (
         <SidebarExpiredBanner
-          sessionStatus={sessionStatus}
-          refreshingSession={refreshingSession}
-          onRefresh={() => void refreshActiveSession()}
-          onOpenBrowser={() => void openSlackInBrowser(activeWorkspace.url)}
+          sessionStatus={store.sessionStatus}
+          refreshingSession={store.refreshingSession}
+          onRefresh={() => void store.refreshActiveSession()}
+          onOpenBrowser={() => void store.openSlackInBrowser(activeWorkspace.url)}
         />
       )}
 
-      {contextMenu && (
+      {ui.contextMenu && (
         <ConversationContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          conversation={contextMenu.conv}
+          x={ui.contextMenu.x}
+          y={ui.contextMenu.y}
+          conversation={ui.contextMenu.conv}
           workspaceUrl={activeWorkspace.url}
-          starred={contextMenu.conv.sectionName === "Starred"}
-          muted={mutedIds.has(contextMenu.conv.id)}
-          onClose={() => setContextMenu(null)}
-          onMarkRead={() => void markChannelRead(contextMenu.conv.id)}
+          starred={ui.contextMenu.conv.sectionName === "Starred"}
+          muted={mutedIds.has(ui.contextMenu.conv.id)}
+          onClose={() => setUi((prev) => ({ ...prev, contextMenu: null }))}
+          onMarkRead={() => void store.markChannelRead(ui.contextMenu!.conv.id)}
           onToggleStar={() =>
-            void toggleStarConversation(
-              contextMenu.conv.id,
-              contextMenu.conv.sectionName !== "Starred",
+            void store.toggleStarConversation(
+              ui.contextMenu!.conv.id,
+              ui.contextMenu!.conv.sectionName !== "Starred",
             )
           }
-          onToggleMute={() => toggleMuteChannel(contextMenu.conv.id)}
+          onToggleMute={() => store.toggleMuteChannel(ui.contextMenu!.conv.id)}
           onLeave={() =>
-            void leaveChannel(
-              contextMenu.conv.id,
-              contextMenu.conv.conversationType === "im" ||
-                contextMenu.conv.conversationType === "mpim",
+            void store.leaveChannel(
+              ui.contextMenu!.conv.id,
+              ui.contextMenu!.conv.conversationType === "im" ||
+                ui.contextMenu!.conv.conversationType === "mpim",
             )
+          }
+        />
+      )}
+
+      {ui.sectionModal && (
+        <SidebarSectionModal
+          mode={ui.sectionModal.mode}
+          initialName={ui.sectionModal.mode === "rename" ? ui.sectionModal.section.name : ""}
+          onClose={() => setUi((prev) => ({ ...prev, sectionModal: null }))}
+          onSubmit={(name) =>
+            ui.sectionModal?.mode === "rename"
+              ? custom.renameSection(ui.sectionModal.section, name)
+              : custom.createSection(name)
           }
         />
       )}

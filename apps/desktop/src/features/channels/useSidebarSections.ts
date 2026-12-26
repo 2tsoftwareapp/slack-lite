@@ -2,23 +2,57 @@ import { useMemo } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import { KEYS, type KeyBinding } from "@/lib/keyboard";
 import { normalizeText } from "@/lib/searchHits";
-import type { Conversation } from "@/types";
+import type { Conversation, SidebarSectionInfo } from "@/types";
 import { formatConversationName } from "./formatConversationName";
+import type { SidebarSortMode } from "./useCustomSections";
 
 export interface CustomSidebarSection {
+  id: string | null;
   name: string;
   items: Conversation[];
 }
 
+function compareConversations(
+  a: Conversation,
+  b: Conversation,
+  sortMode: SidebarSortMode,
+  mutedIds: Set<string>,
+): number {
+  if (sortMode === "priority") {
+    const aScore = a.mentionCount > 0 ? 2 : a.hasUnreads && !mutedIds.has(a.id) ? 1 : 0;
+    const bScore = b.mentionCount > 0 ? 2 : b.hasUnreads && !mutedIds.has(b.id) ? 1 : 0;
+    if (aScore !== bScore) return bScore - aScore;
+  }
+  if (sortMode === "recent" || sortMode === "priority") {
+    const aTs = Number(a.lastMessageTs ?? 0);
+    const bTs = Number(b.lastMessageTs ?? 0);
+    if (aTs !== bTs) return bTs - aTs;
+  }
+  return formatConversationName(a).localeCompare(formatConversationName(b), undefined, {
+    sensitivity: "base",
+  });
+}
+
 export function useSidebarSections(params: {
   conversations: Conversation[];
+  definedSections: SidebarSectionInfo[];
+  sortMode: SidebarSortMode;
   filter: string;
   unreadsOnly: boolean;
   mutedIds: Set<string>;
   activeChannelId: string | null;
   onSelectChannel: (channelId: string) => void;
 }) {
-  const { conversations, filter, unreadsOnly, mutedIds, activeChannelId, onSelectChannel } = params;
+  const {
+    conversations,
+    definedSections,
+    sortMode,
+    filter,
+    unreadsOnly,
+    mutedIds,
+    activeChannelId,
+    onSelectChannel,
+  } = params;
 
   const grouped = useMemo(() => {
     const q = normalizeText(filter.trim());
@@ -36,6 +70,12 @@ export function useSidebarSections(params: {
 
     const starred: Conversation[] = [];
     const customMap = new Map<string, Conversation[]>();
+    const sectionIdByName = new Map<string, string>();
+    for (const sec of definedSections) {
+      sectionIdByName.set(sec.name, sec.id);
+      if (!q && !unreadsOnly) customMap.set(sec.name, []);
+    }
+
     const channels: Conversation[] = [];
     const directMessages: Conversation[] = [];
     const apps: Conversation[] = [];
@@ -61,13 +101,21 @@ export function useSidebarSections(params: {
       }
     }
 
-    const customSections: CustomSidebarSection[] = Array.from(customMap.entries())
-      .map(([name, items]) => ({ name, items }))
-      .sort(
-        (a, b) =>
-          (a.items[0]?.sortOrder ?? Number.MAX_SAFE_INTEGER) -
-          (b.items[0]?.sortOrder ?? Number.MAX_SAFE_INTEGER),
-      );
+    const sortList = (list: Conversation[]) =>
+      list.sort((a, b) => compareConversations(a, b, sortMode, mutedIds));
+
+    sortList(starred);
+    sortList(channels);
+    sortList(directMessages);
+    sortList(apps);
+
+    const customSections: CustomSidebarSection[] = Array.from(customMap.entries()).map(
+      ([name, items]) => ({
+        id: sectionIdByName.get(name) ?? null,
+        name,
+        items: sortList(items),
+      }),
+    );
 
     const ordered = [
       ...starred,
@@ -82,7 +130,7 @@ export function useSidebarSections(params: {
       .map((c) => c.id);
 
     return { starred, customSections, channels, directMessages, apps, orderedIds, unreadIds };
-  }, [conversations, filter, unreadsOnly, mutedIds, activeChannelId]);
+  }, [conversations, definedSections, sortMode, filter, unreadsOnly, mutedIds, activeChannelId]);
 
   const navBindings = useMemo<KeyBinding[]>(
     () => [
@@ -111,7 +159,6 @@ export function useSidebarSections(params: {
           if (next) onSelectChannel(next);
         },
       },
-      // Real Slack: Alt + Shift + Up/Down jumps between unread conversations.
       {
         key: KEYS.ARROW_UP,
         alt: true,

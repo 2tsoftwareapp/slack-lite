@@ -118,6 +118,11 @@ pub fn run() {
             commands::bookmarks::add_bookmark,
             commands::bookmarks::edit_bookmark,
             commands::bookmarks::remove_bookmark,
+            commands::sections::list_sidebar_sections,
+            commands::sections::create_sidebar_section,
+            commands::sections::rename_sidebar_section,
+            commands::sections::delete_sidebar_section,
+            commands::sections::move_channel_to_section,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

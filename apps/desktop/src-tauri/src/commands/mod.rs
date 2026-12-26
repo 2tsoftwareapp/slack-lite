@@ -4,6 +4,7 @@ pub mod channel_members;
 pub mod extras;
 pub mod metrics;
 pub mod realtime;
+pub mod sections;
 pub mod session;
 pub mod sidebar;
 pub mod slack;

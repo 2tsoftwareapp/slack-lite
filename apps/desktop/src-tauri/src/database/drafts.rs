@@ -201,4 +201,38 @@ impl LocalDatabase {
         .await?;
         Ok(())
     }
+
+    pub async fn rename_conversation_section(
+        &self,
+        workspace_id: &str,
+        old_name: &str,
+        new_name: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE conversations SET section_name = ?3, updated_at = ?4 WHERE workspace_id = ?1 AND section_name = ?2",
+        )
+        .bind(workspace_id)
+        .bind(old_name)
+        .bind(new_name)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn clear_conversation_section(
+        &self,
+        workspace_id: &str,
+        section_name: &str,
+    ) -> AppResult<()> {
+        sqlx::query(
+            "UPDATE conversations SET section_name = NULL, updated_at = ?3 WHERE workspace_id = ?1 AND section_name = ?2",
+        )
+        .bind(workspace_id)
+        .bind(section_name)
+        .bind(Utc::now().timestamp())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }

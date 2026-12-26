@@ -29,6 +29,7 @@ export type {
   ScheduledMessageResult,
   SessionHealth,
   SessionStatus,
+  SidebarSectionInfo,
   StorageMetrics,
   UploadedFileResult,
   UserDndInfo,

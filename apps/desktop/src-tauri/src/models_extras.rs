@@ -25,6 +25,15 @@ pub struct ChannelBookmark {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SidebarSectionInfo {
+    pub id: String,
+    pub name: String,
+    pub section_type: String,
+    pub channel_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserDndInfo {
     pub dnd_enabled: bool,
     pub snooze_enabled: bool,

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Plus, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, type LucideIcon } from "lucide-react";
 import { cn } from "@/components/ui";
 
 interface SidebarSectionProps {
@@ -12,6 +12,8 @@ interface SidebarSectionProps {
   onToggle: () => void;
   onAdd?: () => void;
   addTitle?: string;
+  onRename?: () => void;
+  onDelete?: () => void;
   footerActionLabel?: string;
   onDropChannel?: (channelId: string) => void;
   collapsedChildren?: ReactNode;
@@ -28,6 +30,8 @@ export function SidebarSection({
   onToggle,
   onAdd,
   addTitle,
+  onRename,
+  onDelete,
   footerActionLabel,
   onDropChannel,
   collapsedChildren,
@@ -82,6 +86,34 @@ export function SidebarSection({
             {count > 0 && <span className="font-mono text-[10px] opacity-65">{count}</span>}
           </span>
         </button>
+
+        {onRename && (
+          <button
+            type="button"
+            title={`Rename ${title}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRename();
+            }}
+            className="rounded p-1 text-[var(--sl-sidebar-text-muted)] opacity-0 transition-opacity hover:text-[var(--sl-sidebar-text)] group-hover:opacity-100"
+          >
+            <Pencil className="h-3 w-3" />
+          </button>
+        )}
+
+        {onDelete && (
+          <button
+            type="button"
+            title={`Delete ${title}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+            className="rounded p-1 text-[var(--sl-sidebar-text-muted)] opacity-0 transition-opacity hover:text-[var(--sl-danger-text)] group-hover:opacity-100"
+          >
+            <Trash2 className="h-3 w-3" />
+          </button>
+        )}
 
         {onAdd && (
           <button

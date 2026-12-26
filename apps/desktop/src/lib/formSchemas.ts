@@ -63,3 +63,7 @@ export const snippetSchema = z.object({
   content: z.string().refine((v) => v.trim().length > 0, "Snippet content is required"),
   comment: z.string().max(500, "Comment is too long"),
 });
+
+export const sectionNameSchema = z.object({
+  name: z.string().trim().min(1, "Section name is required").max(80, "Name must be ≤ 80 characters"),
+});

@@ -255,6 +255,13 @@ export interface ChannelBookmark {
   bookmarkType: string;
 }
 
+export interface SidebarSectionInfo {
+  id: string;
+  name: string;
+  sectionType: string;
+  channelIds: string[];
+}
+
 export interface UserDndInfo {
   dndEnabled: boolean;
   snoozeEnabled: boolean;

@@ -1,4 +1,5 @@
 import { extrasApi } from "./tauri/extrasApi";
+import { sectionsApi } from "./tauri/sectionsApi";
 import { sessionApi } from "./tauri/sessionApi";
 import { slackApi } from "./tauri/slackApi";
 
@@ -9,4 +10,5 @@ export const tauriApi = {
   ...sessionApi,
   ...slackApi,
   ...extrasApi,
+  ...sectionsApi,
 };
