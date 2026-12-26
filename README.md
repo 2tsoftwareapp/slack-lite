@@ -98,7 +98,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Full standard emoji engine (**1,870+ emojis** via lazy-loaded `@emoji-mart/data`, 8 categories, search, recently used, skin tones `::skin-tone-2..6`)
 - [x] Workspace custom emojis rendered in messages, reactions, and picker
 - [x] Optimistic emoji reactions on root messages & thread messages (portal-anchored picker)
-- [ ] **Who-reacted tooltip & modal** (hover reaction pill to see full list of users who reacted)
+- [x] **Who-reacted tooltip & modal** (hover/focus reaction pill for portal-anchored reactor summary, click `"View all reactions"` or right-click pill for emoji-tabbed Reactions modal)
 - [ ] **Customizable 3 one-click hover quick-reactions**
 - [ ] **Default skin tone preference** persisted in settings
 - [ ] **Jumbomoji** (enlarged rendering for emoji-only messages)
@@ -182,7 +182,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | Phase | Status | Priority | Focus Area | Key Deliverables |
 | --- | --- | --- | --- | --- |
 | **Phase 1** | ✅ **Done** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, SQLite offline outbox queue |
-| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + window drag-and-drop, ✅ Optimistic delivery, ✅ Jump to date, ✅ Rich link unfurls, ✅ Edit tooltip & system banners, ✅ Composer Enter behavior, ✅ Quick Polls, ✅ Thread broadcast (`reply_broadcast`), ✅ Follow/Unfollow thread notifications; remaining: Who-reacted tooltip, `↑` edit-last-message |
+| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + window drag-and-drop, ✅ Optimistic delivery, ✅ Jump to date, ✅ Rich link unfurls, ✅ Edit tooltip & system banners, ✅ Composer Enter behavior, ✅ Quick Polls, ✅ Thread broadcast (`reply_broadcast`), ✅ Follow/Unfollow thread notifications, ✅ Who-reacted tooltip & modal; remaining: `↑` edit-last-message |
 | **Phase 3** | 🚧 **In Progress** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ `/status` & `/dnd` slash commands; remaining: Interactive User Profile popover/drawer, Set/Clear Status UI, DND schedule UI, clickable notification deep-jump, `"My Keywords"` triggers |
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | 📋 **Planned** | **P1** | **Reminders, Later & Power Search** | Full Reminders (`/remind` ✅ + message reminder menu), synced Later (`In Progress`/`Completed`), search modifier autocomplete (`from:`/`in:`/`has:`/`before:`/`after:`), in-channel `⌘F`, multi-file gallery carousel & image lightbox |
