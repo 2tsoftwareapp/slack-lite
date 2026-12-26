@@ -8,8 +8,9 @@
 4. **No secrets in SQLite:** Credentials are persisted exclusively in the OS Keychain (`keyring` crate: macOS Keychain, Windows Credential Manager, Linux Secret Service) under the `com.slacklite.desktop` service namespace.
 5. **No secrets in logs:** Credential structs implement custom `Debug` (`"[REDACTED]"`) and `ZeroizeOnDrop` via the `zeroize` crate so tokens/cookies cannot leak into `tracing` logs or linger in memory buffers.
 6. **Safe browser profile access:** Chromium `Cookies` databases are snapshotted read-only into an ephemeral `0700` temp directory that is deleted immediately after import (including on error). SlackLite never writes to the user's browser profile.
-7. **Host-restricted file downloads:** File downloads mirror `slack-cli`'s strict redirect guard: only `https://slack.com` and `https://*.slack.com` hosts are followed with cookies attached (up to 5 redirects), preventing credential leakage to third-party origins.
-8. **Session expiration & revocation:** Auth failures (`invalid_auth`, `not_authed`, `token_revoked`, `token_expired`, `account_inactive`, `org_login_required`) transition the session to `expired` and require explicit user re-authentication.
+7. **Host-restricted file downloads & previews:** Both `download_file` and `fetch_file_preview` enforce strict redirect validation: only `https://slack.com` and `https://*.slack.com` hosts are followed with cookies attached (up to 5 redirects), preventing credential leakage to third-party origins. In-app preview fetches are capped at 25 MB, and HTML/Word previews render inside `sandbox=""` iframes with scripts disabled.
+8. **Restricted OS launchers:** `open_external_url` allows only `http://`, `https://`, and `mailto:` schemes; `reveal_in_file_manager` canonicalizes the target path and refuses any path outside `~/Downloads/SlackLite`.
+9. **Session expiration & revocation:** Auth failures (`invalid_auth`, `not_authed`, `token_revoked`, `token_expired`, `account_inactive`, `org_login_required`) transition the session to `expired` and require explicit user re-authentication.
 
 ## Platform-specific browser protections
 

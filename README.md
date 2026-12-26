@@ -1,8 +1,18 @@
 # SlackLite
 
-Local-first desktop Slack client built with **Tauri 2**, **React + TypeScript**, **Tailwind CSS**, **Zustand**, **Rust**, and **SQLite**.
+Local-first desktop Slack client built with **Tauri 2**, **React 19 + TypeScript**, **Tailwind CSS v4**, **Zustand**, **Rust**, and **SQLite**.
 
 > **Important policy notice:** SlackLite imports a user-authorized local browser session (`d` cookie + `xoxc-` web token) for personal/internal local use, modeled after [2tsoftwareapp/slack-cli](https://github.com/2tsoftwareapp/slack-cli). Public distribution still requires Slack's written approval of the authentication and API usage model.
+
+## Features
+
+- **Official Slack-style chat composer (main & thread panels):** WYSIWYG rich-text editor with inline `@user` / `@here` / `@channel` / `#channel` / `:emoji` / `/` slash autocomplete, live formatting toolbar & keyboard shortcuts (`⌘B`, `⌘I`, `⌘⇧X`, `⌘⇧C`, `⌘⇧U`, `⌘⇧7/8/9`), paste-URL-onto-selected-text linking, `+` menu with **Text snippet (`⌘⇧Enter`)** and file upload, clipboard paste & drag-and-drop files, and scheduled messages.
+- **Full emoji & reactions support:** All **1,870+ standard Slack emojis** (`@emoji-mart/data`) with 8 categories, keyword search, recently used, skin tones (`::skin-tone-2`..`6`), and workspace custom emojis for both reactions (root & thread messages with optimistic updates) and inline message sending.
+- **Rich Block Kit & Markdown rendering:** Renders Slack Block Kit `table`, `header`, `markdown`, `rich_text_heading`, `rich_text_preformatted`, and standard Slack mrkdwn with language-labeled code blocks (line numbers + Copy), GFM tables, quotes, lists, and relative-link normalization.
+- **Always-visible inline image & rich file previews:** Authenticated inline image and document thumbnails in chat; full-size & fullscreen preview modal with Reload support for **Images**, **PDF**, **Word (`.docx`)**, **Excel (`.xlsx`/`.xls`/`.csv` with full cell styles, theme colors, merged cells, and horizontal scroll)**, **PowerPoint (`.pptx` slides)**, **Markdown (GFM tables)**, **HTML (sandboxed + Source toggle)**, **Audio**, **Video**, and **TXT / JSON / Code**, plus Unicode-safe downloads with automatic Finder/File Manager reveal.
+- **External browser links:** All `http(s)` and `mailto:` links open directly in the OS default browser via Rust IPC.
+- **Native OS desktop notifications & live polling:** 15s background poller updates unread/mention badges, auto-refreshes the open channel, and pushes native OS notifications (macOS Notification Center / Windows Toast / Linux `notify-send`) with `All messages` / `DMs & mentions` / `Off` and sound controls.
+- **Workspace ergonomics:** Auto-load older messages when scrolling up (seamlessly bridging past Slack's 90-day retention window into local SQLite archive), resizable left & right sidebars (persisted widths + double-click reset), unified Back/Forward navigation across channels, sidebar views, and Settings, plus live RSS/CPU/storage diagnostics.
 
 ## Architecture highlights
 
@@ -10,7 +20,7 @@ Local-first desktop Slack client built with **Tauri 2**, **React + TypeScript**,
 - **Browser-session import** — detects Chromium-based browsers (Google Chrome, Chromium, Microsoft Edge, Brave), lets the user pick a profile with explicit consent, snapshots `Cookies` safely, decrypts the `d` cookie natively via OS secure storage, and bootstraps per-workspace `xoxc-` tokens over HTTPS (with an ephemeral Tauri Webview sign-in fallback when OS protections or missing sessions prevent direct import).
 - **Secrets stay in Rust + OS Keychain** — tokens and cookies are never stored in SQLite, never written to logs, and never returned to React.
 - **Provider abstraction** — all Slack operations run through a `SlackProvider` trait so official OAuth and browser-session modes remain cleanly separated.
-- **Local SQLite cache** — workspaces, conversations, messages, sync cursors, and drafts live locally on disk.
+- **Local SQLite cache** — workspaces, conversations, messages, FTS5 search index, sync cursors, and drafts live locally on disk.
 - **Memory target** — under 200 MB RAM in normal usage (live process RSS telemetry included in the app).
 
 ## Documentation
@@ -35,8 +45,10 @@ bun install
 # Run the desktop app in development mode
 bun run dev
 
-# Run frontend typecheck & tests
+# Run frontend tests, typecheck, and production web build
+bun test
 bun run typecheck
+bun run build:web
 
 # Run Rust tests
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
