@@ -9,6 +9,7 @@ import { ComposerLinkPopover } from "./ComposerLinkPopover";
 import { ComposerSnippetModal } from "./ComposerSnippetModal";
 import { ComposerSuggestPopover } from "./ComposerSuggestPopover";
 import { ComposerToolbar } from "./ComposerToolbar";
+import { QuickPollModal } from "./QuickPollModal";
 import { useComposerEditor } from "./useComposerEditor";
 import { useComposerKeyBindings } from "./useComposerKeyBindings";
 import { useComposerSubmit } from "./useComposerSubmit";
@@ -46,6 +47,7 @@ export function MessageComposer({
   const [showToolbar, setShowToolbar] = useState(!compact);
   const [dragging, setDragging] = useState(false);
   const [snippetOpen, setSnippetOpen] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);
 
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -110,7 +112,7 @@ export function MessageComposer({
     threadTs,
     enterBehavior,
     hasAttachments: actions.attachments.length > 0,
-    hasModalOpen: snippetOpen || Boolean(editor.linkDialog),
+    hasModalOpen: snippetOpen || pollOpen || Boolean(editor.linkDialog),
     hasSuggest: Boolean(activeSuggest.trigger && activeSuggest.items.length > 0),
     onMoveSuggestUp: activeSuggest.moveUp,
     onMoveSuggestDown: activeSuggest.moveDown,
@@ -209,6 +211,7 @@ export function MessageComposer({
           busy={actions.uploading || (sending && actions.attachments.length > 0)}
           onPickFile={() => fileInputRef.current?.click()}
           onOpenSnippet={() => setSnippetOpen(true)}
+          onOpenPoll={() => setPollOpen(true)}
           onToggleToolbar={() => setShowToolbar((v) => !v)}
           onInsert={editor.insertSnippet}
           onSend={submitLatest}
@@ -224,6 +227,7 @@ export function MessageComposer({
           onClose={() => setSnippetOpen(false)}
         />
       )}
+      {pollOpen && <QuickPollModal onCreate={onSend} onClose={() => setPollOpen(false)} />}
     </div>
   );
 }

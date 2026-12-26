@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import {
   extractMentionUserIds,
+  findSlashCommand,
   parseDndMinutes,
   parseRemindArgs,
   parseSlashCommand,
   parseStatusArgs,
+  SLASH_COMMANDS,
 } from "./slashCommands";
 
 describe("slashCommands", () => {
@@ -38,5 +40,13 @@ describe("slashCommands", () => {
       text: "Check deploy",
       time: "in 20 minutes",
     });
+  });
+
+  it("indexes primary commands and aliases in the declarative registry", () => {
+    for (const def of SLASH_COMMANDS) {
+      expect(findSlashCommand(def.command)?.command).toBe(def.command);
+    }
+    expect(findSlashCommand("/remove")?.command).toBe("/kick");
+    expect(findSlashCommand("/unknown-app-cmd")).toBeUndefined();
   });
 });

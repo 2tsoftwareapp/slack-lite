@@ -82,7 +82,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Rich link unfurl cards** (collapsible previews, dismiss unfurl persisted locally, inline quote card when pasting a Slack message link with 1-click jump)
 - [x] **Edit history tooltip** (`(edited)` hover tooltip with formatted date, time & relative age) & **rich system event banners** (join/leave/topic/purpose/pin/rename/archive)
 - [x] **Composer Enter behavior** preference (`Enter` sends vs `Enter` inserts new line with `⌘Enter`/`Ctrl+Enter` send, persisted in Settings)
-- [ ] **Quick Polls** inside channels
+- [x] **Quick Polls** inside channels (interactive reaction-backed poll cards via composer `+ → Quick poll` modal or `/poll "Question" "Opt 1" "Opt 2"`)
 
 ### 5. Threads, Later (Saved Items), Reminders & Activity
 - [x] Right-sidebar Thread panel with full WYSIWYG composer & reactions

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { FileCode2, Plus, Upload, X } from "lucide-react";
+import { BarChart3, FileCode2, Plus, Upload, X } from "lucide-react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 
 interface ComposerPlusMenuProps {
@@ -7,6 +7,7 @@ interface ComposerPlusMenuProps {
   onToggle: () => void;
   onClose: () => void;
   onOpenSnippet: () => void;
+  onOpenPoll: () => void;
   onPickFile: () => void;
 }
 
@@ -16,6 +17,7 @@ export function ComposerPlusMenu({
   onToggle,
   onClose,
   onOpenSnippet,
+  onOpenPoll,
   onPickFile,
 }: ComposerPlusMenuProps) {
   const plusRef = useRef<HTMLDivElement>(null);
@@ -52,6 +54,21 @@ export function ComposerPlusMenu({
               Text snippet
             </span>
             <span className="font-mono text-[10px] opacity-75">⌘⇧Enter</span>
+          </button>
+          <button
+            type="button"
+            data-open-poll-btn="true"
+            onClick={() => {
+              onClose();
+              onOpenPoll();
+            }}
+            className="flex w-full items-center justify-between px-3 py-2 text-left text-[var(--sl-text-primary)] hover:bg-[var(--sl-link)] hover:text-white"
+          >
+            <span className="inline-flex items-center gap-2.5">
+              <BarChart3 className="h-4 w-4" />
+              Quick poll
+            </span>
+            <span className="font-mono text-[10px] opacity-75">/poll</span>
           </button>
           <button
             type="button"

@@ -10,6 +10,8 @@ import type { DateJumpTarget } from "./dateJump";
 import { MessageDateDivider, MessageUnreadDivider, type DateJumpOption } from "./MessageDateDivider";
 import { EditedBadgeTooltip, MessageOptimisticStatus, MessageThreadSummary } from "./MessageItemExtras";
 import { MessageReactionsBar } from "./MessageReactionsBar";
+import { parseQuickPoll } from "./quickPoll";
+import { QuickPollCard } from "./QuickPollCard";
 import { classifySystemEvent } from "./systemEvent";
 import { SystemEventBanner } from "./SystemEventBanner";
 import type { Message } from "@/types";
@@ -66,6 +68,9 @@ export const MessageItem = memo(function MessageItem({
     !hasAttachments && message.replyCount === 0 && !editing
       ? classifySystemEvent(message.text)
       : null;
+  const quickPoll = !hasAttachments && !editing && !systemEventKind ? parseQuickPoll(message.text) : null;
+  const pollEmojis = quickPoll ? new Set<string>(quickPoll.options.map((o) => o.emojiName)) : null;
+  const visibleReactions = pollEmojis ? message.reactions.filter((r) => !pollEmojis.has(r.name)) : message.reactions;
 
   const handleCopy = () => {
     void navigator.clipboard?.writeText(message.text).then(() => {
@@ -198,52 +203,34 @@ export const MessageItem = memo(function MessageItem({
                   {displayName}
                 </span>
               )}
-              <div className={isCompactMode ? "inline" : undefined}>
-                <SlackMessageText text={message.text} hasAttachments={hasAttachments} highlightTokens={highlightTokens} />
-              </div>
+              {quickPoll ? (
+                <QuickPollCard poll={quickPoll} authorName={displayName} reactions={message.reactions} ownUserId={ownUserId} onVote={(emoji) => onAddReaction(message.ts, emoji)} />
+              ) : (
+                <div className={isCompactMode ? "inline" : undefined}>
+                  <SlackMessageText text={message.text} hasAttachments={hasAttachments} highlightTokens={highlightTokens} />
+                </div>
+              )}
               {message.editedTs && <EditedBadgeTooltip editedTs={message.editedTs} />}
               <MessageOptimisticStatus message={message} onDelete={onDelete} />
             </div>
           )}
 
           <MessageAttachments
-            workspaceId={message.workspaceId}
-            messageTs={message.ts}
-            messageText={message.text}
-            files={message.files}
-            attachments={message.attachments}
-            highlightTokens={highlightTokens}
+            workspaceId={message.workspaceId} messageTs={message.ts} messageText={message.text}
+            files={message.files} attachments={message.attachments} highlightTokens={highlightTokens}
           />
-
-          <MessageReactionsBar
-            reactions={message.reactions}
-            ownUserId={ownUserId}
-            onReact={(name) => onAddReaction(message.ts, name)}
-          />
-
-          <MessageThreadSummary
-            message={message}
-            displayName={displayName}
-            onOpenThread={onOpenThread}
-          />
+          <MessageReactionsBar reactions={visibleReactions} ownUserId={ownUserId} onReact={(name) => onAddReaction(message.ts, name)} />
+          <MessageThreadSummary message={message} displayName={displayName} onOpenThread={onOpenThread} />
         </div>
 
         {!editing && !isSending && !isFailed && (
-          <MessageHoverToolbar
-            {...menuActions}
-            onReact={(name) => onAddReaction(message.ts, name)}
-          />
+          <MessageHoverToolbar {...menuActions} onReact={(name) => onAddReaction(message.ts, name)} />
         )}
       </article>
       )}
 
       {contextPoint && (
-        <MessageContextMenu
-          {...menuActions}
-          point={contextPoint}
-          includeQuickActions
-          onClose={() => setContextPoint(null)}
-        />
+        <MessageContextMenu {...menuActions} point={contextPoint} includeQuickActions onClose={() => setContextPoint(null)} />
       )}
     </div>
   );

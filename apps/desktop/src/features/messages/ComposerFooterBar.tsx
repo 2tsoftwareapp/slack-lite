@@ -16,6 +16,7 @@ interface ComposerFooterBarProps {
   busy: boolean;
   onPickFile: () => void;
   onOpenSnippet: () => void;
+  onOpenPoll: () => void;
   onToggleToolbar: () => void;
   onInsert: (snippet: string) => void;
   onSend: () => void;
@@ -31,6 +32,7 @@ export function ComposerFooterBar({
   busy,
   onPickFile,
   onOpenSnippet,
+  onOpenPoll,
   onToggleToolbar,
   onInsert,
   onSend,
@@ -62,6 +64,7 @@ export function ComposerFooterBar({
           }}
           onClose={() => setPlusOpen(false)}
           onOpenSnippet={onOpenSnippet}
+          onOpenPoll={onOpenPoll}
           onPickFile={onPickFile}
         />
 

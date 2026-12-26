@@ -79,27 +79,30 @@ export function createMessageMutations(
     },
 
     addReaction: async (ts, name) => {
-      const { activeWorkspaceId: wsId, activeChannelId: chId, activeThreadTs, workspaces } = get();
+      const { activeWorkspaceId: wsId, activeChannelId: chId, workspaces } = get();
       if (!wsId || !chId) return;
       const cleanName = name.replace(/^:+|:+$/g, "");
       const ownUserId = workspaces.find((w) => w.id === wsId)?.userId ?? "__me__";
 
-      const ok = await runOptimisticMutation({
+      await runOptimisticMutation({
         key: `messages:react:${ts}:${cleanName}`,
         timeoutMs: 15_000,
         snapshot: () => ({ messages: get().messages, threadMessages: get().threadMessages }),
-        applyOptimistic: () =>
+        applyOptimistic: () => {
+          patchCachedChannelMessages(wsId, chId, (list) =>
+            toggleReactionInList(list, ts, cleanName, ownUserId),
+          );
           set((s) => ({
             messages: toggleReactionInList(s.messages, ts, cleanName, ownUserId),
             threadMessages: toggleReactionInList(s.threadMessages, ts, cleanName, ownUserId),
-          })),
+          }));
+        },
         task: () => tauriApi.addReaction(wsId, chId, ts, cleanName),
-        onRollback: (prev, err) => set({ ...prev, messageError: err }),
+        onRollback: (prev, err) => {
+          patchCachedChannelMessages(wsId, chId, () => prev.messages);
+          set({ ...prev, messageError: err });
+        },
       });
-      if (ok && get().activeWorkspaceId === wsId && get().activeChannelId === chId) {
-        void get().selectChannel(chId, true);
-        if (activeThreadTs && get().activeThreadTs === activeThreadTs) void get().openThread(activeThreadTs);
-      }
     },
 
     toggleStarConversation: async (channelId, starred) => {
