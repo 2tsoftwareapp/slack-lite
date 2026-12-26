@@ -1,6 +1,10 @@
 import type { StateCreator } from "zustand";
 import type {} from "zustand/middleware/immer";
 import type { AsyncState } from "@/lib/asyncState";
+import type {
+  QuickReactionSlotIndex,
+  QuickReactionTuple,
+} from "@/lib/quickReactionsPrefs";
 import type { SearchScope } from "@/lib/searchHits";
 import type { ThemeId } from "@/theme";
 import type {
@@ -150,10 +154,15 @@ export interface ThemeSlice {
   themeId: ThemeId;
   messageDensity: MessageDensity;
   composerEnterBehavior: ComposerEnterBehavior;
+  quickReactions: QuickReactionTuple;
+  quickReactionsEnabled: boolean;
   customEmojisByWorkspace: Record<string, Record<string, string>>;
   setThemeId: (themeId: ThemeId) => void;
   setMessageDensity: (density: MessageDensity) => void;
   setComposerEnterBehavior: (behavior: ComposerEnterBehavior) => void;
+  setQuickReactionSlot: (index: QuickReactionSlotIndex, shortcode: string) => void;
+  setQuickReactionsEnabled: (enabled: boolean) => void;
+  resetQuickReactions: () => void;
   loadCustomEmojis: (workspaceId: string) => Promise<void>;
 }
 

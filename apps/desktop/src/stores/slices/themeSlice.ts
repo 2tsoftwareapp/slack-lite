@@ -1,3 +1,12 @@
+import {
+  DEFAULT_QUICK_REACTIONS,
+  loadQuickReactions,
+  loadQuickReactionsEnabled,
+  saveQuickReactions,
+  saveQuickReactionsEnabled,
+  updateQuickReactionSlot,
+  type QuickReactionSlotIndex,
+} from "@/lib/quickReactionsPrefs";
 import { tauriApi } from "@/services/tauri";
 import { applyTheme, loadSavedThemeId, type ThemeId } from "@/theme";
 import type {
@@ -24,6 +33,8 @@ export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
   themeId: loadSavedThemeId(),
   messageDensity: loadSavedDensity(),
   composerEnterBehavior: loadSavedEnterBehavior(),
+  quickReactions: loadQuickReactions(),
+  quickReactionsEnabled: loadQuickReactionsEnabled(),
   customEmojisByWorkspace: {},
 
   setThemeId: (themeId: ThemeId) => {
@@ -47,6 +58,24 @@ export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
       // Ignore storage errors.
     }
     set({ composerEnterBehavior });
+  },
+
+  setQuickReactionSlot: (index: QuickReactionSlotIndex, shortcode: string) => {
+    const next = updateQuickReactionSlot(get().quickReactions, index, shortcode);
+    if (next === get().quickReactions) return;
+    saveQuickReactions(next);
+    set({ quickReactions: next });
+  },
+
+  setQuickReactionsEnabled: (quickReactionsEnabled: boolean) => {
+    saveQuickReactionsEnabled(quickReactionsEnabled);
+    set({ quickReactionsEnabled });
+  },
+
+  resetQuickReactions: () => {
+    const defaults: [string, string, string] = [...DEFAULT_QUICK_REACTIONS];
+    saveQuickReactions(defaults);
+    set({ quickReactions: defaults });
   },
 
   loadCustomEmojis: async (workspaceId: string) => {

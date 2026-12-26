@@ -2,6 +2,7 @@ import { Activity, Database, LogOut, RefreshCw, ShieldCheck } from "lucide-react
 import { useAppStore } from "@/stores/useAppStore";
 import { ComposerSettingsCard } from "./ComposerSettingsCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
+import { QuickReactionsSettingsCard } from "./QuickReactionsSettingsCard";
 import { ThemePicker } from "./ThemePicker";
 
 export function SettingsView() {
@@ -49,6 +50,8 @@ export function SettingsView() {
         <NotificationSettingsCard />
 
         <ComposerSettingsCard />
+
+        <QuickReactionsSettingsCard />
 
         {/* Message display density (Cozy vs Compact IRC-style) */}
         <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-5">
