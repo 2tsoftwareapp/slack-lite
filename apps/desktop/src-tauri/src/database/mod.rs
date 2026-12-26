@@ -4,6 +4,7 @@ mod message_threads;
 mod messages;
 mod outbox;
 mod search;
+mod search_text;
 mod storage;
 mod workspaces;
 

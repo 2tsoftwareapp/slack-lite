@@ -1,0 +1,111 @@
+export interface Reaction {
+  name: string;
+  count: number;
+  users: string[];
+}
+
+export interface MessageFile {
+  id: string;
+  name: string;
+  title: string | null;
+  mimetype: string | null;
+  filetype: string | null;
+  size: number | null;
+  urlPrivate: string | null;
+  thumbUrl: string | null;
+  textPreview?: string | null;
+}
+
+export interface MessageAttachment {
+  title: string | null;
+  titleLink: string | null;
+  text: string | null;
+  fallback: string | null;
+  serviceName: string | null;
+  authorName: string | null;
+  imageUrl: string | null;
+}
+
+export interface Message {
+  workspaceId: string;
+  channelId: string;
+  ts: string;
+  userId: string | null;
+  userName: string | null;
+  avatarUrl: string | null;
+  text: string;
+  threadTs: string | null;
+  replyCount: number;
+  editedTs: string | null;
+  deleted: boolean;
+  reactions: Reaction[];
+  files: MessageFile[];
+  attachments: MessageAttachment[];
+  createdAt: number;
+  /** Client-only optimistic delivery state; never persisted or returned by Rust IPC. */
+  optimisticStatus?: "sending" | "failed";
+}
+
+export interface MessagePage {
+  messages: Message[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  hasNewer?: boolean;
+  fromCache: boolean;
+}
+
+export interface DownloadedFile {
+  path: string;
+  bytes: number;
+  url: string;
+}
+
+export interface FilePreviewData {
+  bytesBase64: string;
+  contentType: string | null;
+  size: number;
+}
+
+export interface DraftItem {
+  workspaceId: string;
+  channelId: string;
+  text: string;
+  updatedAt: number;
+}
+
+export interface WorkspaceFileItem {
+  channelId: string;
+  messageTs: string;
+  userName: string | null;
+  createdAt: number;
+  file: MessageFile;
+}
+
+export interface ScheduledMessageResult {
+  scheduledMessageId: string;
+  channelId: string;
+  postAt: number;
+}
+
+export interface ScheduledMessageItem {
+  id: string;
+  channelId: string;
+  postAt: number;
+  dateCreated: number;
+  text: string;
+}
+
+export interface UploadedFileResult {
+  fileId: string;
+  title: string;
+}
+
+export interface OutboxItem {
+  id: number;
+  workspaceId: string;
+  channelId: string;
+  threadTs: string | null;
+  text: string;
+  queuedAt: number;
+  lastError: string | null;
+}
