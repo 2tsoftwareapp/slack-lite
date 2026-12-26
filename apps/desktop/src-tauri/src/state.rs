@@ -4,6 +4,7 @@ use crate::database::LocalDatabase;
 use crate::metrics::MetricsCollector;
 use crate::providers::browser_session::BrowserSessionProvider;
 use crate::providers::SlackProvider;
+use crate::realtime::RealtimeManager;
 use crate::session::recovery::SessionRecovery;
 use crate::session::storage::CredentialStore;
 
@@ -13,6 +14,7 @@ pub struct AppState {
     pub recovery: SessionRecovery,
     pub provider: Arc<dyn SlackProvider>,
     pub metrics: Arc<Mutex<MetricsCollector>>,
+    pub realtime: RealtimeManager,
 }
 
 impl AppState {
@@ -29,6 +31,7 @@ impl AppState {
             recovery,
             provider,
             metrics: Arc::new(Mutex::new(MetricsCollector::new())),
+            realtime: RealtimeManager::new(),
         }
     }
 }

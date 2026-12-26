@@ -16,6 +16,8 @@ import type {
   ImportSessionResult,
   Message,
   MessagePage,
+  RealtimeEvent,
+  RealtimeStatus,
   RuntimeMetrics,
   ScheduledMessageResult,
   SessionStatus,
@@ -284,6 +286,17 @@ export const tauriApi = {
 
   setChannelPurpose: (workspaceId: string, channelId: string, purpose: string) =>
     invokeRust<string>("set_channel_purpose", { workspaceId, channelId, purpose }),
+
+  startRealtime: (workspaceId: string) =>
+    invokeRust<void>("start_realtime", { workspaceId }, { silent: true }),
+
+  stopRealtime: () => invokeRust<void>("stop_realtime", undefined, { silent: true }),
+
+  getRealtimeStatus: () =>
+    invokeRust<RealtimeStatus>("get_realtime_status", undefined, { silent: true }),
+
+  onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
+    listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),
 
   onWebviewSessionImported: (cb: (result: ImportSessionResult) => void): Promise<UnlistenFn> =>
     listen<ImportSessionResult>("session:imported", (event) => cb(event.payload)),

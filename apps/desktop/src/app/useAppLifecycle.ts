@@ -3,11 +3,13 @@ import { useAppStore } from "@/stores/useAppStore";
 import { isExternalHref, openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
 import { useNotificationPoller } from "./useNotificationPoller";
+import { useRealtimeEvents } from "./useRealtimeEvents";
 
 const METRICS_POLL_INTERVAL_MS = 30_000;
 
 export function useAppLifecycle(): void {
   useNotificationPoller();
+  useRealtimeEvents();
 
   const {
     bootstrap,

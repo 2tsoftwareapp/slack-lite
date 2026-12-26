@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "@/stores/useAppStore";
+import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { getNotificationPrefs } from "@/lib/notificationPrefs";
@@ -53,6 +54,7 @@ export function useNotificationPoller(): void {
   useEffect(() => {
     const poll = async () => {
       if (pollingRef.current) return;
+      if (useRealtimeStore.getState().connected) return;
       const state = useAppStore.getState();
       const wsId = state.activeWorkspaceId;
       if (!wsId || !state.bootstrapped) return;

@@ -6,6 +6,7 @@ pub mod models;
 pub mod models_extras;
 pub mod notifications;
 pub mod providers;
+pub mod realtime;
 pub mod session;
 pub mod slack;
 pub mod state;
@@ -94,6 +95,9 @@ pub fn run() {
             commands::extras::send_desktop_notification,
             commands::extras::set_channel_topic,
             commands::extras::set_channel_purpose,
+            commands::realtime::start_realtime,
+            commands::realtime::stop_realtime,
+            commands::realtime::get_realtime_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

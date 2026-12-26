@@ -22,6 +22,8 @@ export type {
   ProcessMetrics,
   ProcessRole,
   Reaction,
+  RealtimeEvent,
+  RealtimeStatus,
   RuntimeMetrics,
   ScheduledMessageResult,
   SessionHealth,

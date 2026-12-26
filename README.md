@@ -34,14 +34,14 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] OS Keychain credential storage (`keyring`) + `ZeroizeOnDrop` & redacted `Debug` logs (zero secrets in React or SQLite)
 
 ### 2. Real-Time Sync, Presence & Offline Resilience
-- [x] Background 15-second notification & unread poller
+- [x] Persistent WebSocket / RTM event stream (`tokio-tungstenite`) for sub-second messages, edits, deletes, reactions, typing indicators, presence updates, and multi-device read-cursor sync
+- [x] Real-time typing indicators (`"Alice is typing…"`) in channels & DMs
+- [x] Real-time multi-device read-cursor sync (`channel_marked` / `im_marked` / `group_marked`)
+- [x] Automatic 15-second background polling fallback when WebSocket is disconnected
 - [x] Local SQLite cache for instant cold-start rendering & >90-day offline archive
 - [x] Offline / API error recovery banners with manual refresh
-- [ ] Persistent WebSocket / RTM event stream (sub-second messages, edits, deletes, reactions, pins, channel updates)
-- [ ] Real-time typing indicators (`"Alice is typing..."`) in channels, DMs, and threads
-- [ ] Live user presence dots (active / away / offline) & manual "Set yourself as active / away"
+- [ ] Live user presence dots in sidebar & manual "Set yourself as active / away"
 - [ ] Offline message outbox queue (compose while offline, auto-send on reconnect)
-- [ ] Real-time multi-device read-cursor sync
 
 ### 3. Channels, DMs, Slack Connect & Sidebar Organization
 - [x] Public channels, private channels, DMs, and group DMs (MPIMs) with unread & mention badges
