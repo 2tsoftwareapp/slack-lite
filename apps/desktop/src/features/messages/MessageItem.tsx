@@ -173,6 +173,8 @@ export const MessageItem = memo(function MessageItem({
 
           <MessageAttachments
             workspaceId={message.workspaceId}
+            messageTs={message.ts}
+            messageText={message.text}
             files={message.files}
             attachments={message.attachments}
             highlightTokens={highlightTokens}

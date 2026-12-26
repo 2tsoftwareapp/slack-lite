@@ -1,18 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, Download, ExternalLink, Eye, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, Check, Download, Eye, Loader2 } from "lucide-react";
 import { runAsyncAction, type AsyncState } from "@/lib/asyncState";
-import { openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
 import { formatFileSize } from "@/components/ui";
 import { classifyFileKind } from "@/features/files/fileKind";
 import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
 import { InlineImagePreview } from "@/features/files/InlineImagePreview";
-import { SlackMessageText } from "./SlackMessageText";
+import { extractSlackPermalinks } from "./linkUnfurl";
+import { LinkUnfurlCard } from "./LinkUnfurlCard";
+import { SlackQuoteCard } from "./SlackQuoteCard";
 import type { MessageAttachment, MessageFile } from "@/types";
 
 interface MessageAttachmentsProps {
   workspaceId: string;
+  messageTs?: string;
+  messageText?: string;
   files: MessageFile[];
   attachments: MessageAttachment[];
   highlightTokens?: string[];
@@ -20,6 +23,8 @@ interface MessageAttachmentsProps {
 
 export function MessageAttachments({
   workspaceId,
+  messageTs = "",
+  messageText = "",
   files,
   attachments,
   highlightTokens,
@@ -28,6 +33,7 @@ export function MessageAttachments({
   const [downloadedPath, setDownloadedPath] = useState<Record<string, string>>({});
   const [previewFile, setPreviewFile] = useState<MessageFile | null>(null);
   const mountedRef = useRef(true);
+  const permalinks = useMemo(() => extractSlackPermalinks(messageText), [messageText]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -36,7 +42,7 @@ export function MessageAttachments({
     };
   }, []);
 
-  if (files.length === 0 && attachments.length === 0) return null;
+  if (files.length === 0 && attachments.length === 0 && permalinks.length === 0) return null;
 
   const handleDownload = async (file: MessageFile) => {
     if (!file.urlPrivate) return;
@@ -169,52 +175,21 @@ export function MessageAttachments({
       )}
 
       {attachments.map((att, idx) => (
-        <div
-          key={idx}
-          className="flex max-w-xl items-stretch justify-between gap-3 overflow-hidden rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]/65 text-xs"
-        >
-          <div className="min-w-0 flex-1 px-3.5 py-2.5">
-            {att.title &&
-              (att.titleLink ? (
-                <a
-                  href={att.titleLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    void openExternalUrl(att.titleLink!);
-                  }}
-                  className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--sl-text-primary)] hover:text-[var(--sl-link)] hover:underline"
-                >
-                  <span className="truncate">{att.title}</span>
-                  <ExternalLink className="h-3 w-3 shrink-0 text-[var(--sl-text-muted)]" />
-                </a>
-              ) : (
-                <p className="text-[13px] font-bold text-[var(--sl-text-primary)]">{att.title}</p>
-              ))}
-            {(att.text || att.fallback) && (
-              <div className="mt-1">
-                <SlackMessageText
-                  text={att.text || att.fallback || ""}
-                  highlightTokens={highlightTokens}
-                />
-              </div>
-            )}
-            {(att.serviceName || att.authorName) && (
-              <p className="mt-2 text-[11px] font-medium text-[var(--sl-text-muted)]">
-                {att.serviceName || att.authorName}
-              </p>
-            )}
-          </div>
-          {att.imageUrl && (
-            <img
-              src={att.imageUrl}
-              alt={att.title || "Attachment preview"}
-              loading="lazy"
-              className="w-36 shrink-0 border-l border-[var(--sl-canvas-border)] object-cover"
-            />
-          )}
-        </div>
+        <LinkUnfurlCard
+          key={`${messageTs}-att-${idx}`}
+          dismissKey={`att:${workspaceId}:${messageTs}:${idx}`}
+          attachment={att}
+          highlightTokens={highlightTokens}
+        />
+      ))}
+
+      {permalinks.map((permalink) => (
+        <SlackQuoteCard
+          key={`${permalink.channelId}:${permalink.ts}`}
+          workspaceId={workspaceId}
+          dismissKey={`quote:${workspaceId}:${messageTs}:${permalink.channelId}:${permalink.ts}`}
+          permalink={permalink}
+        />
       ))}
 
       {previewFile && (

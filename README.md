@@ -79,7 +79,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Multi-file attachments** in a single message (up to 10 files via multi-select or full-window OS/HTML5 drag-and-drop) + upload progress bar + cancel upload + per-file captions
 - [x] **Jump to date** picker (click date divider → Most recent / Yesterday / Last week / Last month / The very beginning / custom themed monthly calendar grid)
 - [x] **Optimistic message delivery** (instant send, edit, delete & reactions with automatic rollback, Retry/Dismiss on failure, and instant per-workspace sidebar cache switching)
-- [ ] **Rich link unfurl cards** (collapsible previews, dismiss unfurl, inline quote card when pasting a Slack message link)
+- [x] **Rich link unfurl cards** (collapsible previews, dismiss unfurl persisted locally, inline quote card when pasting a Slack message link with 1-click jump)
 - [ ] **Edit history tooltip** (`(edited)` timestamp) & rich system event banners (join/leave/topic/purpose/pin changes)
 - [ ] **Composer Enter behavior** preference (`Enter` sends vs `Enter` inserts new line)
 - [ ] **Quick Polls** inside channels
