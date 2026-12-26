@@ -80,6 +80,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
       timeoutMs: 30_000,
       onStart: (messagesReq) =>
         set((state) => ({
+          activePanel: "messages",
           searchOpen: false,
           searchInlineOpen: false,
           railView: "home",

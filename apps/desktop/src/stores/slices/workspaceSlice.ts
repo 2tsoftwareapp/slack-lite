@@ -48,6 +48,12 @@ export const createWorkspaceSlice: AppSliceCreator<WorkspaceSlice> = (set, get) 
 
   setActivePanel: (panel) => {
     set({ activePanel: panel, importError: null });
+    if (panel === "messages") {
+      const ch = get().activeChannelId;
+      if (ch) get().pushNavHistory(ch);
+    } else {
+      get().pushNavHistory(`panel:${panel}`);
+    }
     if (panel === "import" && get().browsers.length === 0) {
       void get().refreshBrowsers();
     }

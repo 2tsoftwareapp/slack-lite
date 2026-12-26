@@ -39,21 +39,35 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
   browseChannelsOpen: false,
   newDmOpen: false,
 
-  setRailView: (railView) =>
+  setRailView: (railView) => {
     set({
       railView,
       activePanel: "messages",
       searchOpen: false,
       ...(railView === "home" ? {} : { homeSubView: "channel" }),
-    }),
+    });
+    if (railView === "home") {
+      const ch = get().activeChannelId;
+      if (ch) get().pushNavHistory(ch);
+    } else {
+      get().pushNavHistory(`rail:${railView}`);
+    }
+  },
 
-  setHomeSubView: (homeSubView) =>
+  setHomeSubView: (homeSubView) => {
     set({
       railView: "home",
       homeSubView,
       activePanel: "messages",
       searchOpen: false,
-    }),
+    });
+    if (homeSubView === "channel") {
+      const ch = get().activeChannelId;
+      if (ch) get().pushNavHistory(ch);
+    } else {
+      get().pushNavHistory(`sub:${homeSubView}`);
+    }
+  },
 
   setUnreadsOnly: (unreadsOnly) => set({ unreadsOnly }),
   setBrowseChannelsOpen: (browseChannelsOpen) => set({ browseChannelsOpen }),
@@ -104,10 +118,20 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
     if (navIndex <= 0) return;
     const target = navHistory[navIndex - 1];
     if (!target) return;
-    navigatingHistory = true;
     set({ navIndex: navIndex - 1 });
+    navigatingHistory = true;
     try {
-      await get().selectChannel(target, false);
+      if (target.startsWith("panel:")) {
+        get().setActivePanel(target.slice(6) as "messages" | "import" | "settings" | "monitor");
+      } else if (target.startsWith("rail:")) {
+        get().setRailView(target.slice(5) as "home" | "dms" | "activity" | "files");
+      } else if (target.startsWith("sub:")) {
+        get().setHomeSubView(
+          target.slice(4) as "channel" | "unreads" | "threads" | "drafts" | "saved" | "directories",
+        );
+      } else {
+        void get().selectChannel(target, false);
+      }
     } finally {
       navigatingHistory = false;
     }
@@ -118,10 +142,20 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
     if (navIndex < 0 || navIndex >= navHistory.length - 1) return;
     const target = navHistory[navIndex + 1];
     if (!target) return;
-    navigatingHistory = true;
     set({ navIndex: navIndex + 1 });
+    navigatingHistory = true;
     try {
-      await get().selectChannel(target, false);
+      if (target.startsWith("panel:")) {
+        get().setActivePanel(target.slice(6) as "messages" | "import" | "settings" | "monitor");
+      } else if (target.startsWith("rail:")) {
+        get().setRailView(target.slice(5) as "home" | "dms" | "activity" | "files");
+      } else if (target.startsWith("sub:")) {
+        get().setHomeSubView(
+          target.slice(4) as "channel" | "unreads" | "threads" | "drafts" | "saved" | "directories",
+        );
+      } else {
+        void get().selectChannel(target, false);
+      }
     } finally {
       navigatingHistory = false;
     }
