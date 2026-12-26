@@ -11,6 +11,7 @@ use crate::session::discovery::{
     discover_from_slack_web, extract_slack_subdomain, fetch_hints_from_url,
     scan_chromium_local_storage, DiscoveryHints,
 };
+use crate::session::firefox::extract_firefox_slack_cookies;
 use crate::session::profile::find_cookies_path;
 use crate::session::storage::CredentialStore;
 use crate::slack::client::{SlackApiClient, DEFAULT_USER_AGENT};
@@ -117,17 +118,26 @@ pub async fn import_from_browser_profile(
         return Err(AppError::ProfileNotFound(profile_dir.to_string()));
     }
 
-    let cookies_path = find_cookies_path(&profile_path)
-        .ok_or_else(|| AppError::NoSlackSession(profile_dir.to_string()))?;
-
-    let extracted = extract_slack_cookies_native(
-        browser_id,
-        &data_dir,
-        &cookies_path,
-        profile_dir,
-        cred_store,
-    )?;
-    let mut profile_hints = scan_chromium_local_storage(&profile_path);
+    let (extracted, mut profile_hints) = if browser_id == BrowserId::Firefox {
+        let cookies_path = profile_path.join("cookies.sqlite");
+        if !cookies_path.is_file() {
+            return Err(AppError::NoSlackSession(profile_dir.to_string()));
+        }
+        let extracted = extract_firefox_slack_cookies(&cookies_path, profile_dir)?;
+        (extracted, DiscoveryHints::default())
+    } else {
+        let cookies_path = find_cookies_path(&profile_path)
+            .ok_or_else(|| AppError::NoSlackSession(profile_dir.to_string()))?;
+        let extracted = extract_slack_cookies_native(
+            browser_id,
+            &data_dir,
+            &cookies_path,
+            profile_dir,
+            cred_store,
+        )?;
+        let hints = scan_chromium_local_storage(&profile_path);
+        (extracted, hints)
+    };
     // Seed hints with already-known workspaces from SQLite so re-imports never miss them.
     if let Ok(existing) = db.list_workspaces().await {
         let mut known = DiscoveryHints::default();

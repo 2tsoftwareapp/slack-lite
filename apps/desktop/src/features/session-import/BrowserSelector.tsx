@@ -1,4 +1,4 @@
-import { Chrome, Loader2, RefreshCw } from "lucide-react";
+import { Chrome, Globe, Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { BrowserId, DetectedBrowser } from "@/types";
 
@@ -25,7 +25,7 @@ export function BrowserSelector({
             1. Select installed browser
           </h2>
           <p className="text-xs text-[var(--sl-text-muted)]">
-            Chromium browsers supported in Milestone 1 (Chrome, Edge, Brave, Chromium)
+            Chrome, Edge, Brave, Chromium, and Firefox profiles supported
           </p>
         </div>
         <button
@@ -68,7 +68,11 @@ export function BrowserSelector({
                 }}
               >
                 <div className="flex w-full items-center justify-between">
-                  <Chrome className="h-4 w-4 text-[var(--sl-text-muted)]" />
+                  {browser.family === "firefox" ? (
+                    <Globe className="h-4 w-4 text-[var(--sl-text-muted)]" />
+                  ) : (
+                    <Chrome className="h-4 w-4 text-[var(--sl-text-muted)]" />
+                  )}
                   <span className="text-[11px] text-[var(--sl-text-muted)]">
                     {browser.profileCount} {browser.profileCount === 1 ? "profile" : "profiles"}
                   </span>

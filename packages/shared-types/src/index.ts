@@ -1,9 +1,9 @@
-export type BrowserId = "chrome" | "chromium" | "edge" | "brave";
+export type BrowserId = "chrome" | "chromium" | "edge" | "brave" | "firefox";
 
 export interface DetectedBrowser {
   id: BrowserId;
   name: string;
-  family: "chromium";
+  family: "chromium" | "firefox";
   dataDir: string;
   profileCount: number;
 }

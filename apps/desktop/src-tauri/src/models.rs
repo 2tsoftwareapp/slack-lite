@@ -9,6 +9,7 @@ pub enum BrowserId {
     Chromium,
     Edge,
     Brave,
+    Firefox,
 }
 
 impl BrowserId {
@@ -18,6 +19,7 @@ impl BrowserId {
             BrowserId::Chromium => "chromium",
             BrowserId::Edge => "edge",
             BrowserId::Brave => "brave",
+            BrowserId::Firefox => "firefox",
         }
     }
 
@@ -27,6 +29,7 @@ impl BrowserId {
             BrowserId::Chromium => "Chromium",
             BrowserId::Edge => "Microsoft Edge",
             BrowserId::Brave => "Brave",
+            BrowserId::Firefox => "Mozilla Firefox",
         }
     }
 }

@@ -3,6 +3,7 @@ pub mod cookies;
 pub mod crypto;
 pub mod discovery;
 pub mod expiration;
+pub mod firefox;
 pub mod import;
 pub mod platform_keys;
 pub mod profile;

@@ -28,12 +28,10 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 > Legend: `[x]` Implemented · `[ ]` Not yet implemented (tracked in the [Implementation Roadmap](#implementation-roadmap) below).
 
 ### 1. Authentication, Workspaces & Security
-- [x] Chromium-family browser detection (Chrome, Chromium, Edge, Brave) & profile picker with explicit user consent
-- [x] Native OS cookie decryption + ephemeral Tauri Webview sign-in fallback
+- [x] Browser detection & profile picker with explicit user consent (Chrome, Chromium, Edge, Brave, and **Mozilla Firefox**)
+- [x] Native OS cookie decryption (Chromium) + unencrypted SQLite extraction (Firefox) + ephemeral Tauri Webview sign-in fallback
 - [x] Multi-workspace switching & session health validation / auto-recovery
 - [x] OS Keychain credential storage (`keyring`) + `ZeroizeOnDrop` & redacted `Debug` logs (zero secrets in React or SQLite)
-- [ ] Firefox / Safari session import support
-- [ ] Enterprise Grid organization view & org-wide unified workspace switcher
 
 ### 2. Real-Time Sync, Presence & Offline Resilience
 - [x] Background 15-second notification & unread poller

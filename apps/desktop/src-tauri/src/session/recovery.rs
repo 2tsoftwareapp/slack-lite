@@ -181,6 +181,7 @@ fn parse_browser_id(raw: &str) -> Option<BrowserId> {
         "chromium" => Some(BrowserId::Chromium),
         "edge" => Some(BrowserId::Edge),
         "brave" => Some(BrowserId::Brave),
+        "firefox" => Some(BrowserId::Firefox),
         _ => None,
     }
 }

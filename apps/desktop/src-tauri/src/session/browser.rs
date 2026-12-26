@@ -2,6 +2,9 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{AppError, AppResult};
 use crate::models::{BrowserId, DetectedBrowser};
+use crate::session::firefox::{
+    candidate_firefox_data_dirs, list_firefox_profiles, looks_like_firefox_data_dir,
+};
 use crate::session::profile::list_chromium_profiles;
 
 #[derive(Debug, Clone)]
@@ -52,6 +55,10 @@ pub fn spec_for(browser_id: BrowserId) -> &'static ChromiumBrowserSpec {
 }
 
 pub fn candidate_data_dirs(browser_id: BrowserId) -> Vec<PathBuf> {
+    if browser_id == BrowserId::Firefox {
+        return candidate_firefox_data_dirs();
+    }
+
     let home = match dirs::home_dir() {
         Some(h) => h,
         None => return Vec::new(),
@@ -68,6 +75,7 @@ pub fn candidate_data_dirs(browser_id: BrowserId) -> Vec<PathBuf> {
             BrowserId::Chromium => vec![app_support.join("Chromium")],
             BrowserId::Edge => vec![app_support.join("Microsoft Edge")],
             BrowserId::Brave => vec![app_support.join("BraveSoftware/Brave-Browser")],
+            BrowserId::Firefox => unreachable!(),
         }
     }
 
@@ -79,6 +87,7 @@ pub fn candidate_data_dirs(browser_id: BrowserId) -> Vec<PathBuf> {
             BrowserId::Chromium => vec![local_app_data.join("Chromium/User Data")],
             BrowserId::Edge => vec![local_app_data.join("Microsoft/Edge/User Data")],
             BrowserId::Brave => vec![local_app_data.join("BraveSoftware/Brave-Browser/User Data")],
+            BrowserId::Firefox => unreachable!(),
         }
     }
 
@@ -104,6 +113,7 @@ pub fn candidate_data_dirs(browser_id: BrowserId) -> Vec<PathBuf> {
                 config.join("BraveSoftware/Brave-Browser"),
                 home.join(".var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser"),
             ],
+            BrowserId::Firefox => unreachable!(),
         }
     }
 }
@@ -114,7 +124,12 @@ fn looks_like_chromium_data_dir(path: &Path) -> bool {
 
 pub fn resolve_browser_data_dir(browser_id: BrowserId) -> AppResult<PathBuf> {
     for candidate in candidate_data_dirs(browser_id) {
-        if looks_like_chromium_data_dir(&candidate) {
+        let valid = if browser_id == BrowserId::Firefox {
+            looks_like_firefox_data_dir(&candidate)
+        } else {
+            looks_like_chromium_data_dir(&candidate)
+        };
+        if valid {
             return Ok(candidate);
         }
     }
@@ -138,6 +153,21 @@ pub fn detect_installed_browsers() -> Vec<DetectedBrowser> {
                     profile_count,
                 });
             }
+        }
+    }
+
+    if let Ok(data_dir) = resolve_browser_data_dir(BrowserId::Firefox) {
+        let profile_count = list_firefox_profiles(&data_dir, false)
+            .map(|p| p.len())
+            .unwrap_or(0);
+        if profile_count > 0 {
+            detected.push(DetectedBrowser {
+                id: BrowserId::Firefox,
+                name: BrowserId::Firefox.display_name().to_string(),
+                family: "firefox".to_string(),
+                data_dir: data_dir.to_string_lossy().to_string(),
+                profile_count,
+            });
         }
     }
 

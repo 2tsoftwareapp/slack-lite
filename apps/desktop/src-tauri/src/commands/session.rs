@@ -7,6 +7,7 @@ use url::Url;
 use crate::error::{AppError, AppResult};
 use crate::models::{BrowserId, BrowserProfile, DetectedBrowser, ImportSessionResult, SessionStatus};
 use crate::session::browser::{detect_installed_browsers, resolve_browser_data_dir};
+use crate::session::firefox::list_firefox_profiles;
 use crate::session::import::{import_from_browser_profile, import_from_d_cookie};
 use crate::session::profile::list_chromium_profiles;
 use crate::session::validation::validate_workspace_session;
@@ -26,7 +27,11 @@ pub async fn detect_browsers() -> AppResult<Vec<DetectedBrowser>> {
 pub async fn list_browser_profiles(browser_id: BrowserId) -> AppResult<Vec<BrowserProfile>> {
     tokio::task::spawn_blocking(move || {
         let data_dir = resolve_browser_data_dir(browser_id)?;
-        list_chromium_profiles(browser_id, &data_dir, true)
+        if browser_id == BrowserId::Firefox {
+            list_firefox_profiles(&data_dir, true)
+        } else {
+            list_chromium_profiles(browser_id, &data_dir, true)
+        }
     })
     .await
     .map_err(|e| AppError::Internal(format!("Profile listing task failed: {e}")))?
