@@ -13,6 +13,7 @@ import { EditedBadgeTooltip, MessageOptimisticStatus, MessageThreadSummary } fro
 import { MessageReactionsBar } from "./MessageReactionsBar";
 import { parseQuickPoll } from "./quickPoll";
 import { QuickPollCard } from "./QuickPollCard";
+import { RemindMessageModal } from "./RemindMessageModal";
 import { classifySystemEvent } from "./systemEvent";
 import { SystemEventBanner } from "./SystemEventBanner";
 import type { Message } from "@/types";
@@ -46,6 +47,7 @@ export const MessageItem = memo(function MessageItem({
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [remindOpen, setRemindOpen] = useState(false);
   const [contextPoint, setContextPoint] = useState<{ x: number; y: number } | null>(null);
 
   const density = useAppStore((s) => s.messageDensity);
@@ -94,41 +96,27 @@ export const MessageItem = memo(function MessageItem({
   };
 
   const menuActions = {
-    isOwn,
-    copied,
-    saved: isSaved,
-    isFollowingThread,
+    isOwn, copied, saved: isSaved, isFollowingThread,
     onReply: () => onOpenThread(threadRootTs),
-    onToggleFollowThread: () =>
-      toggleFollowThread(message.workspaceId, message.channelId, threadRootTs, isOwn),
+    onToggleFollowThread: () => toggleFollowThread(message.workspaceId, message.channelId, threadRootTs, isOwn),
+    onRemind: () => setRemindOpen(true),
     onForward: () => onForward(message),
     onSave: () => toggleSaveMessage(message),
     onPin: () => onPin(message.ts),
     onMarkUnread: onMarkUnread ? () => onMarkUnread(message.ts) : undefined,
-    onCopy: handleCopy,
-    onCopyLink: handleCopyLink,
-    onEdit: () => setEditing(true),
-    onDelete: () => onDelete(message.ts),
+    onCopy: handleCopy, onCopyLink: handleCopyLink,
+    onEdit: () => setEditing(true), onDelete: () => onDelete(message.ts),
   };
 
   return (
     <div>
       {dateDivider && (
-        <MessageDateDivider
-          label={dateDivider}
-          dateOptions={dateOptions}
-          onJumpToTs={onJumpToTs}
-          onJumpToDate={onJumpToDate}
-        />
+        <MessageDateDivider label={dateDivider} dateOptions={dateOptions} onJumpToTs={onJumpToTs} onJumpToDate={onJumpToDate} />
       )}
       {isUnreadStart && <MessageUnreadDivider onClear={onClearUnread} />}
 
       {systemEventKind ? (
-        <SystemEventBanner
-          message={message}
-          kind={systemEventKind}
-          highlightTokens={highlightTokens}
-        />
+        <SystemEventBanner message={message} kind={systemEventKind} highlightTokens={highlightTokens} />
       ) : (
       <article
         data-ts={message.ts}
@@ -242,6 +230,13 @@ export const MessageItem = memo(function MessageItem({
 
       {contextPoint && (
         <MessageContextMenu {...menuActions} point={contextPoint} includeQuickActions onClose={() => setContextPoint(null)} />
+      )}
+      {remindOpen && (
+        <RemindMessageModal
+          workspaceId={message.workspaceId}
+          initialText={message.text.slice(0, 140)}
+          onClose={() => setRemindOpen(false)}
+        />
       )}
     </div>
   );

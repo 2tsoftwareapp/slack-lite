@@ -94,6 +94,14 @@ export interface SavedLaterItem {
   message: Message | null;
 }
 
+export interface ReminderItem {
+  id: string;
+  text: string;
+  time: number;
+  completeTs: number | null;
+  recurring: boolean;
+}
+
 export interface WorkspaceFileItem {
   channelId: string;
   messageTs: string;

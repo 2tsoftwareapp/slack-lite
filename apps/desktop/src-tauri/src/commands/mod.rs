@@ -5,6 +5,7 @@ pub mod extras;
 pub mod later;
 pub mod metrics;
 pub mod realtime;
+pub mod reminders;
 pub mod scheduled;
 pub mod sections;
 pub mod session;

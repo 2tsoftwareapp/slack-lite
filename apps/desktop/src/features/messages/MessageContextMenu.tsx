@@ -5,6 +5,7 @@ import {
   BellOff,
   Bookmark,
   Check,
+  Clock,
   Copy,
   Forward,
   Link2,
@@ -23,6 +24,7 @@ export interface MessageMenuActions {
   isFollowingThread?: boolean;
   onReply?: () => void;
   onToggleFollowThread?: () => void;
+  onRemind?: () => void;
   onForward?: () => void;
   onSave?: () => void;
   onPin: () => void;
@@ -55,6 +57,7 @@ export function MessageContextMenu({
   isFollowingThread = false,
   onReply,
   onToggleFollowThread,
+  onRemind,
   onForward,
   onSave,
   onPin,
@@ -153,6 +156,12 @@ export function MessageContextMenu({
             <Bell className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
           )}
           {isFollowingThread ? "Unfollow thread" : "Follow thread"}
+        </button>
+      )}
+      {onRemind && (
+        <button type="button" data-menu-remind="true" onClick={run(onRemind)} className={itemCls}>
+          <Clock className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
+          Remind me about this
         </button>
       )}
       {onMarkUnread && (

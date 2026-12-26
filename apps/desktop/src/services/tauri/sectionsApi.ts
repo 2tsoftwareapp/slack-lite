@@ -1,5 +1,6 @@
 import type {
   Message,
+  ReminderItem,
   ScheduledMessageItem,
   SidebarSectionInfo,
   SlackConnectInvite,
@@ -110,6 +111,18 @@ export const sectionsApi = {
 
   addReminder: (workspaceId: string, text: string, time: string) =>
     invokeRust<string>("add_reminder", { workspaceId, text, time }),
+
+  listReminders: (workspaceId: string) =>
+    invokeRust<ReminderItem[]>("list_reminders", { workspaceId }, { silent: true }),
+
+  completeReminder: (workspaceId: string, reminderId: string) =>
+    invokeRust<void>("complete_reminder", { workspaceId, reminderId }),
+
+  deleteReminder: (workspaceId: string, reminderId: string) =>
+    invokeRust<void>("delete_reminder", { workspaceId, reminderId }),
+
+  snoozeReminder: (workspaceId: string, reminderId: string, text: string, newTime: string) =>
+    invokeRust<string>("snooze_reminder", { workspaceId, reminderId, text, newTime }),
 
   executeSlashCommand: (
     workspaceId: string,

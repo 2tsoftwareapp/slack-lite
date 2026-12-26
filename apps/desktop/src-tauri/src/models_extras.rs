@@ -72,6 +72,16 @@ pub struct SavedLaterItem {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ReminderItem {
+    pub id: String,
+    pub text: String,
+    pub time: i64,
+    pub complete_ts: Option<i64>,
+    pub recurring: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserDndInfo {
     pub dnd_enabled: bool,
     pub snooze_enabled: bool,

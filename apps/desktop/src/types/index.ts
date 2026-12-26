@@ -25,6 +25,7 @@ export type {
   Reaction,
   RealtimeEvent,
   RealtimeStatus,
+  ReminderItem,
   RuntimeMetrics,
   SavedLaterItem,
   SavedLaterState,

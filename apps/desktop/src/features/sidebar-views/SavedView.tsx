@@ -6,15 +6,19 @@ import { tauriApi } from "@/services/tauri";
 import { mergeLaterItems, useLaterStore } from "@/lib/laterStore";
 import type { SavedLaterItem, SavedLaterState } from "@/types";
 import { LaterItemCard } from "./LaterItemCard";
+import { RemindersTab } from "./RemindersTab";
 
-const TABS: ReadonlyArray<{ id: SavedLaterState; label: string }> = [
+type LaterTabId = SavedLaterState | "reminders";
+
+const TABS: ReadonlyArray<{ id: LaterTabId; label: string }> = [
   { id: "in_progress", label: "In Progress" },
   { id: "archived", label: "Archived" },
   { id: "completed", label: "Completed" },
+  { id: "reminders", label: "Reminders" },
 ];
 
 export function SavedView() {
-  const [activeTab, setActiveTab] = useState<SavedLaterState>("in_progress");
+  const [activeTab, setActiveTab] = useState<LaterTabId>("in_progress");
   const { activeWorkspaceId, savedByWorkspace, conversations, openSearchHit, toggleSaveMessage } =
     useAppStore();
   const overridesByWorkspace = useLaterStore((s) => s.overridesByWorkspace);
@@ -139,42 +143,50 @@ export function SavedView() {
               }`}
             >
               <span>{tab.label}</span>
-              <span className="rounded-full bg-[var(--sl-badge-bg)] px-1.5 py-0.2 font-mono text-[10px]">
-                {counts[tab.id]}
-              </span>
+              {tab.id !== "reminders" && (
+                <span className="rounded-full bg-[var(--sl-badge-bg)] px-1.5 py-0.2 font-mono text-[10px]">
+                  {counts[tab.id]}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
-        {laterQuery.isError && (
-          <div className="mx-auto mb-3 max-w-3xl rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3 py-2 text-xs text-[var(--sl-text-muted)]">
-            Showing locally saved items (Slack Later sync unavailable).
-          </div>
-        )}
-        {visible.length === 0 ? (
-          <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
-            {activeTab === "in_progress"
-              ? "No items in progress. Hover any message and click Bookmark to save it for Later."
-              : activeTab === "archived"
-                ? "No archived Later items."
-                : "No completed Later items yet."}
-          </div>
+        {activeTab === "reminders" && activeWorkspaceId ? (
+          <RemindersTab workspaceId={activeWorkspaceId} />
         ) : (
-          <div className="mx-auto max-w-3xl space-y-3">
-            {visible.map((item) => (
-              <LaterItemCard
-                key={`${item.channelId}:${item.ts}`}
-                item={item}
-                conversation={channelsById.get(item.channelId)}
-                onSetState={(nextState) => handleSetState(item, nextState)}
-                onSetDueDate={(dateDue) => handleSetDueDate(item, dateDue)}
-                onRemove={() => handleRemove(item)}
-                onJump={() => void openSearchHit(item.channelId, item.ts, item.message?.threadTs)}
-              />
-            ))}
-          </div>
+          <>
+            {laterQuery.isError && (
+              <div className="mx-auto mb-3 max-w-3xl rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3 py-2 text-xs text-[var(--sl-text-muted)]">
+                Showing locally saved items (Slack Later sync unavailable).
+              </div>
+            )}
+            {visible.length === 0 ? (
+              <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
+                {activeTab === "in_progress"
+                  ? "No items in progress. Hover any message and click Bookmark to save it for Later."
+                  : activeTab === "archived"
+                    ? "No archived Later items."
+                    : "No completed Later items yet."}
+              </div>
+            ) : (
+              <div className="mx-auto max-w-3xl space-y-3">
+                {visible.map((item) => (
+                  <LaterItemCard
+                    key={`${item.channelId}:${item.ts}`}
+                    item={item}
+                    conversation={channelsById.get(item.channelId)}
+                    onSetState={(nextState) => handleSetState(item, nextState)}
+                    onSetDueDate={(dateDue) => handleSetDueDate(item, dateDue)}
+                    onRemove={() => handleRemove(item)}
+                    onJump={() => void openSearchHit(item.channelId, item.ts, item.message?.threadTs)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </main>

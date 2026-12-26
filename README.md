@@ -91,7 +91,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Follow / Unfollow thread** notifications toggle (Thread panel header bell toggle + message context menu, persisted per workspace and wired into real-time desktop notifications)
 - [x] **Rich thread preview bar** on root messages (participant avatars, unread reply indicator dot, relative last-reply time swapping to `"View thread"` on hover)
 - [x] **Full "Later" workflow** synced with Slack (`In Progress` / `Archived` / `Completed` tabs, due-date presets & overdue badges, mark complete / reopen / archive synced via `saved.list` / `saved.add` / `saved.complete` / `saved.delete` with `stars.*` fallback)
-- [ ] **Reminders** (`"Remind me about this"` in 20m / 1h / 3h / Tomorrow / Next week / Custom, `/remind` parser, list/snooze/complete reminders)
+- [x] **Reminders** (`"Remind me about this"` in 20m / 1h / 3h / Tomorrow / Next week / Custom from any message menu, `/remind` slash command, and Later → Reminders tab to list, snooze +1h, complete, or delete synced via `reminders.*`)
 - [x] **Activity feed filters** (`All` / `Mentions` / `Threads` / `Reactions` / `Apps` / `Invitations` + Unreads toggle + Mark all read)
 
 ### 6. Emoji, Reactions & GIFs
