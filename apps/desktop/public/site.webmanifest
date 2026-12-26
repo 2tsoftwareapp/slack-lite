@@ -1,0 +1,21 @@
+{
+  "name": "Slack Lite",
+  "short_name": "Slack Lite",
+  "description": "Lightweight, local-first desktop Slack client built with Tauri 2 and Rust.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1d21",
+  "theme_color": "#240e26",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}
