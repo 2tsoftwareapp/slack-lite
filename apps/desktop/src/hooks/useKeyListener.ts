@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, type RefObject } from "react";
 import {
   registerKeyListeners,
   type KeyBinding,
@@ -8,6 +8,7 @@ import {
 
 interface UseKeyListenerOptions {
   target?: KeyListenerTarget | null;
+  targetRef?: RefObject<KeyListenerTarget | null>;
   eventType?: KeyEventType;
   enabled?: boolean;
 }
@@ -24,14 +25,17 @@ export function useKeyBindings(
   const enabled = options?.enabled ?? true;
   const eventType = options?.eventType ?? "keydown";
   const target = options?.target;
+  const targetRef = options?.targetRef;
 
   useEffect(() => {
     if (!enabled) return;
+    const resolvedTarget = targetRef ? targetRef.current : target;
+    if (targetRef && !resolvedTarget) return;
     return registerKeyListeners(getBindings, {
-      target,
+      target: resolvedTarget,
       eventType,
     });
-  }, [enabled, eventType, target]);
+  }, [enabled, eventType, target, targetRef]);
 }
 
 /**

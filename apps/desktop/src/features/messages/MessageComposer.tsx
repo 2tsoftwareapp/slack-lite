@@ -1,6 +1,7 @@
-import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { BellOff } from "lucide-react";
-import { matchComposerShortcut } from "@/lib/composerSuggest";
+import { useKeyBindings, useKeyListener } from "@/hooks/useKeyListener";
+import { KEYS, type KeyBinding } from "@/lib/keyboard";
 import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
 import { useAppStore } from "@/stores/useAppStore";
@@ -26,6 +27,7 @@ interface MessageComposerProps {
   onDraftChange?: (text: string) => void;
   onSend: (text: string) => Promise<boolean>;
   onFileUploaded?: () => void;
+  attachFilesRef?: React.RefObject<((files: File[]) => void) | null>;
 }
 
 export function MessageComposer({
@@ -40,6 +42,7 @@ export function MessageComposer({
   onDraftChange,
   onSend,
   onFileUploaded,
+  attachFilesRef,
 }: MessageComposerProps) {
   const [showToolbar, setShowToolbar] = useState(!compact);
   const [dragging, setDragging] = useState(false);
@@ -47,17 +50,21 @@ export function MessageComposer({
 
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const resetEditorRef = useRef<() => void>(() => {});
+  const resetEditorRef = useRef<() => void>(() => { });
 
   const actions = useComposerSubmit({
     workspaceId,
     channelId,
     threadTs,
-    sending,
     onSend,
     onFileUploaded,
     onReset: () => resetEditorRef.current(),
   });
+  const attachAndFocus = (files: FileList | File[]) => {
+    actions.addFiles(files);
+    requestAnimationFrame(() => editorRef.current?.focus());
+  };
+  if (attachFilesRef) attachFilesRef.current = attachAndFocus;
 
   const customEmojis = useAppStore((s) =>
     workspaceId ? (s.customEmojisByWorkspace[workspaceId] ?? null) : null,
@@ -80,7 +87,7 @@ export function MessageComposer({
   const activeSuggest = useComposerSuggestions(workspaceId, editor.caretMatch?.trigger ?? null);
 
   const handleFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) actions.addFiles(e.target.files);
+    if (e.target.files && e.target.files.length > 0) attachAndFocus(e.target.files);
     e.target.value = "";
   };
 
@@ -88,37 +95,41 @@ export function MessageComposer({
     e.preventDefault();
     setDragging(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      actions.addFiles(e.dataTransfer.files);
+      attachAndFocus(e.dataTransfer.files);
     }
   };
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (activeSuggest.trigger && activeSuggest.items.length > 0) {
-      if (e.key === "ArrowUp") { e.preventDefault(); activeSuggest.moveUp(); return; }
-      if (e.key === "ArrowDown") { e.preventDefault(); activeSuggest.moveDown(); return; }
-      if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing)) {
-        e.preventDefault();
-        editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]);
-        return;
-      }
-      if (e.key === "Escape") { e.preventDefault(); activeSuggest.dismiss(); return; }
-    }
-
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "Enter") {
-      e.preventDefault();
-      if (workspaceId) setSnippetOpen(true);
-      return;
-    }
-
-    const shortcut = matchComposerShortcut(e);
-    if (shortcut) { e.preventDefault(); editor.handleFormat(shortcut); return; }
-
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      const latest = editorRef.current ? editorDomToSlackMrkdwn(editorRef.current) : editor.draft;
-      void actions.submit(latest);
-    }
+  const submitLatest = () => {
+    const latest = editorRef.current ? editorDomToSlackMrkdwn(editorRef.current) : editor.draft;
+    void actions.submit(latest);
   };
+
+  // Allow pressing Enter immediately after dropping files even if focus is outside the editor.
+  useKeyListener(
+    { key: KEYS.ENTER, handler: () => submitLatest() },
+    { enabled: !threadTs && actions.attachments.length > 0 && !snippetOpen && !editor.linkDialog },
+  );
+
+  const selectActive = () => editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]);
+  const hasSuggest = Boolean(activeSuggest.trigger && activeSuggest.items.length > 0);
+  const editorBindings: KeyBinding[] = [
+    { key: KEYS.ARROW_UP, allowInInput: true, enabled: hasSuggest, handler: activeSuggest.moveUp },
+    { key: KEYS.ARROW_DOWN, allowInInput: true, enabled: hasSuggest, handler: activeSuggest.moveDown },
+    { key: KEYS.TAB, allowInInput: true, enabled: hasSuggest, handler: selectActive },
+    { key: KEYS.ENTER, allowInInput: true, enabled: hasSuggest, handler: selectActive },
+    { key: KEYS.ESCAPE, allowInInput: true, enabled: hasSuggest, handler: activeSuggest.dismiss },
+    { key: KEYS.ENTER, mod: true, shift: true, allowInInput: true, enabled: Boolean(workspaceId), handler: () => setSnippetOpen(true) },
+    { key: "b", mod: true, allowInInput: true, handler: () => editor.handleFormat("bold") },
+    { key: "i", mod: true, allowInInput: true, handler: () => editor.handleFormat("italic") },
+    { key: "x", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("strike") },
+    { key: "c", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("code") },
+    { key: "u", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("link") },
+    { key: "7", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("ordered") },
+    { key: "8", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("bullet") },
+    { key: "9", mod: true, shift: true, allowInInput: true, handler: () => editor.handleFormat("quote") },
+    { key: KEYS.ENTER, allowInInput: true, stopPropagation: true, handler: submitLatest },
+  ];
+  useKeyBindings(editorBindings, { targetRef: editorRef });
 
   return (
     <div
@@ -141,13 +152,11 @@ export function MessageComposer({
       )}
 
       <div
-        className={`relative border bg-[var(--sl-composer-bg)] transition-colors ${
-          dndNotice ? "rounded-b-lg" : "rounded-lg"
-        } ${
-          dragging
+        className={`relative border bg-[var(--sl-composer-bg)] transition-colors ${dndNotice ? "rounded-b-lg" : "rounded-lg"
+          } ${dragging
             ? "border-[var(--sl-link)] ring-1 ring-[var(--sl-link)]"
             : "border-[var(--sl-composer-border)] focus-within:border-[var(--sl-composer-focus-border)]"
-        }`}
+          }`}
       >
         {activeSuggest.trigger && (
           <ComposerSuggestPopover
@@ -186,11 +195,9 @@ export function MessageComposer({
           onInput={editor.syncFromEditor}
           onKeyUp={editor.refreshSelectionState}
           onMouseUp={editor.refreshSelectionState}
-          onKeyDown={handleKeyDown}
           onPaste={editor.handlePaste}
-          className={`sl-rich-editor max-h-52 w-full overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3.5 pt-2.5 pb-1 text-[14px] leading-[1.46] text-[var(--sl-text-primary)] focus:outline-none ${
-            compact ? "min-h-[34px]" : "min-h-[48px]"
-          }`}
+          className={`sl-rich-editor max-h-52 w-full overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3.5 pt-2.5 pb-1 text-[14px] leading-[1.46] text-[var(--sl-text-primary)] focus:outline-none ${compact ? "min-h-[34px]" : "min-h-[48px]"
+            }`}
         />
 
         <ComposerAttachmentTray
@@ -199,6 +206,7 @@ export function MessageComposer({
           onRemove={actions.removeFile}
           onCaptionChange={actions.updateCaption}
           onCancelUpload={actions.cancelUpload}
+          onSubmit={submitLatest}
         />
 
         <input ref={fileInputRef} type="file" multiple onChange={handleFilePicked} className="hidden" />
@@ -207,12 +215,12 @@ export function MessageComposer({
           showToolbar={showToolbar}
           canSend={Boolean(editor.draft.trim() || actions.attachments.length > 0)}
           canSchedule={Boolean(editor.draft.trim() && workspaceId && actions.attachments.length === 0)}
-          busy={sending || actions.uploading}
+          busy={actions.uploading || (sending && actions.attachments.length > 0)}
           onPickFile={() => fileInputRef.current?.click()}
           onOpenSnippet={() => setSnippetOpen(true)}
           onToggleToolbar={() => setShowToolbar((v) => !v)}
           onInsert={editor.insertSnippet}
-          onSend={() => void actions.submit(editor.draft)}
+          onSend={submitLatest}
           onSchedule={(ts) => void actions.schedule(editor.draft, ts)}
         />
       </div>

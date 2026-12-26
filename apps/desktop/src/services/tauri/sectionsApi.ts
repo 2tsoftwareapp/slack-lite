@@ -163,4 +163,11 @@ export const sectionsApi = {
 
   listSentMessages: (workspaceId: string, userId: string, limit = 100) =>
     invokeRust<Message[]>("list_sent_messages", { workspaceId, userId, limit }, { silent: true }),
+
+  readLocalFileForUpload: (path: string) =>
+    invokeRust<{ name: string; bytes: number[] }>(
+      "read_local_file_for_upload",
+      { path },
+      { silent: true },
+    ),
 };

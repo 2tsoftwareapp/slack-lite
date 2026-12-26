@@ -243,6 +243,59 @@ impl LocalDatabase {
         Ok(())
     }
 
+    /// Updates only text/edited_ts on an existing message row so Slack's minimal `chat.update`
+    /// payload never wipes stored files, attachments, reactions, or reply counts.
+    pub async fn update_message_text(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        ts: &str,
+        text: &str,
+        edited_ts: Option<&str>,
+    ) -> AppResult<Option<Message>> {
+        let existing = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND ts = ?3
+            LIMIT 1
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(ts)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        let Some(row) = existing else {
+            return Ok(None);
+        };
+        let mut msg = row_to_message(&row);
+        msg.text = text.to_string();
+        msg.edited_ts = edited_ts.map(str::to_string).or(msg.edited_ts);
+        let search_text = build_search_text(&msg);
+
+        sqlx::query(
+            r#"
+            UPDATE messages
+            SET text = ?1, edited_ts = ?2, search_text = ?3
+            WHERE workspace_id = ?4 AND channel_id = ?5 AND ts = ?6
+            "#,
+        )
+        .bind(&msg.text)
+        .bind(&msg.edited_ts)
+        .bind(&search_text)
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(ts)
+        .execute(&self.pool)
+        .await?;
+
+        Ok(Some(msg))
+    }
+
     /// Removes stale or polluted cached root messages within the live `conversations.history`
     /// window (`ts >= oldest_live_ts`) that are not present in Slack's authoritative live page.
     /// Preserves older (>90-day) archived messages (`ts < oldest_live_ts`) and thread replies.

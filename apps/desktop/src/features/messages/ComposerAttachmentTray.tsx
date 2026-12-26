@@ -1,5 +1,8 @@
-import { CheckCircle2, FileImage, Loader2, Paperclip, X } from "lucide-react";
+import { useRef } from "react";
+import { CheckCircle2, FileImage, Loader2, Paperclip, UploadCloud, X } from "lucide-react";
 import { formatFileSize } from "@/components/ui";
+import { useKeyListener } from "@/hooks/useKeyListener";
+import { KEYS } from "@/lib/keyboard";
 import type { PendingAttachment } from "./useComposerSubmit";
 
 interface ComposerAttachmentTrayProps {
@@ -8,6 +11,7 @@ interface ComposerAttachmentTrayProps {
   onRemove: (id: string) => void;
   onCaptionChange: (id: string, caption: string) => void;
   onCancelUpload: () => void;
+  onSubmit?: () => void;
 }
 
 /** Multi-file attachment preview tray with per-file captions, progress bars, and Cancel upload. */
@@ -17,13 +21,20 @@ export function ComposerAttachmentTray({
   onRemove,
   onCaptionChange,
   onCancelUpload,
+  onSubmit,
 }: ComposerAttachmentTrayProps) {
+  const trayRef = useRef<HTMLDivElement>(null);
+  useKeyListener(
+    { key: KEYS.ENTER, allowInInput: true, stopPropagation: true, handler: () => onSubmit?.() },
+    { targetRef: trayRef, enabled: attachments.length > 0 && !uploading },
+  );
+
   if (attachments.length === 0) return null;
 
   const doneCount = attachments.filter((a) => a.status === "done").length;
 
   return (
-    <div data-attachment-tray="true" className="mx-3 mb-2 space-y-1.5">
+    <div ref={trayRef} data-attachment-tray="true" className="mx-3 mb-2 space-y-1.5">
       {uploading && (
         <div className="flex items-center justify-between rounded-md bg-[var(--sl-canvas-surface)] px-2.5 py-1 text-[11px] text-[var(--sl-text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
@@ -103,6 +114,24 @@ export function ComposerAttachmentTray({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Full-pane translucent overlay displayed while dragging files over the chat window. */
+export function FileDropOverlay({ targetLabel }: { targetLabel: string }) {
+  return (
+    <div
+      data-file-drop-overlay="true"
+      className="pointer-events-none absolute inset-3 z-40 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--sl-link)] bg-[var(--sl-canvas-bg)]/90 backdrop-blur-[2px]"
+    >
+      <UploadCloud className="h-9 w-9 text-[var(--sl-link)]" />
+      <p className="text-sm font-bold text-[var(--sl-text-primary)]">
+        Upload to {targetLabel}
+      </p>
+      <p className="text-xs text-[var(--sl-text-muted)]">
+        Drop files anywhere to attach them to your message
+      </p>
     </div>
   );
 }

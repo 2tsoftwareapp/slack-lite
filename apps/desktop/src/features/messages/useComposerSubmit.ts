@@ -16,7 +16,6 @@ interface UseComposerSubmitOptions {
   workspaceId: string | null;
   channelId: string;
   threadTs?: string;
-  sending: boolean;
   onSend: (text: string) => Promise<boolean>;
   onReset: () => void;
   onFileUploaded?: () => void;
@@ -26,7 +25,6 @@ export function useComposerSubmit({
   workspaceId,
   channelId,
   threadTs,
-  sending,
   onSend,
   onReset,
   onFileUploaded,
@@ -80,7 +78,7 @@ export function useComposerSubmit({
   };
 
   const submit = async (draft: string) => {
-    if (sending || uploading) return;
+    if (uploading) return;
     if (attachments.length > 0 && workspaceId) {
       cancelRef.current = false;
       setUploading(true);
@@ -141,9 +139,12 @@ export function useComposerSubmit({
       return;
     }
 
-    if (!draft.trim()) return;
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    const isSlash = trimmed.startsWith("/");
+    if (!isSlash) onReset();
     const ok = await onSend(draft);
-    if (ok) onReset();
+    if (isSlash && ok) onReset();
   };
 
   const schedule = async (draft: string, postAtSecs: number) => {

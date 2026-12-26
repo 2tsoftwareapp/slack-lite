@@ -5,7 +5,35 @@ import { createMessageMutations } from "./messageMutations";
 import type { AppSliceCreator, MessagingSlice } from "./types";
 
 const MAX_CHANNEL_CACHE = 15;
+const LAST_CHANNEL_STORAGE_KEY = "slacklite:last-channel-by-workspace";
 const channelPageCache = new Map<string, MessagePage>();
+
+function loadLastChannelMap(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(LAST_CHANNEL_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLastChannelMap(map: Record<string, string>): void {
+  try {
+    localStorage.setItem(LAST_CHANNEL_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
+export function patchCachedChannelMessages(
+  workspaceId: string,
+  channelId: string,
+  updater: (messages: MessagePage["messages"]) => MessagePage["messages"],
+): void {
+  const key = `${workspaceId}:${channelId}`;
+  const cached = channelPageCache.get(key);
+  if (cached) channelPageCache.set(key, { ...cached, messages: updater(cached.messages) });
+}
 
 function setCachedPage(key: string, page: MessagePage): void {
   channelPageCache.delete(key);
@@ -21,7 +49,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
   conversationsReq: idleState(),
   loadingConversations: false,
   activeChannelId: null,
-  lastChannelByWorkspace: {},
+  lastChannelByWorkspace: loadLastChannelMap(),
   messages: [],
   messagesCursor: null,
   messagesHasMore: false,
@@ -95,37 +123,41 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
       mode: "latest",
       timeoutMs: 30_000,
       onStart: (messagesReq) =>
-        set((state) => ({
-          activePanel: "messages",
-          searchOpen: false,
-          searchInlineOpen: false,
-          railView: "home",
-          homeSubView: "channel",
-          activeChannelId: channelId,
-          lastChannelByWorkspace: { ...state.lastChannelByWorkspace, [workspaceId]: channelId },
-          ...(switchingChannel
-            ? {
-                messages: cached ? cached.messages : [],
-                messagesCursor: cached ? cached.nextCursor : null,
-                messagesHasMore: cached ? cached.hasMore : false,
-                messagesHasNewer: cached ? Boolean(cached.hasNewer) : false,
-                messagesFromCache: Boolean(cached),
-                loadMoreReq: idleState(),
-                activeThreadTs: null,
-                threadMessages: [],
-                threadReq: idleState(),
-                loadingThread: false,
-                highlightedMessageTs: null,
-                highlightQuery: "",
-              }
-            : {}),
-          messagesReq,
-          loadingMessages: !cached,
-          messageError: null,
-          conversations: state.conversations.map((c) =>
-            c.id === channelId ? { ...c, hasUnreads: false, mentionCount: 0 } : c,
-          ),
-        })),
+        set((state) => {
+          const nextLastChannel = { ...state.lastChannelByWorkspace, [workspaceId]: channelId };
+          saveLastChannelMap(nextLastChannel);
+          return {
+            activePanel: "messages",
+            searchOpen: false,
+            searchInlineOpen: false,
+            railView: "home",
+            homeSubView: "channel",
+            activeChannelId: channelId,
+            lastChannelByWorkspace: nextLastChannel,
+            ...(switchingChannel
+              ? {
+                  messages: cached ? cached.messages : [],
+                  messagesCursor: cached ? cached.nextCursor : null,
+                  messagesHasMore: cached ? cached.hasMore : false,
+                  messagesHasNewer: cached ? Boolean(cached.hasNewer) : false,
+                  messagesFromCache: Boolean(cached),
+                  loadMoreReq: idleState(),
+                  activeThreadTs: null,
+                  threadMessages: [],
+                  threadReq: idleState(),
+                  loadingThread: false,
+                  highlightedMessageTs: null,
+                  highlightQuery: "",
+                }
+              : {}),
+            messagesReq,
+            loadingMessages: !cached,
+            messageError: null,
+            conversations: state.conversations.map((c) =>
+              c.id === channelId ? { ...c, hasUnreads: false, mentionCount: 0 } : c,
+            ),
+          };
+        }),
       task: () => tauriApi.getMessages(workspaceId, channelId, { limit: 50, forceRefresh }),
       onSuccess: (page, messagesReq) => {
         setCachedPage(cacheKey, page);

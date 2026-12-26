@@ -2,6 +2,14 @@ import { runAsyncAction } from "@/lib/asyncState";
 import { isNetworkCommandError, useOutboxStore } from "@/lib/outboxStore";
 import { executeLiveSlashCommand } from "@/lib/slashCommands";
 import { normalizeCommandError, tauriApi } from "@/services/tauri";
+import { patchCachedChannelMessages } from "./messagingSlice";
+import {
+  createOptimisticMessage,
+  markOptimisticFailed,
+  reconcileOptimisticSuccess,
+  removeOptimisticMessage,
+  toggleReactionInList,
+} from "./optimisticMessage";
 import type { AppStore, MessagingSlice } from "./types";
 
 type StoreSet = (
@@ -46,14 +54,23 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
         return true;
       }
 
-      const sendKey = threadTs
-        ? `messages:send:thread:${threadTs}`
-        : `messages:send:${activeChannelId}`;
+      const optimistic = createOptimisticMessage(get(), activeWorkspaceId, activeChannelId, trimmed, threadTs);
+      const tempTs = optimistic.ts;
+      set((state) => ({
+        messageError: null,
+        ...(threadTs
+          ? state.activeThreadTs === threadTs
+            ? { threadMessages: [...state.threadMessages, optimistic] }
+            : {}
+          : { messages: [...state.messages, optimistic] }),
+      }));
+
+      const sendKey = threadTs ? `messages:send:thread:${threadTs}` : `messages:send:${activeChannelId}`;
       const result = await runAsyncAction({
         key: sendKey,
         mode: "queue",
         timeoutMs: 25_000,
-        onStart: (sendReq) => set({ sendReq, sendingMessage: true, messageError: null }),
+        onStart: (sendReq) => set({ sendReq, sendingMessage: true }),
         task: () => tauriApi.sendMessage(activeWorkspaceId, activeChannelId, trimmed, threadTs),
         onSuccess: (created, sendReq, meta) =>
           set((state) => {
@@ -62,17 +79,26 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
               state.activeChannelId === activeChannelId;
             const stillSending = meta.remainingInFlight > 0;
             if (!sameChannel) return { sendReq, sendingMessage: stillSending };
+            if (threadTs) {
+              return {
+                sendReq,
+                sendingMessage: stillSending,
+                ...(state.activeThreadTs === threadTs
+                  ? { threadMessages: reconcileOptimisticSuccess(state.threadMessages, tempTs, created) }
+                  : {}),
+                messages: state.messages.map((m) =>
+                  m.ts === threadTs ? { ...m, replyCount: m.replyCount + 1 } : m,
+                ),
+              };
+            }
             return {
               sendReq,
               sendingMessage: stillSending,
-              ...(threadTs
-                ? state.activeThreadTs === threadTs
-                  ? { threadMessages: [...state.threadMessages, created] }
-                  : {}
-                : { messages: [...state.messages, created] }),
+              messages: reconcileOptimisticSuccess(state.messages, tempTs, created),
             };
           }),
         onError: (err, sendReq, meta) => {
+          const stillSending = meta.remainingInFlight > 0;
           if (isNetworkCommandError(err)) {
             void useOutboxStore.getState().enqueue({
               workspaceId: activeWorkspaceId,
@@ -81,10 +107,22 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
               text: trimmed,
               lastError: err.message,
             });
-            set({ sendReq, sendingMessage: meta.remainingInFlight > 0, messageError: null });
+            set((state) => ({
+              sendReq,
+              sendingMessage: stillSending,
+              messageError: null,
+              messages: removeOptimisticMessage(state.messages, tempTs),
+              threadMessages: removeOptimisticMessage(state.threadMessages, tempTs),
+            }));
             return;
           }
-          set({ sendReq, sendingMessage: meta.remainingInFlight > 0, messageError: err });
+          set((state) => ({
+            sendReq,
+            sendingMessage: stillSending,
+            messageError: err,
+            messages: markOptimisticFailed(state.messages, tempTs),
+            threadMessages: markOptimisticFailed(state.threadMessages, tempTs),
+          }));
         },
       });
 
@@ -96,37 +134,52 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
     },
 
     editMessage: async (ts, text) => {
-      const { activeWorkspaceId, activeChannelId } = get();
+      const { activeWorkspaceId, activeChannelId, messages: prevMessages, threadMessages: prevThread } = get();
       const trimmed = text.trim();
       if (!activeWorkspaceId || !activeChannelId || !trimmed) return false;
-
+      const patch = (list: typeof prevMessages, nextText: string, editedTs: string) =>
+        list.map((m) => (m.ts === ts ? { ...m, text: nextText, editedTs } : m));
+      const apply = (nextText: string, editedTs: string) => {
+        patchCachedChannelMessages(activeWorkspaceId, activeChannelId, (l) => patch(l, nextText, editedTs));
+        if (get().activeWorkspaceId !== activeWorkspaceId || get().activeChannelId !== activeChannelId) return;
+        set((s) => ({ messages: patch(s.messages, nextText, editedTs), threadMessages: patch(s.threadMessages, nextText, editedTs) }));
+      };
+      apply(trimmed, ts);
       const result = await runAsyncAction({
         key: `messages:edit:${ts}`,
         mode: "drop",
         timeoutMs: 20_000,
         onStart: () => {},
         task: () => tauriApi.editMessage(activeWorkspaceId, activeChannelId, ts, trimmed),
-        onSuccess: (updated) => {
-          if (
-            get().activeWorkspaceId !== activeWorkspaceId ||
-            get().activeChannelId !== activeChannelId
-          ) {
-            return;
-          }
-          set((state) => ({
-            messages: state.messages.map((m) =>
-              m.ts === ts ? { ...m, text: updated.text, editedTs: updated.editedTs ?? ts } : m,
-            ),
-          }));
+        onSuccess: (updated) => apply(updated.text || trimmed, updated.editedTs ?? ts),
+        onError: (err) => {
+          patchCachedChannelMessages(activeWorkspaceId, activeChannelId, () => prevMessages);
+          set({ messages: prevMessages, threadMessages: prevThread, messageError: err });
         },
-        onError: (err) => set({ messageError: err }),
       });
       return result.ok;
     },
 
     deleteMessage: async (ts) => {
-      const { activeWorkspaceId, activeChannelId } = get();
+      const { activeWorkspaceId, activeChannelId, messages: prevMessages, threadMessages: prevThread } = get();
       if (!activeWorkspaceId || !activeChannelId) return;
+      const localOpt =
+        prevMessages.find((m) => m.ts === ts && m.optimisticStatus) ??
+        prevThread.find((m) => m.ts === ts && m.optimisticStatus);
+      if (localOpt) {
+        set((state) => ({
+          messages: removeOptimisticMessage(state.messages, ts),
+          threadMessages: removeOptimisticMessage(state.threadMessages, ts),
+        }));
+        return;
+      }
+
+      // Optimistically remove the message in-place without reloading or changing channels.
+      set((state) => ({
+        messages: state.messages.filter((m) => m.ts !== ts),
+        threadMessages: state.threadMessages.filter((m) => m.ts !== ts),
+      }));
+      patchCachedChannelMessages(activeWorkspaceId, activeChannelId, (list) => list.filter((m) => m.ts !== ts));
 
       await runAsyncAction({
         key: `messages:delete:${ts}`,
@@ -134,16 +187,11 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
         timeoutMs: 20_000,
         onStart: () => {},
         task: () => tauriApi.deleteMessage(activeWorkspaceId, activeChannelId, ts),
-        onSuccess: () => {
-          if (
-            get().activeWorkspaceId !== activeWorkspaceId ||
-            get().activeChannelId !== activeChannelId
-          ) {
-            return;
-          }
-          set((state) => ({ messages: state.messages.filter((m) => m.ts !== ts) }));
+        onSuccess: () => {},
+        onError: (err) => {
+          patchCachedChannelMessages(activeWorkspaceId, activeChannelId, () => prevMessages);
+          set({ messages: prevMessages, threadMessages: prevThread, messageError: err });
         },
-        onError: (err) => set({ messageError: err }),
       });
     },
 
@@ -156,33 +204,9 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
       const prevMessages = get().messages;
       const prevThread = get().threadMessages;
 
-      const toggleList = (list: typeof prevMessages) =>
-        list.map((m) => {
-          if (m.ts !== ts) return m;
-          const existing = m.reactions.find((r) => r.name === cleanName);
-          if (!existing) {
-            return {
-              ...m,
-              reactions: [...m.reactions, { name: cleanName, count: 1, users: [ownUserId] }],
-            };
-          }
-          const already = existing.users.includes(ownUserId);
-          const nextUsers = already
-            ? existing.users.filter((u) => u !== ownUserId)
-            : [...existing.users, ownUserId];
-          const nextCount = already ? Math.max(0, existing.count - 1) : existing.count + 1;
-          const nextReactions =
-            nextCount === 0
-              ? m.reactions.filter((r) => r.name !== cleanName)
-              : m.reactions.map((r) =>
-                  r.name === cleanName ? { ...r, count: nextCount, users: nextUsers } : r,
-                );
-          return { ...m, reactions: nextReactions };
-        });
-
       set((state) => ({
-        messages: toggleList(state.messages),
-        threadMessages: toggleList(state.threadMessages),
+        messages: toggleReactionInList(state.messages, ts, cleanName, ownUserId),
+        threadMessages: toggleReactionInList(state.threadMessages, ts, cleanName, ownUserId),
       }));
 
       const result = await runAsyncAction({
@@ -192,54 +216,42 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
         onStart: () => {},
         task: () => tauriApi.addReaction(activeWorkspaceId, activeChannelId, ts, cleanName),
         onSuccess: () => {},
-        onError: (err) =>
-          set({
-            messages: prevMessages,
-            threadMessages: prevThread,
-            messageError: err,
-          }),
+        onError: (err) => set({ messages: prevMessages, threadMessages: prevThread, messageError: err }),
       });
-      if (
-        result.ok &&
-        get().activeWorkspaceId === activeWorkspaceId &&
-        get().activeChannelId === activeChannelId
-      ) {
+      if (result.ok && get().activeWorkspaceId === activeWorkspaceId && get().activeChannelId === activeChannelId) {
         void get().selectChannel(activeChannelId, true);
-        if (activeThreadTs && get().activeThreadTs === activeThreadTs) {
-          void get().openThread(activeThreadTs);
-        }
+        if (activeThreadTs && get().activeThreadTs === activeThreadTs) void get().openThread(activeThreadTs);
       }
     },
 
     toggleStarConversation: async (channelId, starred) => {
       const { activeWorkspaceId } = get();
       if (!activeWorkspaceId) return;
+      const done = (err?: import("@/types").CommandError) =>
+        set((s) => ({
+          starringChannelIds: s.starringChannelIds.filter((id) => id !== channelId),
+          ...(err
+            ? { messageError: err }
+            : {
+                conversations: s.conversations.map((c) =>
+                  c.id === channelId ? { ...c, sectionName: starred ? "Starred" : null } : c,
+                ),
+              }),
+        }));
 
       await runAsyncAction({
         key: `conversations:star:${channelId}`,
         mode: "drop",
         timeoutMs: 15_000,
         onStart: () =>
-          set((state) => ({
-            starringChannelIds: state.starringChannelIds.includes(channelId)
-              ? state.starringChannelIds
-              : [...state.starringChannelIds, channelId],
+          set((s) => ({
+            starringChannelIds: s.starringChannelIds.includes(channelId)
+              ? s.starringChannelIds
+              : [...s.starringChannelIds, channelId],
           })),
         task: () => tauriApi.setChannelStarred(activeWorkspaceId, channelId, starred),
-        onSuccess: () => {
-          if (get().activeWorkspaceId !== activeWorkspaceId) return;
-          set((state) => ({
-            starringChannelIds: state.starringChannelIds.filter((id) => id !== channelId),
-            conversations: state.conversations.map((c) =>
-              c.id === channelId ? { ...c, sectionName: starred ? "Starred" : null } : c,
-            ),
-          }));
-        },
-        onError: (err) =>
-          set((state) => ({
-            starringChannelIds: state.starringChannelIds.filter((id) => id !== channelId),
-            messageError: err,
-          })),
+        onSuccess: () => { if (get().activeWorkspaceId === activeWorkspaceId) done(); },
+        onError: (err) => done(err),
       });
     },
   };

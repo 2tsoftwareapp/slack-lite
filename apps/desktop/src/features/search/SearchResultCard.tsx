@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FileText, Hash, Lock, MessageSquareText } from "lucide-react";
 import { formatSlackDate, formatSlackTs } from "@/components/ui";
+import { useKeyBindings } from "@/hooks/useKeyListener";
+import { KEYS } from "@/lib/keyboard";
 import { formatReactionLabel } from "@/lib/slackEmoji";
 import type { SearchHit } from "@/lib/searchHits";
 import type { Conversation } from "@/types";
@@ -20,6 +22,14 @@ const EXPAND_THRESHOLD = 220;
 
 export function SearchResultCard({ hit, tokens, channel, onOpen }: SearchResultCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useKeyBindings(
+    [
+      { key: KEYS.ENTER, handler: () => onOpen?.() },
+      { key: KEYS.SPACE, handler: () => onOpen?.() },
+    ],
+    { targetRef: bodyRef, enabled: Boolean(onOpen) },
+  );
   const { message, kind, source } = hit;
   const meta = KIND_META[kind];
   const KindIcon = meta.icon;
@@ -90,15 +100,10 @@ export function SearchResultCard({ hit, tokens, channel, onOpen }: SearchResultC
 
           {/* Real Slack rich message formatting (mentions, inline code, bullets, links) + highlights */}
           <div
+            ref={bodyRef}
             role={onOpen ? "button" : undefined}
             tabIndex={onOpen ? 0 : undefined}
             onClick={onOpen ?? undefined}
-            onKeyDown={(e) => {
-              if (onOpen && (e.key === "Enter" || e.key === " ")) {
-                e.preventDefault();
-                onOpen();
-              }
-            }}
             className={onOpen ? "cursor-pointer" : undefined}
           >
             <div className={expanded ? undefined : "line-clamp-4 overflow-hidden"}>

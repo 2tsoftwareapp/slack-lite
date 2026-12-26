@@ -28,6 +28,9 @@ export function registerKeyListeners(
         if (binding.preventDefault !== false) {
           event.preventDefault();
         }
+        if (binding.stopPropagation) {
+          event.stopPropagation();
+        }
         binding.handler(event);
         break;
       }

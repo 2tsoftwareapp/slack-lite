@@ -8,6 +8,7 @@ import {
   shouldDeliverChannelNotification,
 } from "@/lib/notificationPrefs";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { mergeWithPendingOptimistic } from "@/stores/slices/optimisticMessage";
 import type { Message, RealtimeEvent } from "@/types";
 
 function summarizeRealtimeText(raw: string): string {
@@ -64,7 +65,7 @@ async function silentlyRefreshOpenChannel(wsId: string, channelId: string): Prom
       return;
     }
     useAppStore.setState({
-      messages: page.messages,
+      messages: mergeWithPendingOptimistic(page.messages, latest.messages),
       messagesCursor: page.nextCursor,
       messagesHasMore: page.hasMore,
       messagesFromCache: page.fromCache,
@@ -177,18 +178,16 @@ function handleRealtimeEvent(event: RealtimeEvent): void {
       const conv = state.conversations.find((c) => c.id === event.channelId);
       const isDm = conv?.conversationType === "im" || conv?.conversationType === "mpim";
       const mentionsSelf = Boolean(ws?.userId && event.text.includes(`<@${ws.userId}`));
-      const allowed = shouldDeliverChannelNotification({
+      if (!shouldDeliverChannelNotification({
         globalMode: prefs.mode,
         override: getChannelNotificationOverride(wsId, event.channelId),
         isMuted: muted.has(event.channelId),
         isDm,
         mentionsSelf,
-      });
-      if (!allowed) return;
+      })) return;
 
       const channelLabel = conv ? formatConversationName(conv) : "Slack Lite";
-      const preview = summarizeRealtimeText(event.text);
-      void tauriApi.sendDesktopNotification(channelLabel, preview, ws?.name ?? null, prefs.sound);
+      void tauriApi.sendDesktopNotification(channelLabel, summarizeRealtimeText(event.text), ws?.name ?? null, prefs.sound);
     }
   }
 }
@@ -208,21 +207,11 @@ export function useRealtimeEvents(): void {
 
     void tauriApi.startRealtime(activeWorkspaceId).catch(() => {});
 
-    let unlisten: (() => void) | null = null;
-    void tauriApi
-      .onRealtimeEvent(handleRealtimeEvent)
-      .then((fn) => {
-        unlisten = fn;
-      })
-      .catch(() => {});
-
-    const pruneInterval = window.setInterval(() => {
-      useRealtimeStore.getState().pruneTyping();
-    }, 1500);
-
+    const unlistenPromise = tauriApi.onRealtimeEvent(handleRealtimeEvent).catch(() => null);
+    const pruneInterval = window.setInterval(() => useRealtimeStore.getState().pruneTyping(), 1500);
     return () => {
       window.clearInterval(pruneInterval);
-      if (unlisten) unlisten();
+      void unlistenPromise.then((fn) => fn?.());
     };
   }, [activeWorkspaceId, bootstrapped]);
 

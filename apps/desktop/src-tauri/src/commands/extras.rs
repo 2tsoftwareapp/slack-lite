@@ -173,3 +173,40 @@ pub async fn set_channel_purpose(
         .set_channel_purpose(&workspace_id, &channel_id, &purpose)
         .await
 }
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalDropFile {
+    pub name: String,
+    pub bytes: Vec<u8>,
+}
+
+const MAX_LOCAL_DROP_BYTES: u64 = 50 * 1024 * 1024;
+
+#[tauri::command]
+pub async fn read_local_file_for_upload(path: String) -> AppResult<LocalDropFile> {
+    let pb = std::path::PathBuf::from(path.trim());
+    let meta = tokio::fs::metadata(&pb)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Could not read file: {e}")))?;
+    if !meta.is_file() {
+        return Err(crate::error::AppError::Internal(
+            "Only regular files can be attached.".into(),
+        ));
+    }
+    if meta.len() > MAX_LOCAL_DROP_BYTES {
+        return Err(crate::error::AppError::Internal(
+            "File exceeds 50 MB upload limit.".into(),
+        ));
+    }
+    let bytes = tokio::fs::read(&pb)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Could not read file: {e}")))?;
+    let name = pb
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("attachment.bin")
+        .to_string();
+    Ok(LocalDropFile { name, bytes })
+}

@@ -32,24 +32,9 @@ interface MessageItemProps {
 }
 
 export const MessageItem = memo(function MessageItem({
-  message,
-  compact,
-  isOwn,
-  ownUserId,
-  focused = false,
-  isUnreadStart = false,
-  highlightTokens,
-  dateDivider,
-  dateOptions,
-  onJumpToTs,
-  onAddReaction,
-  onOpenThread,
-  onForward,
-  onPin,
-  onMarkUnread,
-  onClearUnread,
-  onEdit,
-  onDelete,
+  message, compact, isOwn, ownUserId, focused = false, isUnreadStart = false,
+  highlightTokens, dateDivider, dateOptions, onJumpToTs, onAddReaction,
+  onOpenThread, onForward, onPin, onMarkUnread, onClearUnread, onEdit, onDelete,
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -69,6 +54,8 @@ export const MessageItem = memo(function MessageItem({
   const hasAttachments = message.files.length > 0 || message.attachments.length > 0;
   const fullTimestamp = `${formatSlackDate(message.ts)} at ${formatSlackTs(message.ts)}`;
   const isCompactMode = density === "compact";
+  const isSending = message.optimisticStatus === "sending";
+  const isFailed = message.optimisticStatus === "failed";
 
   const handleCopy = () => {
     void navigator.clipboard?.writeText(message.text).then(() => {
@@ -86,17 +73,13 @@ export const MessageItem = memo(function MessageItem({
   return (
     <div>
       {dateDivider && (
-        <MessageDateDivider
-          label={dateDivider}
-          dateOptions={dateOptions}
-          onJumpToTs={onJumpToTs}
-        />
+        <MessageDateDivider label={dateDivider} dateOptions={dateOptions} onJumpToTs={onJumpToTs} />
       )}
-
       {isUnreadStart && <MessageUnreadDivider onClear={onClearUnread} />}
 
       <article
         data-ts={message.ts}
+        data-optimistic-status={message.optimisticStatus}
         onClick={(e) => {
           if (e.altKey && onMarkUnread) {
             e.preventDefault();
@@ -107,7 +90,8 @@ export const MessageItem = memo(function MessageItem({
           (isCompactMode || compact
             ? "group relative flex items-start gap-2.5 px-5 py-0.5 hover:bg-[var(--sl-canvas-hover)]"
             : "group relative mt-1.5 flex items-start gap-2.5 px-5 py-1.5 hover:bg-[var(--sl-canvas-hover)]") +
-          (focused ? " sl-msg-focused" : "")
+          (focused ? " sl-msg-focused" : "") +
+          (isSending ? " opacity-60 transition-opacity" : "")
         }
       >
         {isCompactMode ? (
@@ -165,31 +149,47 @@ export const MessageItem = memo(function MessageItem({
               {isCompactMode && (
                 <span
                   className="mr-1.5 text-[14px] font-bold"
-                  style={{
-                    color: isOwn ? "var(--sl-presence-warn)" : "var(--sl-link)",
-                  }}
+                  style={{ color: isOwn ? "var(--sl-presence-warn)" : "var(--sl-link)" }}
                 >
                   {displayName}
                 </span>
               )}
               <div className={isCompactMode ? "inline" : undefined}>
-                <SlackMessageText
-                  text={message.text}
-                  hasAttachments={hasAttachments}
-                  highlightTokens={highlightTokens}
-                />
+                <SlackMessageText text={message.text} hasAttachments={hasAttachments} highlightTokens={highlightTokens} />
               </div>
               {message.editedTs && (
                 <span className="ml-1 text-[11px] text-[var(--sl-text-muted)]">(edited)</span>
               )}
-              <MessageAttachments
-                workspaceId={message.workspaceId}
-                files={message.files}
-                attachments={message.attachments}
-                highlightTokens={highlightTokens}
-              />
+              {isSending && (
+                <span className="ml-1.5 text-[11px] text-[var(--sl-text-muted)]">Sending…</span>
+              )}
+              {isFailed && (
+                <span className="mt-1 inline-flex items-center gap-2 text-[11px] text-[var(--sl-danger-text)]">
+                  <span>Failed to send</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDelete(message.ts);
+                      void useAppStore.getState().sendMessage(message.text, message.threadTs ?? undefined);
+                    }}
+                    className="font-semibold underline hover:opacity-80"
+                  >
+                    Retry
+                  </button>
+                  <button type="button" onClick={() => onDelete(message.ts)} className="underline hover:opacity-80">
+                    Dismiss
+                  </button>
+                </span>
+              )}
             </div>
           )}
+
+          <MessageAttachments
+            workspaceId={message.workspaceId}
+            files={message.files}
+            attachments={message.attachments}
+            highlightTokens={highlightTokens}
+          />
 
           <MessageReactionsBar
             reactions={message.reactions}
@@ -225,7 +225,7 @@ export const MessageItem = memo(function MessageItem({
           )}
         </div>
 
-        {!editing && (
+        {!editing && !isSending && !isFailed && (
           <MessageHoverToolbar
             isOwn={isOwn}
             copied={copied}

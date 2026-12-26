@@ -1,4 +1,6 @@
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState } from "react";
+import { useKeyBindings } from "@/hooks/useKeyListener";
+import { KEYS } from "@/lib/keyboard";
 
 interface MessageEditBoxProps {
   initialText: string;
@@ -9,6 +11,7 @@ interface MessageEditBoxProps {
 export function MessageEditBox({ initialText, onSave, onCancel }: MessageEditBoxProps) {
   const [draft, setDraft] = useState(initialText);
   const [saving, setSaving] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const commit = async () => {
     if (!draft.trim() || saving) return;
@@ -18,24 +21,22 @@ export function MessageEditBox({ initialText, onSave, onCancel }: MessageEditBox
     if (ok) onCancel();
   };
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onCancel();
-    } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      void commit();
-    }
-  };
+  useKeyBindings(
+    [
+      { key: KEYS.ESCAPE, allowInInput: true, handler: onCancel },
+      { key: KEYS.ENTER, allowInInput: true, handler: () => void commit() },
+    ],
+    { targetRef: textareaRef },
+  );
 
   return (
     <div className="mt-1 rounded-lg border border-[var(--sl-composer-focus-border)] bg-[var(--sl-composer-bg)] p-2.5">
       <textarea
+        ref={textareaRef}
         rows={2}
         autoFocus
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={handleKeyDown}
         className="w-full resize-none bg-transparent text-[13px] text-[var(--sl-text-primary)] focus:outline-none"
       />
       <div className="mt-1.5 flex items-center justify-end gap-2">

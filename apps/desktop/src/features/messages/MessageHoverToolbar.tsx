@@ -198,7 +198,8 @@ export function MessageHoverToolbar({
                 <div className="my-1 h-px bg-[var(--sl-canvas-border)]" />
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setMoreOpen(false);
                     onEdit();
                   }}
@@ -209,7 +210,8 @@ export function MessageHoverToolbar({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setMoreOpen(false);
                     onDelete();
                   }}

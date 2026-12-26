@@ -30,6 +30,10 @@ function matchesKeyOrCode(
     return true;
   }
 
+  if (binding.key === "Enter" && event.code === "NumpadEnter") {
+    return true;
+  }
+
   if (normalizeKey(event.key) === normalizeKey(binding.key)) {
     return true;
   }
@@ -46,12 +50,12 @@ export function matchesKeyBinding(
   event: Pick<
     KeyboardEvent,
     "key" | "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey" | "target" | "isComposing"
-  >,
+  > & { keyCode?: number },
   binding: KeyBinding,
   isMac: boolean = isMacPlatform(),
 ): boolean {
   if (binding.enabled === false) return false;
-  if (event.isComposing) return false;
+  if (event.isComposing || event.keyCode === 229) return false;
   if (!binding.allowInInput && isEditableElement(event.target)) return false;
   if (!matchesKeyOrCode(event, binding)) return false;
 

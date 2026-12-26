@@ -119,6 +119,8 @@ export interface Message {
   files: MessageFile[];
   attachments: MessageAttachment[];
   createdAt: number;
+  /** Client-only optimistic delivery state; never persisted or returned by Rust IPC. */
+  optimisticStatus?: "sending" | "failed";
 }
 
 export interface MessagePage {

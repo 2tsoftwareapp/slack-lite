@@ -16,40 +16,18 @@ import { ChannelDetailsPanel } from "./ChannelDetailsPanel";
 import { ForwardMessageDialog } from "./ForwardMessageDialog";
 import { OutboxQueueBar } from "./OutboxQueueBar";
 import { TypingIndicatorBar } from "./TypingIndicatorBar";
+import { FileDropOverlay } from "./ComposerAttachmentTray";
 import { useChannelDndNotice } from "./useChannelDndNotice";
+import { useFileDropZone } from "./useFileDropZone";
 
 export function MessagePane() {
   const {
-    workspaces,
-    activeWorkspaceId,
-    conversations,
-    activeChannelId,
-    messages,
-    focusMessageTs,
-    highlightedMessageTs,
-    highlightQuery,
-    clearFocusMessage,
-    messagesCursor,
-    messagesHasMore,
-    messagesHasNewer,
-    messagesReq,
-    loadMoreReq,
-    sendingMessage,
-    drafts,
-    messageError,
-    selectChannel,
-    loadMoreMessages,
-    sendMessage,
-    saveDraft,
-    editMessage,
-    deleteMessage,
-    addReaction,
-    openThread,
-    openSearchHit,
-    typeSearch,
-    setSearchInlineOpen,
-    setActivePanel,
-    loadCustomEmojis,
+    workspaces, activeWorkspaceId, conversations, activeChannelId, messages,
+    focusMessageTs, highlightedMessageTs, highlightQuery, clearFocusMessage,
+    messagesCursor, messagesHasMore, messagesHasNewer, messagesReq, loadMoreReq,
+    sendingMessage, drafts, messageError, selectChannel, loadMoreMessages,
+    sendMessage, saveDraft, editMessage, deleteMessage, addReaction, openThread,
+    openSearchHit, typeSearch, setSearchInlineOpen, setActivePanel, loadCustomEmojis,
   } = useAppStore();
 
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -57,11 +35,16 @@ export function MessagePane() {
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [forwardingMsg, setForwardingMsg] = useState<Message | null>(null);
   const scrollToBottomRef = useRef<(() => void) | null>(null);
+  const attachFilesRef = useRef<((files: File[]) => void) | null>(null);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   const channel = conversations.find((c) => c.id === activeChannelId) ?? null;
   const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
   const dndNotice = useChannelDndNotice(activeWorkspaceId, channel);
+  const { draggingFiles, dragHandlers } = useFileDropZone(Boolean(channel && activeWorkspaceId), (files) => {
+    setSubTab("messages");
+    attachFilesRef.current?.(files);
+  });
 
   useEffect(() => {
     if (activeWorkspaceId) void loadCustomEmojis(activeWorkspaceId);
@@ -103,7 +86,11 @@ export function MessagePane() {
 
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden">
-      <main className="relative flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]">
+      <main
+        {...dragHandlers}
+        className="relative flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]"
+      >
+        {draggingFiles && <FileDropOverlay targetLabel={formatConversationName(channel)} />}
         <MessageHeader
           channel={channel}
           status={messagesReq.status}
@@ -224,6 +211,7 @@ export function MessagePane() {
               onDraftChange={(text) => void saveDraft(channel.id, text)}
               onSend={(text) => sendMessage(text)}
               onFileUploaded={() => void selectChannel(channel.id, true)}
+              attachFilesRef={attachFilesRef}
             />
           </div>
         </Activity>

@@ -97,6 +97,7 @@ pub fn run() {
             commands::extras::send_desktop_notification,
             commands::extras::set_channel_topic,
             commands::extras::set_channel_purpose,
+            commands::extras::read_local_file_for_upload,
             commands::realtime::start_realtime,
             commands::realtime::stop_realtime,
             commands::realtime::get_realtime_status,

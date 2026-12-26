@@ -115,6 +115,19 @@ impl SlackProvider for BrowserSessionProvider {
                     .await
             })
             .await?;
+        let updated = self
+            .db
+            .update_message_text(
+                workspace_id,
+                channel_id,
+                ts,
+                &msg.text,
+                msg.edited_ts.as_deref(),
+            )
+            .await?;
+        if let Some(preserved) = updated {
+            return Ok(preserved);
+        }
         self.db.upsert_messages(std::slice::from_ref(&msg)).await?;
         Ok(msg)
     }

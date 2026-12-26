@@ -39,6 +39,8 @@ export interface KeyBinding extends KeyCombo {
   allowInInput?: boolean;
   /** Calls event.preventDefault() on match (defaults to true). */
   preventDefault?: boolean;
+  /** Calls event.stopPropagation() on match (defaults to false). */
+  stopPropagation?: boolean;
   /** Dynamically enable/disable this binding (defaults to true). */
   enabled?: boolean;
   handler: (event: KeyboardEvent) => void;

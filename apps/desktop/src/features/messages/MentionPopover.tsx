@@ -66,9 +66,6 @@ export function MentionPopover({ workspaceId, onSelect, onClose }: MentionPopove
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") onClose();
-          }}
           placeholder="Mention someone..."
           className="w-full bg-transparent text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
         />
