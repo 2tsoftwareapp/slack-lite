@@ -1,6 +1,6 @@
 import { AtSign, Hash, Lock, Slash } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
-import { ALL_BUILTIN_EMOJIS } from "@/lib/slackEmoji";
+import { searchSlackEmojis } from "@/lib/slackEmoji";
 import { SLASH_COMMANDS, type SuggestTrigger } from "@/lib/composerSuggest";
 import type { Conversation, WorkspaceUser } from "@/types";
 
@@ -70,14 +70,13 @@ export function buildSuggestItems(
   }
 
   if (trigger.kind === "emoji") {
-    const builtin: SuggestItem[] = ALL_BUILTIN_EMOJIS.filter((e) => e.name.includes(q))
-      .slice(0, 8)
-      .map((e) => ({
-        id: `e:${e.name}`,
-        label: `:${e.name}:`,
-        replacement: `:${e.name}: `,
-        emoji: e.emoji,
-      }));
+    const builtin: SuggestItem[] = searchSlackEmojis(q, 8).map((e) => ({
+      id: `e:${e.id}`,
+      label: `:${e.id}:`,
+      sublabel: e.name,
+      replacement: `:${e.id}: `,
+      emoji: e.emoji,
+    }));
     const custom: SuggestItem[] = customEmojis
       ? Object.entries(customEmojis)
           .filter(([name]) => name.toLowerCase().includes(q))
@@ -90,7 +89,7 @@ export function buildSuggestItems(
             iconUrl: url,
           }))
       : [];
-    return [...builtin, ...custom].slice(0, 10);
+    return [...builtin, ...custom].slice(0, 12);
   }
 
   return SLASH_COMMANDS.filter((c) => !q || c.command.slice(1).includes(q))

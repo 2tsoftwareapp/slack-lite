@@ -13,6 +13,7 @@
     "tauri:build": "tauri build"
   },
   "dependencies": {
+    "@emoji-mart/data": "^1.2.1",
     "@slacklite/shared-types": "workspace:*",
     "@tanstack/react-virtual": "^3.15.4",
     "@tauri-apps/api": "^2.4.0",

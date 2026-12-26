@@ -1,8 +1,20 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Search } from "lucide-react";
+import { Clock, Search, Sparkles } from "lucide-react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
-import { ALL_BUILTIN_EMOJIS, type EmojiEntry } from "@/lib/slackEmoji";
+import {
+  applySkinTone,
+  EMOJI_CATEGORY_META,
+  EMOJIS_BY_CATEGORY,
+  getRecentEmojis,
+  getSavedSkinTone,
+  recordRecentEmoji,
+  saveSkinTone,
+  searchSlackEmojis,
+  SKIN_TONE_SWATCHES,
+  type EmojiCategoryId,
+  type EmojiEntry,
+} from "@/lib/slackEmoji";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface EmojiPickerPopoverProps {
@@ -13,20 +25,10 @@ interface EmojiPickerPopoverProps {
   position?: "top" | "bottom";
 }
 
-type CategoryTab = "all" | EmojiEntry["category"] | "custom";
+type PickerTab = "recent" | EmojiCategoryId | "custom";
 
-const TABS: ReadonlyArray<{ id: CategoryTab; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "frequently", label: "Top" },
-  { id: "smileys", label: "Faces" },
-  { id: "gestures", label: "Hands" },
-  { id: "objects", label: "Work" },
-  { id: "symbols", label: "Symbols" },
-  { id: "custom", label: "Custom" },
-];
-
-const PICKER_WIDTH = 300;
-const PICKER_HEIGHT = 310;
+const PICKER_WIDTH = 340;
+const PICKER_HEIGHT = 380;
 
 export function EmojiPickerPopover({
   onSelect,
@@ -36,8 +38,11 @@ export function EmojiPickerPopover({
   position = "bottom",
 }: EmojiPickerPopoverProps) {
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<CategoryTab>("all");
+  const [tab, setTab] = useState<PickerTab>("people");
+  const [skinTone, setSkinTone] = useState<number>(() => getSavedSkinTone());
+  const [hovered, setHovered] = useState<{ label: string; glyph?: string; url?: string } | null>(null);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+
   const containerRef = useRef<HTMLDivElement>(null);
   useDismissibleLayer(true, onClose, containerRef);
 
@@ -45,6 +50,7 @@ export function EmojiPickerPopover({
   const customEmojis = useAppStore((s) =>
     activeWorkspaceId ? (s.customEmojisByWorkspace[activeWorkspaceId] ?? null) : null,
   );
+  const recentEmojis = useMemo(() => getRecentEmojis(), []);
 
   useLayoutEffect(() => {
     const anchor = anchorRef?.current;
@@ -73,21 +79,27 @@ export function EmojiPickerPopover({
 
   const q = query.trim().toLowerCase();
 
-  const filteredBuiltin = useMemo(() => {
-    if (tab === "custom" && !q) return [];
-    return ALL_BUILTIN_EMOJIS.filter((e) => {
-      if (q) return e.name.includes(q);
-      return tab === "all" || e.category === tab;
-    });
-  }, [q, tab]);
+  const visibleStandard = useMemo<EmojiEntry[]>(() => {
+    if (q) return searchSlackEmojis(q, 96);
+    if (tab === "recent") return recentEmojis;
+    if (tab === "custom") return [];
+    return EMOJIS_BY_CATEGORY.get(tab) ?? [];
+  }, [q, recentEmojis, tab]);
 
-  const filteredCustom = useMemo(() => {
+  const visibleCustom = useMemo(() => {
     if (!customEmojis) return [];
-    if (!q && tab !== "all" && tab !== "custom") return [];
+    if (!q && tab !== "custom") return [];
     return Object.entries(customEmojis)
       .filter(([name]) => !q || name.toLowerCase().includes(q))
-      .slice(0, 64);
+      .slice(0, 120);
   }, [customEmojis, q, tab]);
+
+  const pickStandard = (entry: EmojiEntry) => {
+    const { shortcode, unicode } = applySkinTone(entry, skinTone);
+    recordRecentEmoji(entry.id);
+    onSelect(shortcode, unicode);
+    onClose();
+  };
 
   const content = (
     <div
@@ -99,94 +111,159 @@ export function EmojiPickerPopover({
               top: coords?.top ?? -9999,
               left: coords?.left ?? -9999,
               width: PICKER_WIDTH,
+              height: PICKER_HEIGHT,
             }
-          : { width: PICKER_WIDTH }
+          : { width: PICKER_WIDTH, height: PICKER_HEIGHT }
       }
       className={`${
-        anchorRef ? "z-[100]" : `absolute z-50 ${align === "right" ? "right-0" : "left-0"} ${position === "top" ? "bottom-10" : "top-9"}`
-      } rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-2.5 shadow-2xl`}
+        anchorRef
+          ? "z-[100]"
+          : `absolute z-50 ${align === "right" ? "right-0" : "left-0"} ${position === "top" ? "bottom-10" : "top-9"}`
+      } flex flex-col overflow-hidden rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] shadow-2xl`}
     >
-      <div className="mb-2 flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2 py-1">
-        <Search className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
-        <input
-          type="text"
-          autoFocus
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") onClose();
-          }}
-          placeholder="Search emoji..."
-          className="w-full bg-transparent text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
-        />
+      <div className="p-2.5 pb-1.5">
+        <div className="flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1.5">
+          <Search className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
+          <input
+            type="text"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") onClose();
+            }}
+            placeholder="Search 1,870+ emojis..."
+            className="w-full bg-transparent text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
+          />
+        </div>
       </div>
 
       {!q && (
-        <div className="mb-2 flex items-center gap-0.5 overflow-x-auto border-b border-[var(--sl-canvas-border)] pb-1.5">
-          {TABS.map((t) => (
+        <div className="flex items-center justify-between border-b border-[var(--sl-canvas-border)] px-2 pb-1">
+          {recentEmojis.length > 0 && (
             <button
-              key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
-                tab === t.id
+              title="Recently used"
+              onClick={() => setTab("recent")}
+              className={`rounded p-1 transition-colors ${
+                tab === "recent"
                   ? "bg-[var(--sl-link)]/15 text-[var(--sl-link)]"
-                  : "text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+                  : "text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
               }`}
             >
-              {t.label}
+              <Clock className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {EMOJI_CATEGORY_META.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              title={c.label}
+              onClick={() => setTab(c.id)}
+              className={`rounded px-1 py-0.5 text-sm transition-colors ${
+                tab === c.id ? "bg-[var(--sl-link)]/15" : "opacity-75 hover:bg-[var(--sl-canvas-hover)] hover:opacity-100"
+              }`}
+            >
+              {c.icon}
             </button>
           ))}
+          {customEmojis && Object.keys(customEmojis).length > 0 && (
+            <button
+              type="button"
+              title="Workspace custom emojis"
+              onClick={() => setTab("custom")}
+              className={`rounded p-1 transition-colors ${
+                tab === "custom"
+                  ? "bg-[var(--sl-link)]/15 text-[var(--sl-link)]"
+                  : "text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       )}
 
-      <div className="max-h-52 space-y-2 overflow-y-auto pr-0.5">
-        {filteredBuiltin.length > 0 && (
-          <div className="grid grid-cols-8 gap-0.5">
-            {filteredBuiltin.map((item) => (
-              <button
-                key={item.name}
-                type="button"
-                title={`:${item.name}:`}
-                onClick={() => {
-                  onSelect(item.name, item.emoji);
-                  onClose();
-                }}
-                className="flex h-7 w-7 items-center justify-center rounded text-base hover:bg-[var(--sl-canvas-hover)]"
-              >
-                {item.emoji}
-              </button>
-            ))}
+      <div className="flex-1 space-y-2 overflow-y-auto p-2">
+        {visibleStandard.length > 0 && (
+          <div className="grid grid-cols-9 gap-0.5">
+            {visibleStandard.map((item) => {
+              const { shortcode, unicode } = applySkinTone(item, skinTone);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={`:${shortcode}:`}
+                  onMouseEnter={() => setHovered({ label: `:${shortcode}:`, glyph: unicode })}
+                  onClick={() => pickStandard(item)}
+                  className="flex h-8 w-8 items-center justify-center rounded text-lg hover:bg-[var(--sl-canvas-hover)]"
+                >
+                  {unicode}
+                </button>
+              );
+            })}
           </div>
         )}
 
-        {filteredCustom.length > 0 && (
+        {visibleCustom.length > 0 && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
-              Workspace custom
-            </p>
-            <div className="grid grid-cols-8 gap-0.5">
-              {filteredCustom.map(([name, url]) => (
+            {q && (
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
+                Workspace custom
+              </p>
+            )}
+            <div className="grid grid-cols-9 gap-0.5">
+              {visibleCustom.map(([name, url]) => (
                 <button
                   key={name}
                   type="button"
                   title={`:${name}:`}
+                  onMouseEnter={() => setHovered({ label: `:${name}:`, url })}
                   onClick={() => {
                     onSelect(name);
                     onClose();
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded hover:bg-[var(--sl-canvas-hover)]"
+                  className="flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--sl-canvas-hover)]"
                 >
-                  <img src={url} alt={`:${name}:`} className="h-5 w-5 object-contain" />
+                  <img src={url} alt={`:${name}:`} loading="lazy" className="h-5 w-5 object-contain" />
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {filteredBuiltin.length === 0 && filteredCustom.length === 0 && (
-          <p className="py-4 text-center text-xs text-[var(--sl-text-muted)]">No matching emoji</p>
+        {visibleStandard.length === 0 && visibleCustom.length === 0 && (
+          <p className="py-10 text-center text-xs text-[var(--sl-text-muted)]">No matching emoji</p>
         )}
+      </div>
+
+      <div className="flex items-center justify-between border-t border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--sl-text-muted)]">
+          {hovered?.url ? (
+            <img src={hovered.url} alt="" className="h-4 w-4 object-contain" />
+          ) : hovered?.glyph ? (
+            <span className="text-base leading-none">{hovered.glyph}</span>
+          ) : null}
+          <span className="truncate font-mono text-[11px]">{hovered?.label ?? "Pick an emoji"}</span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-0.5" title="Skin tone">
+          {SKIN_TONE_SWATCHES.map((swatch, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                setSkinTone(idx);
+                saveSkinTone(idx);
+              }}
+              className={`flex h-5 w-5 items-center justify-center rounded text-xs transition-colors ${
+                skinTone === idx ? "bg-[var(--sl-link)]/25 ring-1 ring-[var(--sl-link)]" : "opacity-65 hover:opacity-100"
+              }`}
+            >
+              {swatch}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

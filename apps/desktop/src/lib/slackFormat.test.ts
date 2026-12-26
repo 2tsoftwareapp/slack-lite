@@ -68,7 +68,9 @@ describe("parseSlackText", () => {
 
   test("resolves known emoji reactions and preserves custom shortcodes", () => {
     expect(formatReactionLabel("eyes")).toBe("👀");
-    expect(formatReactionLabel("+1::skin-tone-3")).toBe("👍");
+    expect(formatReactionLabel("+1::skin-tone-3")).toBe("👍🏼");
+    expect(formatReactionLabel("bow")).toBe("🙇");
+    expect(formatReactionLabel("jp")).toBe("🇯🇵");
     expect(formatReactionLabel("custom_team_parrot")).toBe(":custom_team_parrot:");
   });
 });

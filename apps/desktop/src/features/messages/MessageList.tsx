@@ -66,6 +66,17 @@ export function MessageList({
   const autoLoadArmedRef = useRef(false);
   const lastAutoLoadKeyRef = useRef<string | null>(null);
 
+  // Arm auto-load once per channel switch after initial scroll-to-bottom settles
+  // (kept in its own effect so subsequent `messages` updates never cancel the timer).
+  useEffect(() => {
+    autoLoadArmedRef.current = false;
+    lastAutoLoadKeyRef.current = null;
+    const timer = window.setTimeout(() => {
+      autoLoadArmedRef.current = true;
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [channelId]);
+
   const virtualizer = useVirtualizer({
     count: messages.length,
     getScrollElement: () => scrollRef.current,
@@ -97,10 +108,6 @@ export function MessageList({
     const firstTs = messages[0]?.ts ?? null;
     const lastTs = messages[messages.length - 1]?.ts ?? null;
     const channelChanged = prevChannelRef.current !== channelId;
-    if (channelChanged) {
-      autoLoadArmedRef.current = false;
-      lastAutoLoadKeyRef.current = null;
-    }
     const prependedOlder =
       !channelChanged &&
       prevFirstTsRef.current !== null &&
@@ -124,13 +131,6 @@ export function MessageList({
     prevFirstTsRef.current = firstTs;
     prevLastTsRef.current = lastTs;
     prevLengthRef.current = messages.length;
-
-    if (channelChanged) {
-      const raf = window.requestAnimationFrame(() => {
-        autoLoadArmedRef.current = true;
-      });
-      return () => window.cancelAnimationFrame(raf);
-    }
   }, [
     channelId,
     focusMessageTs,
@@ -141,24 +141,31 @@ export function MessageList({
     virtualizer,
   ]);
 
+  const maybeLoadOlder = () => {
+    if (!autoLoadArmedRef.current || !messagesHasMore || loadingMore) return;
+    const loadKey = `${channelId}:${messagesCursor ?? "__initial__"}:${messages.length}`;
+    if (lastAutoLoadKeyRef.current !== loadKey) {
+      lastAutoLoadKeyRef.current = loadKey;
+      onLoadMore();
+    }
+  };
+
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     onDistanceFromBottomChange(distance > 260);
 
-    if (
-      autoLoadArmedRef.current &&
-      messagesHasMore &&
-      !loadingMore &&
-      el.scrollTop < 160 &&
-      el.scrollHeight > el.clientHeight
-    ) {
-      const loadKey = `${channelId}:${messagesCursor ?? "__initial__"}:${messages.length}`;
-      if (lastAutoLoadKeyRef.current !== loadKey) {
-        lastAutoLoadKeyRef.current = loadKey;
-        onLoadMore();
-      }
+    if (el.scrollTop < 160 && el.scrollHeight > el.clientHeight) {
+      maybeLoadOlder();
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el || e.deltaY >= 0) return;
+    if (el.scrollTop <= 2) {
+      maybeLoadOlder();
     }
   };
 
@@ -185,7 +192,12 @@ export function MessageList({
   const virtualItems = virtualizer.getVirtualItems();
 
   return (
-    <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto py-3">
+    <div
+      ref={scrollRef}
+      onScroll={handleScroll}
+      onWheel={handleWheel}
+      className="flex-1 overflow-y-auto py-3"
+    >
       {messagesHasMore && (
         <div className="mb-2 flex justify-center py-1">
           {loadingMore ? (
