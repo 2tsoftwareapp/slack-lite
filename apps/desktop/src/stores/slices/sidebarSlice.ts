@@ -74,30 +74,29 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
   toggleMuteChannel: (channelId) => {
     const wsId = get().activeWorkspaceId;
     if (!wsId) return;
-    set((state) => {
-      const current = state.mutedByWorkspace[wsId] ?? [];
-      const nextList = current.includes(channelId)
-        ? current.filter((id) => id !== channelId)
-        : [...current, channelId];
-      const next = { ...state.mutedByWorkspace, [wsId]: nextList };
-      writeJson(MUTED_KEY, next);
-      return { mutedByWorkspace: next };
+    set((draft) => {
+      const list = (draft.mutedByWorkspace[wsId] ??= []);
+      const idx = list.indexOf(channelId);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(channelId);
     });
+    writeJson(MUTED_KEY, get().mutedByWorkspace);
   },
 
   toggleSaveMessage: (message) => {
     const wsId = get().activeWorkspaceId;
     if (!wsId) return;
-    set((state) => {
-      const list = state.savedByWorkspace[wsId] ?? [];
-      const exists = list.some((m) => m.channelId === message.channelId && m.ts === message.ts);
-      const nextList = exists
-        ? list.filter((m) => !(m.channelId === message.channelId && m.ts === message.ts))
-        : [message, ...list].slice(0, 100);
-      const next = { ...state.savedByWorkspace, [wsId]: nextList };
-      writeJson(SAVED_KEY, next);
-      return { savedByWorkspace: next };
+    set((draft) => {
+      const list = (draft.savedByWorkspace[wsId] ??= []);
+      const idx = list.findIndex((m) => m.channelId === message.channelId && m.ts === message.ts);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.unshift(message);
+        if (list.length > 100) list.length = 100;
+      }
     });
+    writeJson(SAVED_KEY, get().savedByWorkspace);
   },
 
   ...createSidebarNavActions(set, get),

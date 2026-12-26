@@ -1,11 +1,6 @@
 import { runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
-import type { AppStore, SidebarSlice } from "./types";
-
-type StoreSet = (
-  partial: Partial<AppStore> | ((state: AppStore) => Partial<AppStore>),
-) => void;
-type StoreGet = () => AppStore;
+import type { AppStoreGet, AppStoreSet, SidebarSlice } from "./types";
 
 export type SidebarChannelActions = Pick<
   SidebarSlice,
@@ -19,8 +14,8 @@ export type SidebarChannelActions = Pick<
 >;
 
 export function createSidebarChannelActions(
-  set: StoreSet,
-  get: StoreGet,
+  set: AppStoreSet,
+  get: AppStoreGet,
 ): SidebarChannelActions {
   return {
     loadDrafts: async (workspaceId) => {
@@ -45,11 +40,9 @@ export function createSidebarChannelActions(
     saveDraft: async (channelId, text) => {
       const wsId = get().activeWorkspaceId;
       if (!wsId) return;
-      set((state) => {
-        const next = { ...state.drafts };
-        if (text.trim()) next[channelId] = text;
-        else delete next[channelId];
-        return { drafts: next };
+      set((draft) => {
+        if (text.trim()) draft.drafts[channelId] = text;
+        else delete draft.drafts[channelId];
       });
       await runAsyncAction({
         key: `sidebar:draft:${channelId}`,
@@ -73,11 +66,13 @@ export function createSidebarChannelActions(
         task: () => tauriApi.markChannelRead(wsId, channelId),
         onSuccess: () => {
           if (get().activeWorkspaceId !== wsId) return;
-          set((state) => ({
-            conversations: state.conversations.map((c) =>
-              c.id === channelId ? { ...c, hasUnreads: false, mentionCount: 0 } : c,
-            ),
-          }));
+          set((draft) => {
+            const c = draft.conversations.find((item) => item.id === channelId);
+            if (c) {
+              c.hasUnreads = false;
+              c.mentionCount = 0;
+            }
+          });
         },
         onError: (err) => set({ messageError: err }),
       });

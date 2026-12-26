@@ -1,19 +1,14 @@
 import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
-import type { AppStore, SearchSlice } from "./types";
-
-type StoreSet = (
-  partial: Partial<AppStore> | ((state: AppStore) => Partial<AppStore>),
-) => void;
-type StoreGet = () => AppStore;
+import type { AppStoreGet, AppStoreSet, SearchSlice } from "./types";
 
 /**
  * Jumps directly to a message from search by loading a centered window around `ts`
  * (`get_messages_around`) — instant even in huge channels or >90-day local archive.
  */
 export function createOpenSearchHitAction(
-  set: StoreSet,
-  get: StoreGet,
+  set: AppStoreSet,
+  get: AppStoreGet,
 ): SearchSlice["openSearchHit"] {
   return async (channelId, ts, threadTs) => {
     const workspaceId = get().activeWorkspaceId;

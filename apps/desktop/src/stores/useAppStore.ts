@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
 import { createMessagingSlice } from "./slices/messagingSlice";
 import { createMonitorSlice } from "./slices/monitorSlice";
 import { createSearchSlice } from "./slices/searchSlice";
@@ -11,13 +12,15 @@ import type { AppStore } from "./slices/types";
 
 export type { ActivePanel, AppStore } from "./slices/types";
 
-export const useAppStore = create<AppStore>()((...args) => ({
-  ...createSessionImportSlice(...args),
-  ...createWorkspaceSlice(...args),
-  ...createMessagingSlice(...args),
-  ...createThreadSearchSlice(...args),
-  ...createSearchSlice(...args),
-  ...createSidebarSlice(...args),
-  ...createThemeSlice(...args),
-  ...createMonitorSlice(...args),
-}));
+export const useAppStore = create<AppStore>()(
+  immer((set, get, store) => ({
+    ...createSessionImportSlice(set, get, store),
+    ...createWorkspaceSlice(set, get, store),
+    ...createMessagingSlice(set, get, store),
+    ...createThreadSearchSlice(set, get, store),
+    ...createSearchSlice(set, get, store),
+    ...createSidebarSlice(set, get, store),
+    ...createThemeSlice(set, get, store),
+    ...createMonitorSlice(set, get, store),
+  })),
+);

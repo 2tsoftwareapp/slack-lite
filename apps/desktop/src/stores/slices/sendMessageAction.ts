@@ -8,16 +8,11 @@ import {
   reconcileOptimisticSuccess,
   removeOptimisticMessage,
 } from "./optimisticMessage";
-import type { AppStore, MessagingSlice } from "./types";
-
-type StoreSet = (
-  partial: Partial<AppStore> | ((state: AppStore) => Partial<AppStore>),
-) => void;
-type StoreGet = () => AppStore;
+import type { AppStoreGet, AppStoreSet, MessagingSlice } from "./types";
 
 export function createSendMessageAction(
-  set: StoreSet,
-  get: StoreGet,
+  set: AppStoreSet,
+  get: AppStoreGet,
 ): MessagingSlice["sendMessage"] {
   return async (text, threadTs) => {
     const { activeWorkspaceId, activeChannelId } = get();

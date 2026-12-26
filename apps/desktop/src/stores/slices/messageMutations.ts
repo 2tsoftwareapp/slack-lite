@@ -3,19 +3,17 @@ import { tauriApi } from "@/services/tauri";
 import { patchCachedChannelMessages } from "./channelCache";
 import { removeOptimisticMessage, toggleReactionInList } from "./optimisticMessage";
 import { createSendMessageAction } from "./sendMessageAction";
-import type { AppStore, MessagingSlice } from "./types";
-
-type StoreSet = (
-  partial: Partial<AppStore> | ((state: AppStore) => Partial<AppStore>),
-) => void;
-type StoreGet = () => AppStore;
+import type { AppStore, AppStoreGet, AppStoreSet, MessagingSlice } from "./types";
 
 export type MessageMutationActions = Pick<
   MessagingSlice,
   "sendMessage" | "editMessage" | "deleteMessage" | "addReaction" | "toggleStarConversation"
 >;
 
-export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMutationActions {
+export function createMessageMutations(
+  set: AppStoreSet,
+  get: AppStoreGet,
+): MessageMutationActions {
   return {
     sendMessage: createSendMessageAction(set, get),
 
@@ -112,26 +110,25 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
         mode: "drop",
         timeoutMs: 15_000,
         onStart: () =>
-          set((s) => ({
-            starringChannelIds: s.starringChannelIds.includes(channelId)
-              ? s.starringChannelIds
-              : [...s.starringChannelIds, channelId],
-          })),
+          set((draft) => {
+            if (!draft.starringChannelIds.includes(channelId)) {
+              draft.starringChannelIds.push(channelId);
+            }
+          }),
         task: () => tauriApi.setChannelStarred(wsId, channelId, starred),
         onSuccess: () => {
           if (get().activeWorkspaceId !== wsId) return;
-          set((s) => ({
-            starringChannelIds: s.starringChannelIds.filter((id) => id !== channelId),
-            conversations: s.conversations.map((c) =>
-              c.id === channelId ? { ...c, sectionName: starred ? "Starred" : null } : c,
-            ),
-          }));
+          set((draft) => {
+            draft.starringChannelIds = draft.starringChannelIds.filter((id) => id !== channelId);
+            const conv = draft.conversations.find((c) => c.id === channelId);
+            if (conv) conv.sectionName = starred ? "Starred" : null;
+          });
         },
         onError: (err) =>
-          set((s) => ({
-            starringChannelIds: s.starringChannelIds.filter((id) => id !== channelId),
-            messageError: err,
-          })),
+          set((draft) => {
+            draft.starringChannelIds = draft.starringChannelIds.filter((id) => id !== channelId);
+            draft.messageError = err;
+          }),
       });
     },
   };

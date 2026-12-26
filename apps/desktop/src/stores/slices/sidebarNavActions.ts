@@ -1,13 +1,8 @@
-import type { AppStore, SidebarSlice } from "./types";
-
-type StoreSet = (
-  partial: Partial<AppStore> | ((state: AppStore) => Partial<AppStore>),
-) => void;
-type StoreGet = () => AppStore;
+import type { AppStoreGet, AppStoreSet, SidebarSlice } from "./types";
 
 let navigatingHistory = false;
 
-function navigateToTarget(get: StoreGet, target: string): void {
+function navigateToTarget(get: AppStoreGet, target: string): void {
   navigatingHistory = true;
   try {
     if (target.startsWith("panel:")) {
@@ -28,16 +23,17 @@ function navigateToTarget(get: StoreGet, target: string): void {
 
 /** Unified Back / Forward navigation history actions for channels, sidebar views, and panels. */
 export function createSidebarNavActions(
-  set: StoreSet,
-  get: StoreGet,
+  set: AppStoreSet,
+  get: AppStoreGet,
 ): Pick<SidebarSlice, "pushNavHistory" | "navBack" | "navForward"> {
   return {
     pushNavHistory: (entry) => {
       if (navigatingHistory) return;
-      set((state) => {
-        if (state.navHistory[state.navIndex] === entry) return state;
-        const next = [...state.navHistory.slice(0, state.navIndex + 1), entry].slice(-40);
-        return { navHistory: next, navIndex: next.length - 1 };
+      set((draft) => {
+        if (draft.navHistory[draft.navIndex] === entry) return;
+        const next = [...draft.navHistory.slice(0, draft.navIndex + 1), entry].slice(-40);
+        draft.navHistory = next;
+        draft.navIndex = next.length - 1;
       });
     },
 

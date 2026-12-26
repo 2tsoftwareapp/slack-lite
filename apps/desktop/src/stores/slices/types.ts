@@ -1,4 +1,5 @@
 import type { StateCreator } from "zustand";
+import type {} from "zustand/middleware/immer";
 import type { AsyncState } from "@/lib/asyncState";
 import type { SearchScope } from "@/lib/searchHits";
 import type { ThemeId } from "@/theme";
@@ -203,4 +204,6 @@ export type AppStore = SessionImportSlice &
   ThemeSlice &
   MonitorSlice;
 
-export type AppSliceCreator<T> = StateCreator<AppStore, [], [], T>;
+export type AppSliceCreator<T> = StateCreator<AppStore, [["zustand/immer", never]], [], T>;
+export type AppStoreSet = Parameters<AppSliceCreator<unknown>>[0];
+export type AppStoreGet = () => AppStore;

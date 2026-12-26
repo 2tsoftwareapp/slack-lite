@@ -1,11 +1,6 @@
 import { cancelAsyncActions, runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
-import type { AppStore, WorkspaceSlice } from "./types";
-
-type StoreSet = (
-  partial: Partial<AppStore> | ((state: AppStore) => Partial<AppStore>),
-) => void;
-type StoreGet = () => AppStore;
+import type { AppStoreGet, AppStoreSet, WorkspaceSlice } from "./types";
 
 export type SessionValidationActions = Pick<
   WorkspaceSlice,
@@ -13,8 +8,8 @@ export type SessionValidationActions = Pick<
 >;
 
 export function createSessionValidationActions(
-  set: StoreSet,
-  get: StoreGet,
+  set: AppStoreSet,
+  get: AppStoreGet,
 ): SessionValidationActions {
   return {
     validateActiveSession: async () => {
