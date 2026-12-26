@@ -80,7 +80,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Jump to date** picker (click date divider → Most recent / Yesterday / Last week / Last month / The very beginning / custom themed monthly calendar grid)
 - [x] **Optimistic message delivery** (instant send, edit, delete & reactions with automatic rollback, Retry/Dismiss on failure, and instant per-workspace sidebar cache switching)
 - [x] **Rich link unfurl cards** (collapsible previews, dismiss unfurl persisted locally, inline quote card when pasting a Slack message link with 1-click jump)
-- [ ] **Edit history tooltip** (`(edited)` timestamp) & rich system event banners (join/leave/topic/purpose/pin changes)
+- [x] **Edit history tooltip** (`(edited)` hover tooltip with formatted date, time & relative age) & **rich system event banners** (join/leave/topic/purpose/pin/rename/archive)
 - [ ] **Composer Enter behavior** preference (`Enter` sends vs `Enter` inserts new line)
 - [ ] **Quick Polls** inside channels
 

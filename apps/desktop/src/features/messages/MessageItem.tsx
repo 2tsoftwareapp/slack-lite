@@ -7,8 +7,10 @@ import { MessageEditBox } from "./MessageEditBox";
 import { MessageHoverToolbar } from "./MessageHoverToolbar";
 import type { DateJumpTarget } from "./dateJump";
 import { MessageDateDivider, MessageUnreadDivider, type DateJumpOption } from "./MessageDateDivider";
-import { MessageOptimisticStatus, MessageThreadSummary } from "./MessageItemExtras";
+import { EditedBadgeTooltip, MessageOptimisticStatus, MessageThreadSummary } from "./MessageItemExtras";
 import { MessageReactionsBar } from "./MessageReactionsBar";
+import { classifySystemEvent } from "./systemEvent";
+import { SystemEventBanner } from "./SystemEventBanner";
 import type { Message } from "@/types";
 
 interface MessageItemProps {
@@ -58,6 +60,10 @@ export const MessageItem = memo(function MessageItem({
   const isCompactMode = density === "compact";
   const isSending = message.optimisticStatus === "sending";
   const isFailed = message.optimisticStatus === "failed";
+  const systemEventKind =
+    !hasAttachments && message.replyCount === 0 && !editing
+      ? classifySystemEvent(message.text)
+      : null;
 
   const handleCopy = () => {
     void navigator.clipboard?.writeText(message.text).then(() => {
@@ -84,6 +90,13 @@ export const MessageItem = memo(function MessageItem({
       )}
       {isUnreadStart && <MessageUnreadDivider onClear={onClearUnread} />}
 
+      {systemEventKind ? (
+        <SystemEventBanner
+          message={message}
+          kind={systemEventKind}
+          highlightTokens={highlightTokens}
+        />
+      ) : (
       <article
         data-ts={message.ts}
         data-optimistic-status={message.optimisticStatus}
@@ -164,9 +177,7 @@ export const MessageItem = memo(function MessageItem({
               <div className={isCompactMode ? "inline" : undefined}>
                 <SlackMessageText text={message.text} hasAttachments={hasAttachments} highlightTokens={highlightTokens} />
               </div>
-              {message.editedTs && (
-                <span className="ml-1 text-[11px] text-[var(--sl-text-muted)]">(edited)</span>
-              )}
+              {message.editedTs && <EditedBadgeTooltip editedTs={message.editedTs} />}
               <MessageOptimisticStatus message={message} onDelete={onDelete} />
             </div>
           )}
@@ -211,6 +222,7 @@ export const MessageItem = memo(function MessageItem({
           />
         )}
       </article>
+      )}
     </div>
   );
 });
