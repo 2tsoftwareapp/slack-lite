@@ -149,6 +149,8 @@ pub struct Conversation {
     pub has_unreads: bool,
     pub mention_count: i64,
     pub section_name: Option<String>,
+    #[serde(default)]
+    pub is_ext_shared: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -124,6 +124,10 @@ pub fn run() {
             commands::sections::rename_sidebar_section,
             commands::sections::delete_sidebar_section,
             commands::sections::move_channel_to_section,
+            commands::slack_connect::list_connect_invites,
+            commands::slack_connect::invite_external_to_channel,
+            commands::slack_connect::accept_connect_invite,
+            commands::slack_connect::decline_connect_invite,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

@@ -34,6 +34,20 @@ pub struct SidebarSectionInfo {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SlackConnectInvite {
+    pub id: String,
+    pub channel_id: Option<String>,
+    pub channel_name: String,
+    pub direction: String,
+    pub status: String,
+    pub inviting_team_name: Option<String>,
+    pub inviting_user_name: Option<String>,
+    pub recipient_email: Option<String>,
+    pub date_created: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserDndInfo {
     pub dnd_enabled: bool,
     pub snooze_enabled: bool,

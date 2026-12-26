@@ -79,6 +79,7 @@ impl LocalDatabase {
             "ALTER TABLE conversations ADD COLUMN has_unreads INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE conversations ADD COLUMN mention_count INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE conversations ADD COLUMN section_name TEXT",
+            "ALTER TABLE conversations ADD COLUMN is_ext_shared INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE messages ADD COLUMN files_json TEXT",
             "ALTER TABLE messages ADD COLUMN attachments_json TEXT",
             "ALTER TABLE messages ADD COLUMN search_text TEXT",

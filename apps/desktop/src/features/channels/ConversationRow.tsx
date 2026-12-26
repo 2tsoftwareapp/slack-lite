@@ -120,6 +120,14 @@ export function ConversationRow({
         )}
 
         <span className="truncate">{displayName}</span>
+        {conversation.isExtShared && (
+          <span
+            title="Slack Connect external organization channel"
+            className="shrink-0 rounded bg-[var(--sl-link)]/20 px-1 py-0.2 text-[9px] font-bold tracking-wide text-[var(--sl-link)]"
+          >
+            EXT
+          </span>
+        )}
         {isSelfDm && <span className="shrink-0 text-[11px] font-normal opacity-70">(you)</span>}
       </button>
 

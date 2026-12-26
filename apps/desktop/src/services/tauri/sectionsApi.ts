@@ -1,4 +1,4 @@
-import type { SidebarSectionInfo } from "@/types";
+import type { SidebarSectionInfo, SlackConnectInvite } from "@/types";
 import { invokeRust } from "./invoke";
 
 /** Custom sidebar section CRUD & drag-and-drop channel placement synced with Slack. */
@@ -50,4 +50,36 @@ export const sectionsApi = {
       messageTs,
       previousTs,
     }),
+
+  listConnectInvites: (workspaceId: string) =>
+    invokeRust<SlackConnectInvite[]>("list_connect_invites", { workspaceId }, { silent: true }),
+
+  inviteExternalToChannel: (
+    workspaceId: string,
+    channelId: string,
+    email: string,
+    externalLimited = true,
+  ) =>
+    invokeRust<string>("invite_external_to_channel", {
+      workspaceId,
+      channelId,
+      email,
+      externalLimited,
+    }),
+
+  acceptConnectInvite: (
+    workspaceId: string,
+    inviteId: string,
+    channelName: string,
+    isPrivate = false,
+  ) =>
+    invokeRust<void>("accept_connect_invite", {
+      workspaceId,
+      inviteId,
+      channelName,
+      isPrivate,
+    }),
+
+  declineConnectInvite: (workspaceId: string, inviteId: string) =>
+    invokeRust<void>("decline_connect_invite", { workspaceId, inviteId }),
 };

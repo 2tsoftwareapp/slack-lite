@@ -30,6 +30,7 @@ export type {
   SessionHealth,
   SessionStatus,
   SidebarSectionInfo,
+  SlackConnectInvite,
   StorageMetrics,
   UploadedFileResult,
   UserDndInfo,

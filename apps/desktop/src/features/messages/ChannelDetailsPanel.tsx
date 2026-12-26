@@ -9,6 +9,7 @@ import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation } from "@/types";
 import { ChannelAdminSection } from "./ChannelAdminSection";
+import { ChannelConnectSection } from "./ChannelConnectSection";
 import { ChannelMembersSection } from "./ChannelMembersSection";
 import { ChannelMetaField } from "./ChannelMetaField";
 import { ChannelNotificationsSection } from "./ChannelNotificationsSection";
@@ -220,6 +221,8 @@ export function ChannelDetailsPanel({
         <ChannelNotificationsSection channel={channel} />
 
         <ChannelMembersSection channel={channel} />
+
+        <ChannelConnectSection channel={channel} />
 
         <ChannelAdminSection channel={channel} />
 

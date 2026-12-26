@@ -72,6 +72,7 @@ export interface Conversation {
   hasUnreads: boolean;
   mentionCount: number;
   sectionName: string | null;
+  isExtShared?: boolean;
 }
 
 export interface Reaction {
@@ -260,6 +261,18 @@ export interface SidebarSectionInfo {
   name: string;
   sectionType: string;
   channelIds: string[];
+}
+
+export interface SlackConnectInvite {
+  id: string;
+  channelId: string | null;
+  channelName: string;
+  direction: "incoming" | "outgoing";
+  status: string;
+  invitingTeamName: string | null;
+  invitingUserName: string | null;
+  recipientEmail: string | null;
+  dateCreated: number | null;
 }
 
 export interface UserDndInfo {

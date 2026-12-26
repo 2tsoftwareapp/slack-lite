@@ -86,8 +86,9 @@ impl LocalDatabase {
                 INSERT INTO conversations (
                     id, workspace_id, name, type, topic, purpose,
                     is_archived, is_member, num_members, dm_user_id,
-                    last_message_ts, sort_order, has_unreads, mention_count, section_name, updated_at
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+                    last_message_ts, sort_order, has_unreads, mention_count,
+                    section_name, is_ext_shared, updated_at
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
                 ON CONFLICT(workspace_id, id) DO UPDATE SET
                     name = excluded.name,
                     type = excluded.type,
@@ -102,6 +103,7 @@ impl LocalDatabase {
                     has_unreads = excluded.has_unreads,
                     mention_count = excluded.mention_count,
                     section_name = excluded.section_name,
+                    is_ext_shared = excluded.is_ext_shared,
                     updated_at = excluded.updated_at
                 "#,
             )
@@ -120,6 +122,7 @@ impl LocalDatabase {
             .bind(if conv.has_unreads { 1 } else { 0 })
             .bind(conv.mention_count)
             .bind(&conv.section_name)
+            .bind(if conv.is_ext_shared { 1 } else { 0 })
             .bind(now)
             .execute(&mut *tx)
             .await?;
@@ -277,7 +280,7 @@ impl LocalDatabase {
             SELECT c.id, c.workspace_id, c.name, c.type, c.topic, c.purpose,
                    c.is_archived, c.is_member, c.num_members, c.dm_user_id,
                    c.last_message_ts, c.sort_order, c.has_unreads, c.mention_count,
-                   c.section_name, u.avatar_url,
+                   c.section_name, c.is_ext_shared, u.avatar_url,
                    CASE
                        WHEN c.dm_user_id = 'USLACKBOT' THEN 1
                        ELSE COALESCE(u.is_bot, 0)
@@ -324,6 +327,7 @@ impl LocalDatabase {
                 has_unreads: row.get::<i64, _>("has_unreads") != 0,
                 mention_count: row.get("mention_count"),
                 section_name: row.get("section_name"),
+                is_ext_shared: row.get::<i64, _>("is_ext_shared") != 0,
             })
             .collect())
     }

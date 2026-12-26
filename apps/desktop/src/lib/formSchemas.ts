@@ -67,3 +67,8 @@ export const snippetSchema = z.object({
 export const sectionNameSchema = z.object({
   name: z.string().trim().min(1, "Section name is required").max(80, "Name must be ≤ 80 characters"),
 });
+
+export const connectInviteSchema = z.object({
+  email: z.string().trim().email("Enter a valid partner email address"),
+  externalLimited: z.boolean(),
+});

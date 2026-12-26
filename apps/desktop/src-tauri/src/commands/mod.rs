@@ -8,3 +8,4 @@ pub mod sections;
 pub mod session;
 pub mod sidebar;
 pub mod slack;
+pub mod slack_connect;

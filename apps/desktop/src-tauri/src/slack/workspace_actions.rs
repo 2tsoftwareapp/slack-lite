@@ -135,6 +135,7 @@ impl SlackApiClient {
             has_unreads: false,
             mention_count: 0,
             section_name: None,
+            is_ext_shared: false,
         })
     }
 }

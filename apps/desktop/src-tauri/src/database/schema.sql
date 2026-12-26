@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS conversations (
     has_unreads INTEGER NOT NULL DEFAULT 0,
     mention_count INTEGER NOT NULL DEFAULT 0,
     section_name TEXT,
+    is_ext_shared INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_id, id)
 );

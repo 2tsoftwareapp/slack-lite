@@ -100,6 +100,10 @@ fn parse_channel_value(workspace_id: &str, ch: &Value) -> AppResult<Conversation
         has_unreads: false,
         mention_count: 0,
         section_name: None,
+        is_ext_shared: ch
+            .get("is_ext_shared")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
     })
 }
 
