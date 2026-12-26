@@ -42,12 +42,19 @@ export const slackApi = {
       limit,
     }),
 
-  sendMessage: (workspaceId: string, channelId: string, text: string, threadTs?: string) =>
+  sendMessage: (
+    workspaceId: string,
+    channelId: string,
+    text: string,
+    threadTs?: string,
+    replyBroadcast = false,
+  ) =>
     invokeRust<Message>("send_message", {
       workspaceId,
       channelId,
       text,
       threadTs: threadTs ?? null,
+      replyBroadcast,
     }),
 
   editMessage: (workspaceId: string, channelId: string, ts: string, text: string) =>

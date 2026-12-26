@@ -13,6 +13,7 @@ import { MessageComposer } from "@/features/messages/MessageComposer";
 export function ThreadPanel() {
   const {
     workspaces,
+    conversations,
     activeWorkspaceId,
     activeChannelId,
     activeThreadTs,
@@ -29,6 +30,7 @@ export function ThreadPanel() {
   } = useAppStore();
 
   const [reactingTs, setReactingTs] = useState<string | null>(null);
+  const [alsoSendToChannel, setAlsoSendToChannel] = useState(false);
   const reactBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const { width, dragging, startResize, resetWidth } = useResizablePanel({
     storageKey: "slacklite:thread-panel-width",
@@ -38,6 +40,11 @@ export function ThreadPanel() {
     side: "right",
   });
   const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? null;
+  const activeConv = conversations.find((c) => c.id === activeChannelId) ?? null;
+  const broadcastLabel =
+    activeConv && activeConv.conversationType !== "im" && activeConv.conversationType !== "mpim"
+      ? `Also send to #${activeConv.name}`
+      : "Also send to this conversation";
   const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
 
   if (!activeThreadTs) return null;
@@ -177,9 +184,24 @@ export function ThreadPanel() {
             threadTs={activeThreadTs}
             placeholder="Reply..."
             sending={sendingMessage}
-            onSend={(text) => sendMessage(text, activeThreadTs)}
+            onSend={async (text) => {
+              const broadcast = alsoSendToChannel;
+              const ok = await sendMessage(text, activeThreadTs, broadcast);
+              if (ok && broadcast) setAlsoSendToChannel(false);
+              return ok;
+            }}
             onFileUploaded={() => void openThread(activeThreadTs)}
           />
+          <label className="flex cursor-pointer items-center gap-2 px-5 pb-3 text-xs text-[var(--sl-text-secondary)] select-none">
+            <input
+              type="checkbox"
+              data-thread-broadcast-checkbox="true"
+              checked={alsoSendToChannel}
+              onChange={(e) => setAlsoSendToChannel(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-[var(--sl-canvas-border)] accent-[var(--sl-link)]"
+            />
+            <span>{broadcastLabel}</span>
+          </label>
         </div>
       )}
     </aside>

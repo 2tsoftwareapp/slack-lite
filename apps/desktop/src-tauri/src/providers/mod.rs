@@ -54,6 +54,7 @@ pub trait SlackProvider: Send + Sync {
         channel_id: &str,
         text: &str,
         thread_ts: Option<String>,
+        reply_broadcast: bool,
     ) -> AppResult<Message>;
 
     async fn edit_message(

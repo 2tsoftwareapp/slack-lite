@@ -42,7 +42,7 @@ export function QuickPollCard({
   return (
     <div
       data-quick-poll-card="true"
-      className="mt-1.5 max-w-[520px] rounded-lg border border-[var(--sl-canvas-border)] border-l-[3px] border-l-[var(--sl-link)] bg-[var(--sl-canvas-surface)]/70 px-3.5 py-2.5"
+      className="mt-1.5 max-w-[520px] rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]/70 px-3.5 py-2.5"
     >
       <div className="mb-2">
         <div className="text-[15px] font-bold leading-snug text-[var(--sl-text-primary)]">

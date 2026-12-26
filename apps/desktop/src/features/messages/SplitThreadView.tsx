@@ -19,6 +19,7 @@ interface ThreadState {
   messages: Message[];
   loading: boolean;
   sending: boolean;
+  alsoSend: boolean;
   error: string | null;
 }
 
@@ -34,6 +35,7 @@ export function SplitThreadView({
     messages: [rootMessage],
     loading: true,
     sending: false,
+    alsoSend: false,
     error: null,
   });
   const listRef = useRef<HTMLDivElement>(null);
@@ -41,7 +43,7 @@ export function SplitThreadView({
 
   useEffect(() => {
     let cancelled = false;
-    setState({ messages: [rootMessage], loading: true, sending: false, error: null });
+    setState({ messages: [rootMessage], loading: true, sending: false, alsoSend: false, error: null });
     void tauriApi
       .getThread(workspaceId, channelId, threadTs)
       .then((page) => {
@@ -63,10 +65,16 @@ export function SplitThreadView({
   }, [workspaceId, channelId, threadTs, rootMessage]);
 
   const handleSendReply = async (text: string): Promise<boolean> => {
+    const broadcast = state.alsoSend;
     setState((s) => ({ ...s, sending: true, error: null }));
     try {
-      const created = await tauriApi.sendMessage(workspaceId, channelId, text, threadTs);
-      setState((s) => ({ ...s, sending: false, messages: [...s.messages, created] }));
+      const created = await tauriApi.sendMessage(workspaceId, channelId, text, threadTs, broadcast);
+      setState((s) => ({
+        ...s,
+        sending: false,
+        alsoSend: false,
+        messages: [...s.messages, created],
+      }));
       requestAnimationFrame(() => {
         if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
       });
@@ -153,6 +161,15 @@ export function SplitThreadView({
         sending={state.sending}
         onSend={handleSendReply}
       />
+      <label className="flex cursor-pointer items-center gap-1.5 px-3 pb-2 text-[11px] text-[var(--sl-text-secondary)] select-none">
+        <input
+          type="checkbox"
+          checked={state.alsoSend}
+          onChange={(e) => setState((s) => ({ ...s, alsoSend: e.target.checked }))}
+          className="h-3 w-3 rounded border-[var(--sl-canvas-border)] accent-[var(--sl-link)]"
+        />
+        <span>Also send to {channelLabel}</span>
+      </label>
     </div>
   );
 }

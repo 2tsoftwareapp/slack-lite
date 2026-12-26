@@ -103,7 +103,6 @@
 
 .sl-msg-focused {
   background-color: color-mix(in srgb, var(--sl-presence-warn) 14%, transparent);
-  box-shadow: inset 3px 0 0 var(--sl-presence-warn);
   animation: sl-flash 1.4s ease-out;
 }
 

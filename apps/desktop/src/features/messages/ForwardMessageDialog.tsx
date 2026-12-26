@@ -116,7 +116,7 @@ export function ForwardMessageDialog({
           className="mb-3 w-full resize-none rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1.5 text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:outline-none"
         />
 
-        <div className="mb-3 max-h-24 overflow-y-auto rounded-md border-l-2 border-[var(--sl-link)] bg-[var(--sl-canvas-surface)] px-3 py-2 text-xs text-[var(--sl-text-secondary)]">
+        <div className="mb-3 max-h-24 overflow-y-auto rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3 py-2 text-xs text-[var(--sl-text-secondary)]">
           <p className="mb-0.5 font-semibold text-[var(--sl-text-primary)]">
             {message.userName || "Unknown"} · #{sourceChannelName}
           </p>

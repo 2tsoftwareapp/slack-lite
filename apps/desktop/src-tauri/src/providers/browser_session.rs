@@ -73,8 +73,9 @@ impl SlackProvider for BrowserSessionProvider {
         channel_id: &str,
         text: &str,
         thread_ts: Option<String>,
+        reply_broadcast: bool,
     ) -> AppResult<Message> {
-        self.send_message_live(workspace_id, channel_id, text, thread_ts)
+        self.send_message_live(workspace_id, channel_id, text, thread_ts, reply_broadcast)
             .await
     }
 

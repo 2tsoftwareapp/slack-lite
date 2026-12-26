@@ -74,11 +74,18 @@ pub async fn send_message(
     channel_id: String,
     text: String,
     thread_ts: Option<String>,
+    reply_broadcast: Option<bool>,
     state: State<'_, AppState>,
 ) -> AppResult<Message> {
     state
         .provider
-        .send_message(&workspace_id, &channel_id, &text, thread_ts)
+        .send_message(
+            &workspace_id,
+            &channel_id,
+            &text,
+            thread_ts,
+            reply_broadcast.unwrap_or(false),
+        )
         .await
 }
 

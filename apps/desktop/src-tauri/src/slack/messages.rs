@@ -14,6 +14,7 @@ impl SlackApiClient {
         channel_id: &str,
         text: &str,
         thread_ts: Option<&str>,
+        reply_broadcast: bool,
         users: &HashMap<String, CachedUser>,
     ) -> AppResult<Message> {
         let mut params = vec![
@@ -23,6 +24,9 @@ impl SlackApiClient {
         if let Some(t) = thread_ts {
             if !t.trim().is_empty() {
                 params.push(("thread_ts", t.to_string()));
+                if reply_broadcast {
+                    params.push(("reply_broadcast", "true".to_string()));
+                }
             }
         }
 

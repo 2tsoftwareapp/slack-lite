@@ -88,7 +88,7 @@ export interface MessagingSlice {
   loadConversations: (workspaceId: string, forceRefresh?: boolean) => Promise<void>;
   selectChannel: (channelId: string, forceRefresh?: boolean) => Promise<void>;
   loadMoreMessages: () => Promise<void>;
-  sendMessage: (text: string, threadTs?: string) => Promise<boolean>;
+  sendMessage: (text: string, threadTs?: string, replyBroadcast?: boolean) => Promise<boolean>;
   editMessage: (ts: string, text: string) => Promise<boolean>;
   deleteMessage: (ts: string) => Promise<void>;
   addReaction: (ts: string, name: string) => Promise<void>;

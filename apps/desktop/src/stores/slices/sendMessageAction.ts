@@ -14,7 +14,7 @@ export function createSendMessageAction(
   set: AppStoreSet,
   get: AppStoreGet,
 ): MessagingSlice["sendMessage"] {
-  return async (text, threadTs) => {
+  return async (text, threadTs, replyBroadcast = false) => {
     const { activeWorkspaceId, activeChannelId } = get();
     let trimmed = text.trim();
     if (!activeWorkspaceId || !activeChannelId || !trimmed) return false;
@@ -60,12 +60,16 @@ export function createSendMessageAction(
       threadTs,
     );
     const tempTs = optimistic.ts;
+    const broadcastToChannel = Boolean(threadTs && replyBroadcast);
     set((state) => ({
       messageError: null,
       ...(threadTs
-        ? state.activeThreadTs === threadTs
-          ? { threadMessages: [...state.threadMessages, optimistic] }
-          : {}
+        ? {
+            ...(state.activeThreadTs === threadTs
+              ? { threadMessages: [...state.threadMessages, optimistic] }
+              : {}),
+            ...(broadcastToChannel ? { messages: [...state.messages, optimistic] } : {}),
+          }
         : { messages: [...state.messages, optimistic] }),
     }));
 
@@ -77,7 +81,14 @@ export function createSendMessageAction(
       mode: "queue",
       timeoutMs: 25_000,
       onStart: (sendReq) => set({ sendReq, sendingMessage: true }),
-      task: () => tauriApi.sendMessage(activeWorkspaceId, activeChannelId, trimmed, threadTs),
+      task: () =>
+        tauriApi.sendMessage(
+          activeWorkspaceId,
+          activeChannelId,
+          trimmed,
+          threadTs,
+          broadcastToChannel,
+        ),
       onSuccess: (created, sendReq, meta) =>
         set((state) => {
           const sameChannel =
@@ -86,15 +97,18 @@ export function createSendMessageAction(
           const stillSending = meta.remainingInFlight > 0;
           if (!sameChannel) return { sendReq, sendingMessage: stillSending };
           if (threadTs) {
+            const nextMessages = (
+              broadcastToChannel
+                ? reconcileOptimisticSuccess(state.messages, tempTs, created)
+                : state.messages
+            ).map((m) => (m.ts === threadTs ? { ...m, replyCount: m.replyCount + 1 } : m));
             return {
               sendReq,
               sendingMessage: stillSending,
               ...(state.activeThreadTs === threadTs
                 ? { threadMessages: reconcileOptimisticSuccess(state.threadMessages, tempTs, created) }
                 : {}),
-              messages: state.messages.map((m) =>
-                m.ts === threadTs ? { ...m, replyCount: m.replyCount + 1 } : m,
-              ),
+              messages: nextMessages,
             };
           }
           return {

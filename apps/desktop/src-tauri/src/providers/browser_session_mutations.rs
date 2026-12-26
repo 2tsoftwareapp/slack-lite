@@ -9,6 +9,7 @@ impl BrowserSessionProvider {
         channel_id: &str,
         text: &str,
         thread_ts: Option<String>,
+        reply_broadcast: bool,
     ) -> AppResult<Message> {
         let msg = self
             .with_client(workspace_id, |client| {
@@ -16,7 +17,14 @@ impl BrowserSessionProvider {
                 async move {
                     let users = self.ensure_users(workspace_id, &client, false).await?;
                     client
-                        .post_message(workspace_id, channel_id, text, thread.as_deref(), &users)
+                        .post_message(
+                            workspace_id,
+                            channel_id,
+                            text,
+                            thread.as_deref(),
+                            reply_broadcast,
+                            &users,
+                        )
                         .await
                 }
             })
