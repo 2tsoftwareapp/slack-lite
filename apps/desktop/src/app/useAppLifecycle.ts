@@ -2,10 +2,13 @@ import { useEffect } from "react";
 import { useAppStore } from "@/stores/useAppStore";
 import { isExternalHref, openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
+import { useNotificationPoller } from "./useNotificationPoller";
 
 const METRICS_POLL_INTERVAL_MS = 15_000;
 
 export function useAppLifecycle(): void {
+  useNotificationPoller();
+
   const {
     bootstrap,
     handleWebviewImported,

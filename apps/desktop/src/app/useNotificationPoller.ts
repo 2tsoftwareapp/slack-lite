@@ -1,0 +1,151 @@
+import { useEffect, useRef } from "react";
+import { useAppStore } from "@/stores/useAppStore";
+import { tauriApi } from "@/services/tauri";
+import { formatConversationName } from "@/features/channels/formatConversationName";
+import { getNotificationPrefs } from "@/lib/notificationPrefs";
+import type { Conversation } from "@/types";
+
+const POLL_INTERVAL_MS = 15_000;
+
+interface ConvSnapshot {
+  lastMessageTs: string | null;
+  mentionCount: number;
+  hasUnreads: boolean;
+}
+
+function summarizeText(raw: string): string {
+  const clean = raw
+    .replace(/<@[A-Z0-9]+\|([^>]+)>/gi, "@$1")
+    .replace(/<#[A-Z0-9]+\|([^>]+)>/gi, "#$1")
+    .replace(/<!(here|channel|everyone)(?:\|[^>]+)?>/gi, "@$1")
+    .replace(/<(https?:\/\/[^|>\s]+)\|([^>]+)>/gi, "$2")
+    .replace(/\s+/g, " ")
+    .trim();
+  return clean.length > 140 ? `${clean.slice(0, 140)}…` : clean || "Sent an attachment";
+}
+
+function shouldNotifyConversation(
+  conv: Conversation,
+  prev: ConvSnapshot | undefined,
+  mode: "all" | "mentions_and_dms" | "off",
+): boolean {
+  if (mode === "off") return false;
+  if (!conv.lastMessageTs || conv.lastMessageTs === prev?.lastMessageTs) return false;
+  if (!conv.hasUnreads && conv.mentionCount <= (prev?.mentionCount ?? 0)) return false;
+
+  const isDm = conv.conversationType === "im" || conv.conversationType === "mpim";
+  const hasNewMention = conv.mentionCount > (prev?.mentionCount ?? 0);
+  if (mode === "mentions_and_dms") return isDm || hasNewMention;
+  return true;
+}
+
+/**
+ * Background poller that receives live Slack updates every 15s:
+ * - Updates sidebar unread/mention badges live
+ * - Refreshes the open channel automatically if a new message arrives in it
+ * - Dispatches native OS desktop notifications + clickable in-app toasts for new messages/DMs/mentions
+ */
+export function useNotificationPoller(): void {
+  const snapshotsRef = useRef<Map<string, ConvSnapshot>>(new Map());
+  const seededWsRef = useRef<string | null>(null);
+  const pollingRef = useRef(false);
+
+  useEffect(() => {
+    const poll = async () => {
+      if (pollingRef.current) return;
+      const state = useAppStore.getState();
+      const wsId = state.activeWorkspaceId;
+      if (!wsId || !state.bootstrapped) return;
+
+      pollingRef.current = true;
+      try {
+        const fresh = await tauriApi.listConversations(wsId, false);
+        if (useAppStore.getState().activeWorkspaceId !== wsId) return;
+
+        // First poll for this workspace seeds the baseline without firing historical notifications
+        if (seededWsRef.current !== wsId) {
+          const map = new Map<string, ConvSnapshot>();
+          for (const c of fresh) {
+            map.set(c.id, {
+              lastMessageTs: c.lastMessageTs,
+              mentionCount: c.mentionCount,
+              hasUnreads: c.hasUnreads,
+            });
+          }
+          snapshotsRef.current = map;
+          seededWsRef.current = wsId;
+          return;
+        }
+
+        const current = useAppStore.getState();
+        const muted = new Set(current.mutedByWorkspace[wsId] ?? []);
+        const ws = current.workspaces.find((w) => w.id === wsId);
+        const ownUserId = ws?.userId ?? null;
+        const prefs = getNotificationPrefs();
+        const isFocused = typeof document !== "undefined" && document.hasFocus();
+
+        // Update sidebar conversations quietly with live unread/mention counts
+        useAppStore.setState({ conversations: fresh });
+
+        for (const conv of fresh) {
+          const prev = snapshotsRef.current.get(conv.id);
+          const tsChanged = Boolean(conv.lastMessageTs && conv.lastMessageTs !== prev?.lastMessageTs);
+          snapshotsRef.current.set(conv.id, {
+            lastMessageTs: conv.lastMessageTs,
+            mentionCount: conv.mentionCount,
+            hasUnreads: conv.hasUnreads,
+          });
+
+          if (!tsChanged) continue;
+
+          // If this is the currently open channel, refresh its messages live
+          if (current.activeChannelId === conv.id && current.railView === "home") {
+            void current.selectChannel(conv.id, false);
+            if (isFocused) continue;
+          }
+
+          if (muted.has(conv.id)) continue;
+          if (!shouldNotifyConversation(conv, prev, prefs.mode)) continue;
+
+          // Fetch the latest message to get sender + body preview
+          let sender = formatConversationName(conv);
+          let body = "New message";
+          try {
+            const page = await tauriApi.getMessages(wsId, conv.id, { limit: 1 });
+            const latest = page.messages[page.messages.length - 1];
+            if (latest) {
+              if (ownUserId && latest.userId === ownUserId) continue;
+              sender = latest.userName || sender;
+              body = summarizeText(latest.text);
+            }
+          } catch {
+            // Fall back to channel title if preview fetch fails
+          }
+
+          const isDm = conv.conversationType === "im" || conv.conversationType === "mpim";
+          const title = isDm ? sender : `#${conv.name}`;
+          const formattedBody = isDm ? body : `${sender}: ${body}`;
+          const subtitle = ws?.name ?? "SlackLite";
+
+          const latestPrefs = getNotificationPrefs();
+          if (latestPrefs.mode === "off") continue;
+
+          void tauriApi
+            .sendDesktopNotification(title, formattedBody, subtitle, latestPrefs.sound)
+            .catch(() => {});
+        }
+      } catch {
+        // Silent background poll; errors are surfaced on explicit user actions
+      } finally {
+        pollingRef.current = false;
+      }
+    };
+
+    const initialTimer = window.setTimeout(() => void poll(), 4_000);
+    const interval = window.setInterval(() => void poll(), POLL_INTERVAL_MS);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(interval);
+    };
+  }, []);
+}

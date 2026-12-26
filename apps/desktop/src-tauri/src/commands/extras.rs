@@ -120,3 +120,23 @@ pub async fn list_channel_files(
         .filter(|item| item.channel_id == channel_id)
         .collect())
 }
+
+#[tauri::command]
+pub async fn send_desktop_notification(
+    title: String,
+    body: String,
+    subtitle: Option<String>,
+    sound: Option<bool>,
+) -> AppResult<()> {
+    let play_sound = sound.unwrap_or(true);
+    tokio::task::spawn_blocking(move || {
+        crate::notifications::send_native_notification(
+            &title,
+            &body,
+            subtitle.as_deref(),
+            play_sound,
+        )
+    })
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("Notification task failed: {e}")))?
+}

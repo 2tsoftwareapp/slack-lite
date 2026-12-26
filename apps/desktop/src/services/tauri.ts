@@ -267,6 +267,18 @@ export const tauriApi = {
   listChannelFiles: (workspaceId: string, channelId: string, limit = 200) =>
     invokeRust<WorkspaceFileItem[]>("list_channel_files", { workspaceId, channelId, limit }),
 
+  sendDesktopNotification: (
+    title: string,
+    body: string,
+    subtitle?: string | null,
+    sound = true,
+  ) =>
+    invokeRust<void>(
+      "send_desktop_notification",
+      { title, body, subtitle: subtitle ?? null, sound },
+      { silent: true },
+    ),
+
   onWebviewSessionImported: (cb: (result: ImportSessionResult) => void): Promise<UnlistenFn> =>
     listen<ImportSessionResult>("session:imported", (event) => cb(event.payload)),
 
