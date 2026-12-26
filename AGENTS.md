@@ -4,7 +4,9 @@ Follow these standards on every change in this repository.
 
 ## 1. Tooling & Runtime
 - **JS/TS package manager:** Use **`bun`** exclusively (`bun install`, `bun add`, `bun run`, `bun test`). Never use `npm`, `npx`, `yarn`, or `pnpm`.
-- **Desktop stack:** Tauri 2 + Rust backend (`apps/desktop/src-tauri`) + React 19 / TypeScript / Tailwind CSS v4 / Zustand frontend (`apps/desktop/src`).
+- **Desktop stack:** Tauri 2 + Rust backend (`apps/desktop/src-tauri`) + React 19.3+ / TypeScript / Tailwind CSS v4 / Zustand / TanStack Form / Zod frontend (`apps/desktop/src`).
+- **Forms & validation:** Use `@tanstack/react-form` (`useForm`) with `zod` schemas (Standard Schema v1) for all user-input forms instead of scattered field `useState` hooks and ad-hoc manual validation.
+- **React state & Activity:** Group related component state into cohesive state objects or discriminated unions (avoid 5+ fragmented `useState` calls for one UI workflow). Use React 19's `<Activity mode={visible ? "visible" : "hidden"}>` for toggleable panels/sub-views whose DOM & state should persist when hidden instead of unmounting/remounting or manual `hidden` CSS hacks.
 - **Shared IPC contracts:** Keep all Tauri IPC DTOs synchronized in `packages/shared-types/src/index.ts` and `apps/desktop/src-tauri/src/models.rs`.
 
 ## 2. Clean Code & Anti-God-File Discipline

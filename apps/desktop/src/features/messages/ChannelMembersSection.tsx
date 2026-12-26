@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Activity, useEffect, useMemo, useState } from "react";
 import { Loader2, RefreshCw, UserMinus, UserPlus, Users } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
 import { useRealtimeStore } from "@/lib/realtimeStore";
@@ -11,115 +11,132 @@ interface ChannelMembersSectionProps {
   channel: Conversation;
 }
 
+interface MembersPanelState {
+  members: WorkspaceUser[];
+  workspaceUsers: WorkspaceUser[];
+  loading: boolean;
+  loadingUsers: boolean;
+  inviteOpen: boolean;
+  busyUserId: string | null;
+  error: string | null;
+}
+
+const INITIAL_STATE: MembersPanelState = {
+  members: [],
+  workspaceUsers: [],
+  loading: false,
+  loadingUsers: false,
+  inviteOpen: false,
+  busyUserId: null,
+  error: null,
+};
+
 function userLabel(user: WorkspaceUser): string {
   return user.displayName?.trim() || user.realName?.trim() || user.username?.trim() || user.id;
 }
 
 function errorMessage(err: unknown, fallback: string): string {
-  if (err && typeof err === "object" && "message" in err) {
-    return String((err as { message: unknown }).message);
-  }
-  return fallback;
+  return err && typeof err === "object" && "message" in err
+    ? String((err as { message: unknown }).message)
+    : fallback;
 }
 
-/** Displays channel members with live presence, inline user invite, and member removal. */
+/** Displays channel members with live presence, Activity-preserved invite picker, and removal. */
 export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
   const activeWorkspace = useAppStore((s) =>
     s.workspaces.find((w) => w.id === channel.workspaceId),
   );
   const presenceByUser = useRealtimeStore((s) => s.presenceByUser);
-
-  const [members, setMembers] = useState<WorkspaceUser[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [workspaceUsers, setWorkspaceUsers] = useState<WorkspaceUser[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
-  const [busyUserId, setBusyUserId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<MembersPanelState>(INITIAL_STATE);
 
   const isChannel =
     channel.conversationType === "public_channel" ||
     channel.conversationType === "private_channel";
 
   const syncMemberCount = (count: number) => {
-    useAppStore.setState((state) => ({
-      conversations: state.conversations.map((c) =>
+    useAppStore.setState((s) => ({
+      conversations: s.conversations.map((c) =>
         c.id === channel.id ? { ...c, numMembers: count } : c,
       ),
     }));
   };
 
   const loadMembers = async () => {
-    setLoading(true);
-    setError(null);
+    setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
       const list = await tauriApi.listChannelMembers(channel.workspaceId, channel.id);
-      setMembers(list);
+      setState((prev) => ({ ...prev, members: list, loading: false }));
       syncMemberCount(list.length);
     } catch (err) {
-      setError(errorMessage(err, "Could not load channel members"));
-    } finally {
-      setLoading(false);
+      setState((prev) => ({
+        ...prev,
+        loading: false,
+        error: errorMessage(err, "Could not load channel members"),
+      }));
     }
   };
 
   useEffect(() => {
     if (!isChannel) return;
-    setInviteOpen(false);
+    setState((prev) => ({ ...prev, inviteOpen: false }));
     void loadMembers();
   }, [channel.workspaceId, channel.id, isChannel]);
 
   const toggleInvite = async () => {
-    const next = !inviteOpen;
-    setInviteOpen(next);
-    setError(null);
-    if (next && workspaceUsers.length === 0) {
-      setLoadingUsers(true);
+    const nextOpen = !state.inviteOpen;
+    setState((prev) => ({ ...prev, inviteOpen: nextOpen, error: null }));
+    if (nextOpen && state.workspaceUsers.length === 0) {
+      setState((prev) => ({ ...prev, loadingUsers: true }));
       try {
-        setWorkspaceUsers(await tauriApi.listWorkspaceUsers(channel.workspaceId));
+        const users = await tauriApi.listWorkspaceUsers(channel.workspaceId);
+        setState((prev) => ({ ...prev, workspaceUsers: users, loadingUsers: false }));
       } catch (err) {
-        setError(errorMessage(err, "Could not load workspace users"));
-      } finally {
-        setLoadingUsers(false);
+        setState((prev) => ({
+          ...prev,
+          loadingUsers: false,
+          error: errorMessage(err, "Could not load workspace users"),
+        }));
       }
     }
   };
 
-  const memberIds = useMemo(() => new Set(members.map((m) => m.id)), [members]);
+  const memberIds = useMemo(() => new Set(state.members.map((m) => m.id)), [state.members]);
 
   if (!isChannel) return null;
 
   const handleInvite = async (user: WorkspaceUser) => {
-    if (busyUserId) return;
-    setBusyUserId(user.id);
-    setError(null);
+    if (state.busyUserId) return;
+    setState((prev) => ({ ...prev, busyUserId: user.id, error: null }));
     try {
       await tauriApi.inviteChannelMembers(channel.workspaceId, channel.id, [user.id]);
-      const next = [...members, user].sort(
+      const next = [...state.members, user].sort(
         (a, b) => Number(a.isBot) - Number(b.isBot) || userLabel(a).localeCompare(userLabel(b)),
       );
-      setMembers(next);
+      setState((prev) => ({ ...prev, members: next, busyUserId: null }));
       syncMemberCount(next.length);
     } catch (err) {
-      setError(errorMessage(err, "Could not invite user"));
-    } finally {
-      setBusyUserId(null);
+      setState((prev) => ({
+        ...prev,
+        busyUserId: null,
+        error: errorMessage(err, "Could not invite user"),
+      }));
     }
   };
 
   const handleKick = async (user: WorkspaceUser) => {
-    if (busyUserId) return;
-    setBusyUserId(user.id);
-    setError(null);
+    if (state.busyUserId) return;
+    setState((prev) => ({ ...prev, busyUserId: user.id, error: null }));
     try {
       await tauriApi.kickChannelMember(channel.workspaceId, channel.id, user.id);
-      const next = members.filter((m) => m.id !== user.id);
-      setMembers(next);
+      const next = state.members.filter((m) => m.id !== user.id);
+      setState((prev) => ({ ...prev, members: next, busyUserId: null }));
       syncMemberCount(next.length);
     } catch (err) {
-      setError(errorMessage(err, "Could not remove member"));
-    } finally {
-      setBusyUserId(null);
+      setState((prev) => ({
+        ...prev,
+        busyUserId: null,
+        error: errorMessage(err, "Could not remove member"),
+      }));
     }
   };
 
@@ -128,17 +145,17 @@ export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--sl-text-muted)]">
           <Users className="h-3.5 w-3.5" />
-          <span>Members ({members.length || channel.numMembers || 0})</span>
+          <span>Members ({state.members.length || channel.numMembers || 0})</span>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            disabled={loading}
+            disabled={state.loading}
             onClick={() => void loadMembers()}
             title="Refresh members"
             className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)] disabled:opacity-50"
           >
-            <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3 w-3 ${state.loading ? "animate-spin" : ""}`} />
           </button>
           <button
             type="button"
@@ -146,31 +163,31 @@ export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
             className="inline-flex items-center gap-1 rounded bg-[var(--sl-canvas-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--sl-link)] hover:bg-[var(--sl-canvas-hover)]"
           >
             <UserPlus className="h-3 w-3" />
-            {inviteOpen ? "Done" : "Invite"}
+            {state.inviteOpen ? "Done" : "Invite"}
           </button>
         </div>
       </div>
 
-      {inviteOpen && (
+      <Activity mode={state.inviteOpen ? "visible" : "hidden"}>
         <ChannelMemberInviteBox
-          workspaceUsers={workspaceUsers}
+          workspaceUsers={state.workspaceUsers}
           memberIds={memberIds}
-          loadingUsers={loadingUsers}
-          busyUserId={busyUserId}
+          loadingUsers={state.loadingUsers}
+          busyUserId={state.busyUserId}
           onInvite={(user) => void handleInvite(user)}
         />
-      )}
+      </Activity>
 
-      {error && <p className="text-[11px] text-[var(--sl-danger-text)]">{error}</p>}
+      {state.error && <p className="text-[11px] text-[var(--sl-danger-text)]">{state.error}</p>}
 
-      {loading && members.length === 0 ? (
+      {state.loading && state.members.length === 0 ? (
         <div className="flex items-center justify-center gap-1.5 py-3 text-[11px] text-[var(--sl-text-muted)]">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           Loading members…
         </div>
       ) : (
         <ul className="max-h-56 space-y-1 overflow-y-auto pr-0.5">
-          {members.map((member) => {
+          {state.members.map((member) => {
             const label = userLabel(member);
             const isSelf = activeWorkspace?.userId === member.id;
             const online = presenceByUser[member.id] === "active";
@@ -209,12 +226,12 @@ export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
                 {!isSelf && (
                   <button
                     type="button"
-                    disabled={busyUserId !== null}
+                    disabled={state.busyUserId !== null}
                     onClick={() => void handleKick(member)}
                     title={`Remove ${label}`}
                     className="rounded p-1 text-[var(--sl-text-muted)] opacity-0 transition-opacity hover:bg-[var(--sl-danger-bg)] hover:text-[var(--sl-danger-text)] group-hover:opacity-100 disabled:opacity-50"
                   >
-                    {busyUserId === member.id ? (
+                    {state.busyUserId === member.id ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : (
                       <UserMinus className="h-3 w-3" />

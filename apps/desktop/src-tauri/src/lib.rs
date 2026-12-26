@@ -115,6 +115,9 @@ pub fn run() {
             commands::channel_members::list_channel_members,
             commands::channel_members::invite_channel_members,
             commands::channel_members::kick_channel_member,
+            commands::bookmarks::add_bookmark,
+            commands::bookmarks::edit_bookmark,
+            commands::bookmarks::remove_bookmark,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

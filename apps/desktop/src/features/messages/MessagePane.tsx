@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Activity, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, History, MessageSquare } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { tokenizeQuery } from "@/lib/searchHits";
@@ -228,14 +228,14 @@ export function MessagePane() {
         )}
       </main>
 
-      {detailsOpen && (
+      <Activity mode={detailsOpen ? "visible" : "hidden"}>
         <ChannelDetailsPanel
           channel={channel}
           messageCount={messages.length}
           onSync={() => void selectChannel(channel.id, true)}
           onClose={() => setDetailsOpen(false)}
         />
-      )}
+      </Activity>
 
       {forwardingMsg && (
         <ForwardMessageDialog

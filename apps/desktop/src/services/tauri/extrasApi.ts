@@ -39,6 +39,41 @@ export const extrasApi = {
   listBookmarks: (workspaceId: string, channelId: string) =>
     invokeRust<ChannelBookmark[]>("list_bookmarks", { workspaceId, channelId }),
 
+  addBookmark: (
+    workspaceId: string,
+    channelId: string,
+    title: string,
+    link: string,
+    emoji?: string | null,
+  ) =>
+    invokeRust<ChannelBookmark>("add_bookmark", {
+      workspaceId,
+      channelId,
+      title,
+      link,
+      emoji: emoji?.trim() || null,
+    }),
+
+  editBookmark: (
+    workspaceId: string,
+    channelId: string,
+    bookmarkId: string,
+    title: string,
+    link: string,
+    emoji?: string | null,
+  ) =>
+    invokeRust<ChannelBookmark>("edit_bookmark", {
+      workspaceId,
+      channelId,
+      bookmarkId,
+      title,
+      link,
+      emoji: emoji ?? null,
+    }),
+
+  removeBookmark: (workspaceId: string, channelId: string, bookmarkId: string) =>
+    invokeRust<void>("remove_bookmark", { workspaceId, channelId, bookmarkId }),
+
   listCustomEmojis: (workspaceId: string) =>
     invokeRust<Record<string, string>>("list_custom_emojis", { workspaceId }, { silent: true }),
 
