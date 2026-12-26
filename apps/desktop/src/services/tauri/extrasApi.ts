@@ -9,6 +9,7 @@ import type {
   RealtimeEvent,
   RealtimeStatus,
   RuntimeMetrics,
+  SavedLaterItem,
   ScheduledMessageResult,
   StorageMetrics,
   UploadedFileResult,
@@ -208,6 +209,22 @@ export const extrasApi = {
 
   kickChannelMember: (workspaceId: string, channelId: string, userId: string) =>
     invokeRust<void>("kick_channel_member", { workspaceId, channelId, userId }),
+
+  listSavedLater: (workspaceId: string) =>
+    invokeRust<SavedLaterItem[]>("list_saved_later", { workspaceId }, { silent: true }),
+
+  updateSavedLater: (
+    workspaceId: string,
+    channelId: string,
+    ts: string,
+    action: "save" | "complete" | "reopen" | "archive" | "delete",
+    dateDue?: number | null,
+  ) =>
+    invokeRust<void>(
+      "update_saved_later",
+      { workspaceId, channelId, ts, action, dateDue: dateDue ?? null },
+      { silent: true },
+    ),
 
   onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
     listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),

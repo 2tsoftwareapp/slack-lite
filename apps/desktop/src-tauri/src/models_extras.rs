@@ -59,6 +59,19 @@ pub struct UserGroup {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SavedLaterItem {
+    pub workspace_id: String,
+    pub channel_id: String,
+    pub ts: String,
+    pub state: String,
+    pub date_created: i64,
+    pub date_due: Option<i64>,
+    pub date_completed: Option<i64>,
+    pub message: Option<crate::models::Message>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserDndInfo {
     pub dnd_enabled: bool,
     pub snooze_enabled: bool,

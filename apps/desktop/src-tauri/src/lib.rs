@@ -133,6 +133,8 @@ pub fn run() {
             commands::slash::set_user_status,
             commands::slash::set_user_dnd,
             commands::slash::add_reminder,
+            commands::later::list_saved_later,
+            commands::later::update_saved_later,
             commands::slash::execute_slash_command,
             commands::scheduled::list_scheduled_messages,
             commands::scheduled::delete_scheduled_message,

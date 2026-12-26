@@ -90,7 +90,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Thread broadcast** (`"Also send to #channel"` checkbox when replying in a thread → `chat.postMessage` with `reply_broadcast: true`, optimistic sync to both thread & channel)
 - [x] **Follow / Unfollow thread** notifications toggle (Thread panel header bell toggle + message context menu, persisted per workspace and wired into real-time desktop notifications)
 - [x] **Rich thread preview bar** on root messages (participant avatars, unread reply indicator dot, relative last-reply time swapping to `"View thread"` on hover)
-- [ ] **Full "Later" workflow** synced with Slack (`In Progress` / `Archived` / `Completed` tabs, due dates, mark complete)
+- [x] **Full "Later" workflow** synced with Slack (`In Progress` / `Archived` / `Completed` tabs, due-date presets & overdue badges, mark complete / reopen / archive synced via `saved.list` / `saved.add` / `saved.complete` / `saved.delete` with `stars.*` fallback)
 - [ ] **Reminders** (`"Remind me about this"` in 20m / 1h / 3h / Tomorrow / Next week / Custom, `/remind` parser, list/snooze/complete reminders)
 - [ ] **Activity feed filters** (`All` / `Mentions` / `Threads` / `Reactions` / `Apps` / `Invitations` + mark all read)
 

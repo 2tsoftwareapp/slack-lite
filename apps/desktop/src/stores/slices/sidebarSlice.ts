@@ -1,4 +1,6 @@
 import type { Message } from "@/types";
+import { tauriApi } from "@/services/tauri";
+import { useLaterStore } from "@/lib/laterStore";
 import { createSidebarChannelActions } from "./sidebarChannelActions";
 import { createSidebarNavActions } from "./sidebarNavActions";
 import type { AppSliceCreator, SidebarSlice } from "./types";
@@ -86,17 +88,25 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
   toggleSaveMessage: (message) => {
     const wsId = get().activeWorkspaceId;
     if (!wsId) return;
+    let removed = false;
     set((draft) => {
       const list = (draft.savedByWorkspace[wsId] ??= []);
       const idx = list.findIndex((m) => m.channelId === message.channelId && m.ts === message.ts);
       if (idx >= 0) {
         list.splice(idx, 1);
+        removed = true;
       } else {
         list.unshift(message);
         if (list.length > 100) list.length = 100;
       }
     });
     writeJson(SAVED_KEY, get().savedByWorkspace);
+    useLaterStore
+      .getState()
+      .patchItem(wsId, message.channelId, message.ts, removed ? { deleted: true } : { deleted: false, state: "in_progress" });
+    void tauriApi
+      .updateSavedLater(wsId, message.channelId, message.ts, removed ? "delete" : "save")
+      .catch(() => {});
   },
 
   ...createSidebarNavActions(set, get),

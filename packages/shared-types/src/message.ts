@@ -81,6 +81,19 @@ export interface DraftItem {
   updatedAt: number;
 }
 
+export type SavedLaterState = "in_progress" | "archived" | "completed";
+
+export interface SavedLaterItem {
+  workspaceId: string;
+  channelId: string;
+  ts: string;
+  state: SavedLaterState;
+  dateCreated: number;
+  dateDue: number | null;
+  dateCompleted: number | null;
+  message: Message | null;
+}
+
 export interface WorkspaceFileItem {
   channelId: string;
   messageTs: string;
