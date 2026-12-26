@@ -76,7 +76,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Live slash command execution** (`/status`, `/remind`, `/invite`, `/kick`, `/topic`, `/purpose`, `/mute`, `/leave`, `/shrug`, `/me`, `/dnd`, `/away`, `/active`, plus third-party `chat.command` forwarding)
 - [x] **Scheduled messages management** (view, edit, reschedule, cancel, or send-now in Drafts & sent via `chat.scheduledMessages.list` / `deleteScheduledMessage` / `scheduleMessage`)
 - [x] **Sent messages history** tab inside Drafts & sent (local SQLite query with 1-click jump to message)
-- [ ] **Multi-file attachments** in a single message + upload progress bar + cancel upload + captions
+- [x] **Multi-file attachments** in a single message (up to 10 files via multi-select or drag-and-drop) + upload progress bar + cancel upload + per-file captions
 - [ ] **Jump to date** picker (click date divider → Today / Yesterday / Last week / Pick a date)
 - [ ] **Rich link unfurl cards** (collapsible previews, dismiss unfurl, inline quote card when pasting a Slack message link)
 - [ ] **Edit history tooltip** (`(edited)` timestamp) & rich system event banners (join/leave/topic/purpose/pin changes)

@@ -1,9 +1,10 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react";
-import { BellOff, Paperclip, X } from "lucide-react";
+import { BellOff } from "lucide-react";
 import { matchComposerShortcut } from "@/lib/composerSuggest";
 import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
 import { useAppStore } from "@/stores/useAppStore";
+import { ComposerAttachmentTray } from "./ComposerAttachmentTray";
 import { ComposerFooterBar } from "./ComposerFooterBar";
 import { ComposerLinkPopover } from "./ComposerLinkPopover";
 import { ComposerSnippetModal } from "./ComposerSnippetModal";
@@ -69,26 +70,26 @@ export function MessageComposer({
     customEmojis,
     onDraftChange,
     onChannelSwitch: () => {
-      actions.setPendingFile(null);
+      actions.clearFiles();
       actions.setStatusNotice(null);
     },
-    onFilePasted: (file) => actions.setPendingFile(file),
+    onFilePasted: (file) => actions.addFiles([file]),
   });
   resetEditorRef.current = editor.resetEditor;
 
   const activeSuggest = useComposerSuggestions(workspaceId, editor.caretMatch?.trigger ?? null);
 
   const handleFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    if (file) actions.setPendingFile(file);
+    if (e.target.files && e.target.files.length > 0) actions.addFiles(e.target.files);
     e.target.value = "";
   };
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) actions.setPendingFile(file);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      actions.addFiles(e.dataTransfer.files);
+    }
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -192,26 +193,20 @@ export function MessageComposer({
           }`}
         />
 
-        {actions.pendingFile && (
-          <div className="mx-3 mb-1.5 inline-flex items-center gap-2 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1 text-xs text-[var(--sl-text-primary)]">
-            <Paperclip className="h-3.5 w-3.5 text-[var(--sl-link)]" />
-            <span className="max-w-xs truncate font-medium">{actions.pendingFile.name}</span>
-            <button
-              type="button"
-              onClick={() => actions.setPendingFile(null)}
-              className="rounded p-0.5 text-[var(--sl-text-muted)] hover:text-[var(--sl-text-primary)]"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        )}
+        <ComposerAttachmentTray
+          attachments={actions.attachments}
+          uploading={actions.uploading}
+          onRemove={actions.removeFile}
+          onCaptionChange={actions.updateCaption}
+          onCancelUpload={actions.cancelUpload}
+        />
 
-        <input ref={fileInputRef} type="file" onChange={handleFilePicked} className="hidden" />
+        <input ref={fileInputRef} type="file" multiple onChange={handleFilePicked} className="hidden" />
         <ComposerFooterBar
           workspaceId={workspaceId}
           showToolbar={showToolbar}
-          canSend={Boolean(editor.draft.trim() || actions.pendingFile)}
-          canSchedule={Boolean(editor.draft.trim() && workspaceId)}
+          canSend={Boolean(editor.draft.trim() || actions.attachments.length > 0)}
+          canSchedule={Boolean(editor.draft.trim() && workspaceId && actions.attachments.length === 0)}
           busy={sending || actions.uploading}
           onPickFile={() => fileInputRef.current?.click()}
           onOpenSnippet={() => setSnippetOpen(true)}
