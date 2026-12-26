@@ -1,12 +1,14 @@
 import type { RefObject } from "react";
 import { useKeyBindings, useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS, type KeyBinding } from "@/lib/keyboard";
+import type { ComposerEnterBehavior } from "@/stores/slices/types";
 import type { FormatAction } from "./ComposerToolbar";
 
 interface UseComposerKeyBindingsOptions {
   editorRef: RefObject<HTMLDivElement | null>;
   workspaceId: string | null;
   threadTs?: string;
+  enterBehavior: ComposerEnterBehavior;
   hasAttachments: boolean;
   hasModalOpen: boolean;
   hasSuggest: boolean;
@@ -24,6 +26,7 @@ export function useComposerKeyBindings({
   editorRef,
   workspaceId,
   threadTs,
+  enterBehavior,
   hasAttachments,
   hasModalOpen,
   hasSuggest,
@@ -63,7 +66,28 @@ export function useComposerKeyBindings({
     { key: "7", mod: true, shift: true, allowInInput: true, handler: () => onFormat("ordered") },
     { key: "8", mod: true, shift: true, allowInInput: true, handler: () => onFormat("bullet") },
     { key: "9", mod: true, shift: true, allowInInput: true, handler: () => onFormat("quote") },
-    { key: KEYS.ENTER, allowInInput: true, stopPropagation: true, handler: onSubmit },
+    // Support both Cmd+Enter (macOS) and Ctrl+Enter (Windows/Linux/cross-platform) in all modes.
+    {
+      key: KEYS.ENTER,
+      meta: true,
+      allowInInput: true,
+      stopPropagation: true,
+      handler: onSubmit,
+    },
+    {
+      key: KEYS.ENTER,
+      ctrl: true,
+      allowInInput: true,
+      stopPropagation: true,
+      handler: onSubmit,
+    },
+    {
+      key: KEYS.ENTER,
+      allowInInput: true,
+      enabled: enterBehavior === "send",
+      stopPropagation: true,
+      handler: onSubmit,
+    },
   ];
   useKeyBindings(editorBindings, { targetRef: editorRef });
 }

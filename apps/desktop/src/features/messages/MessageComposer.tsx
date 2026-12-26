@@ -68,6 +68,7 @@ export function MessageComposer({
   const customEmojis = useAppStore((s) =>
     workspaceId ? (s.customEmojisByWorkspace[workspaceId] ?? null) : null,
   );
+  const enterBehavior = useAppStore((s) => s.composerEnterBehavior);
   const editor = useComposerEditor({
     editorRef,
     channelId,
@@ -107,6 +108,7 @@ export function MessageComposer({
     editorRef,
     workspaceId,
     threadTs,
+    enterBehavior,
     hasAttachments: actions.attachments.length > 0,
     hasModalOpen: snippetOpen || Boolean(editor.linkDialog),
     hasSuggest: Boolean(activeSuggest.trigger && activeSuggest.items.length > 0),
@@ -201,6 +203,7 @@ export function MessageComposer({
         <ComposerFooterBar
           workspaceId={workspaceId}
           showToolbar={showToolbar}
+          enterBehavior={enterBehavior}
           canSend={Boolean(editor.draft.trim() || actions.attachments.length > 0)}
           canSchedule={Boolean(editor.draft.trim() && workspaceId && actions.attachments.length === 0)}
           busy={actions.uploading || (sending && actions.attachments.length > 0)}

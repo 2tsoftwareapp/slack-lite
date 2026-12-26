@@ -1,5 +1,6 @@
 import { Activity, Database, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
+import { ComposerSettingsCard } from "./ComposerSettingsCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { ThemePicker } from "./ThemePicker";
 
@@ -46,6 +47,8 @@ export function SettingsView() {
         <ThemePicker activeThemeId={themeId} onSelect={setThemeId} />
 
         <NotificationSettingsCard />
+
+        <ComposerSettingsCard />
 
         {/* Message display density (Cozy vs Compact IRC-style) */}
         <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-5">

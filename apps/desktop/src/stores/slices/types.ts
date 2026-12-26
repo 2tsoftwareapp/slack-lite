@@ -144,13 +144,16 @@ export interface SearchSlice {
 }
 
 export type MessageDensity = "cozy" | "compact";
+export type ComposerEnterBehavior = "send" | "newline";
 
 export interface ThemeSlice {
   themeId: ThemeId;
   messageDensity: MessageDensity;
+  composerEnterBehavior: ComposerEnterBehavior;
   customEmojisByWorkspace: Record<string, Record<string, string>>;
   setThemeId: (themeId: ThemeId) => void;
   setMessageDensity: (density: MessageDensity) => void;
+  setComposerEnterBehavior: (behavior: ComposerEnterBehavior) => void;
   loadCustomEmojis: (workspaceId: string) => Promise<void>;
 }
 

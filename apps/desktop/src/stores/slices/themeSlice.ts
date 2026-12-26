@@ -1,17 +1,29 @@
 import { tauriApi } from "@/services/tauri";
 import { applyTheme, loadSavedThemeId, type ThemeId } from "@/theme";
-import type { AppSliceCreator, MessageDensity, ThemeSlice } from "./types";
+import type {
+  AppSliceCreator,
+  ComposerEnterBehavior,
+  MessageDensity,
+  ThemeSlice,
+} from "./types";
 
 const DENSITY_KEY = "slacklite:message-density";
+const ENTER_BEHAVIOR_KEY = "slacklite:composer-enter-behavior";
 
 function loadSavedDensity(): MessageDensity {
   if (typeof window === "undefined") return "cozy";
   return window.localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "cozy";
 }
 
+function loadSavedEnterBehavior(): ComposerEnterBehavior {
+  if (typeof window === "undefined") return "send";
+  return window.localStorage.getItem(ENTER_BEHAVIOR_KEY) === "newline" ? "newline" : "send";
+}
+
 export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
   themeId: loadSavedThemeId(),
   messageDensity: loadSavedDensity(),
+  composerEnterBehavior: loadSavedEnterBehavior(),
   customEmojisByWorkspace: {},
 
   setThemeId: (themeId: ThemeId) => {
@@ -26,6 +38,15 @@ export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
       // Ignore storage errors.
     }
     set({ messageDensity });
+  },
+
+  setComposerEnterBehavior: (composerEnterBehavior: ComposerEnterBehavior) => {
+    try {
+      window.localStorage.setItem(ENTER_BEHAVIOR_KEY, composerEnterBehavior);
+    } catch {
+      // Ignore storage errors.
+    }
+    set({ composerEnterBehavior });
   },
 
   loadCustomEmojis: async (workspaceId: string) => {

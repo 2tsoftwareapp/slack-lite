@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { AtSign, ChevronDown, Loader2, SendHorizontal, Slash, Smile } from "lucide-react";
+import { formatShortcut, KEYS } from "@/lib/keyboard";
+import type { ComposerEnterBehavior } from "@/stores/slices/types";
 import { ComposerPlusMenu } from "./ComposerPlusMenu";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
 import { MentionPopover } from "./MentionPopover";
@@ -8,6 +10,7 @@ import { ScheduleSendPopover } from "./ScheduleSendPopover";
 interface ComposerFooterBarProps {
   workspaceId: string | null;
   showToolbar: boolean;
+  enterBehavior?: ComposerEnterBehavior;
   canSend: boolean;
   canSchedule: boolean;
   busy: boolean;
@@ -22,6 +25,7 @@ interface ComposerFooterBarProps {
 export function ComposerFooterBar({
   workspaceId,
   showToolbar,
+  enterBehavior = "send",
   canSend,
   canSchedule,
   busy,
@@ -144,7 +148,11 @@ export function ComposerFooterBar({
       <div className="relative inline-flex items-center">
         <button
           type="button"
-          title="Send now (Enter)"
+          title={
+            enterBehavior === "newline"
+              ? `Send now (${formatShortcut({ key: KEYS.ENTER, mod: true })})`
+              : "Send now (Enter)"
+          }
           onClick={onSend}
           disabled={!canSend || busy}
           className={`inline-flex h-7 items-center justify-center rounded-l-md px-2.5 transition-colors ${
