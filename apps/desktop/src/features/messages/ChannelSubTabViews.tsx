@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Bookmark, Download, ExternalLink, Eye, FileText, Loader2, Pin, Trash2 } from "lucide-react";
 import { formatFileSize, formatSlackDate, formatSlackTs } from "@/components/ui";
 import { openExternalUrl } from "@/lib/externalLink";
+import { classifyFileKind } from "@/features/files/fileKind";
+import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
 import { tauriApi } from "@/services/tauri";
 import type { ChannelBookmark, ChannelPin, MessageFile, WorkspaceFileItem } from "@/types";
@@ -170,10 +172,15 @@ export function ChannelSubTabViews({
           {files.map((item) => (
             <div
               key={`${item.messageTs}-${item.file.id}`}
-              className="flex items-center justify-between gap-3 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3.5 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3.5 py-2.5 transition-colors hover:border-[var(--sl-link)]/60"
             >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <FileText className="h-4 w-4 shrink-0 text-[var(--sl-link)]" />
+              <button
+                type="button"
+                onClick={() => setPreviewFile(item.file)}
+                title={`Preview ${item.file.name}`}
+                className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+              >
+                <FileKindIcon kind={classifyFileKind(item.file)} className="h-4 w-4 shrink-0" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[var(--sl-text-primary)]">
                     {item.file.title || item.file.name}
@@ -183,7 +190,7 @@ export function ChannelSubTabViews({
                     {item.file.size ? ` · ${formatFileSize(item.file.size)}` : ""}
                   </p>
                 </div>
-              </div>
+              </button>
               <div className="flex shrink-0 items-center gap-1.5">
                 {(item.file.urlPrivate || item.file.textPreview) && (
                   <button
@@ -199,7 +206,10 @@ export function ChannelSubTabViews({
                   <button
                     type="button"
                     onClick={() =>
-                      void tauriApi.downloadFile(workspaceId, item.file.urlPrivate!, item.file.name)
+                      void tauriApi
+                        .downloadFile(workspaceId, item.file.urlPrivate!, item.file.name)
+                        .then((saved) => tauriApi.revealInFileManager(saved.path))
+                        .catch(() => {})
                     }
                     className="inline-flex items-center gap-1 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
                   >

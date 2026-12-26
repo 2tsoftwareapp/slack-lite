@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { HighlightedText } from "@/features/search/HighlightedText";
 import { openExternalUrl } from "@/lib/externalLink";
-import { parseSlackText, splitSlackBlocks } from "@/lib/slackFormat";
+import { closeTruncatedCodeFence, parseSlackText, splitSlackBlocks } from "@/lib/slackFormat";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface SlackMessageTextProps {
@@ -28,7 +28,10 @@ export function SlackMessageText({
 
   const lines = useMemo(() => (text ? text.split("\n") : []), [text]);
   const isLong = collapsible && lines.length > COLLAPSE_LINE_LIMIT;
-  const visibleText = isLong && !expanded ? lines.slice(0, COLLAPSE_LINE_LIMIT).join("\n") : text;
+  const visibleText =
+    isLong && !expanded
+      ? closeTruncatedCodeFence(lines.slice(0, COLLAPSE_LINE_LIMIT).join("\n"))
+      : text;
   const blocks = useMemo(() => splitSlackBlocks(visibleText), [visibleText]);
 
   if (blocks.length === 0) {

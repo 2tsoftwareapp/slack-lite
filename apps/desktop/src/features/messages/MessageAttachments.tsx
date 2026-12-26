@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  Check,
-  Download,
-  ExternalLink,
-  Eye,
-  FileAudio,
-  FileCode2,
-  FileSpreadsheet,
-  FileText,
-  FileVideo,
-  Image as ImageIcon,
-  Loader2,
-} from "lucide-react";
+import { AlertCircle, Check, Download, ExternalLink, Eye, Loader2 } from "lucide-react";
 import { runAsyncAction, type AsyncState } from "@/lib/asyncState";
 import { openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
 import { formatFileSize } from "@/components/ui";
-import { classifyFileKind, type PreviewFileKind } from "@/features/files/fileKind";
+import { classifyFileKind } from "@/features/files/fileKind";
+import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
+import { InlineImagePreview } from "@/features/files/InlineImagePreview";
 import { SlackMessageText } from "./SlackMessageText";
 import type { MessageAttachment, MessageFile } from "@/types";
 
@@ -27,24 +16,6 @@ interface MessageAttachmentsProps {
   files: MessageFile[];
   attachments: MessageAttachment[];
   highlightTokens?: string[];
-}
-
-function FileKindIcon({ kind }: { kind: PreviewFileKind }) {
-  switch (kind) {
-    case "image":
-      return <ImageIcon className="h-5 w-5 shrink-0 text-[var(--sl-link)]" />;
-    case "spreadsheet":
-      return <FileSpreadsheet className="h-5 w-5 shrink-0 text-[var(--sl-presence-online)]" />;
-    case "audio":
-      return <FileAudio className="h-5 w-5 shrink-0 text-[var(--sl-link)]" />;
-    case "video":
-      return <FileVideo className="h-5 w-5 shrink-0 text-[var(--sl-link)]" />;
-    case "markdown":
-    case "text":
-      return <FileCode2 className="h-5 w-5 shrink-0 text-[var(--sl-text-secondary)]" />;
-    default:
-      return <FileText className="h-5 w-5 shrink-0 text-[var(--sl-text-muted)]" />;
-  }
 }
 
 export function MessageAttachments({
@@ -81,6 +52,7 @@ export function MessageAttachments({
         if (!mountedRef.current) return;
         setDownloadedPath((prev) => ({ ...prev, [file.id]: saved.path }));
         setDownloadStates((prev) => ({ ...prev, [file.id]: next }));
+        void tauriApi.revealInFileManager(saved.path);
       },
       onError: (_err, next) => {
         if (mountedRef.current) setDownloadStates((prev) => ({ ...prev, [file.id]: next }));
@@ -91,7 +63,7 @@ export function MessageAttachments({
   return (
     <div className="mt-2 space-y-2">
       {files.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start gap-2">
           {files.map((file) => {
             const kind = classifyFileKind(file);
             const canPreview = Boolean(file.urlPrivate || file.textPreview);
@@ -99,6 +71,23 @@ export function MessageAttachments({
             const isBusy = dl?.status === "loading";
             const dlError = dl?.status === "error" ? dl.error?.message : null;
             const savedTo = downloadedPath[file.id];
+
+            const hasInlineThumb =
+              (kind === "image" && Boolean(file.thumbUrl || file.urlPrivate)) ||
+              ((kind === "pdf" || kind === "word" || kind === "spreadsheet" || kind === "pptx") &&
+                Boolean(file.thumbUrl));
+
+            if (hasInlineThumb) {
+              return (
+                <InlineImagePreview
+                  key={file.id}
+                  workspaceId={workspaceId}
+                  file={file}
+                  onPreview={() => setPreviewFile(file)}
+                  onDownload={() => void handleDownload(file)}
+                />
+              );
+            }
 
             return (
               <div
@@ -150,10 +139,14 @@ export function MessageAttachments({
                         dlError
                           ? `Failed: ${dlError} — click to retry`
                           : savedTo
-                            ? `Saved to ${savedTo}`
+                            ? `Saved to ${savedTo} — click to reveal`
                             : `Download ${file.name}`
                       }
-                      onClick={() => void handleDownload(file)}
+                      onClick={() =>
+                        savedTo
+                          ? void tauriApi.revealInFileManager(savedTo)
+                          : void handleDownload(file)
+                      }
                       disabled={isBusy}
                       className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] disabled:opacity-50"
                     >

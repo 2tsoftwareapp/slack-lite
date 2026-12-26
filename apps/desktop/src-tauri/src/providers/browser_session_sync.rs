@@ -141,6 +141,15 @@ impl BrowserSessionProvider {
         };
 
         self.db.upsert_messages(&page.messages).await?;
+        if is_latest_page {
+            if let Some(oldest_live) = page.messages.first() {
+                let live_ts: Vec<String> = page.messages.iter().map(|m| m.ts.clone()).collect();
+                let _ = self
+                    .db
+                    .prune_stale_root_messages(workspace_id, channel_id, &oldest_live.ts, &live_ts)
+                    .await;
+            }
+        }
         if let Some(latest) = page.messages.last() {
             let _ = self
                 .db

@@ -160,6 +160,32 @@ pub async fn search_local_messages(
         .await
 }
 
+fn sanitize_download_name(file_name: &str) -> String {
+    let cleaned: String = file_name
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_start_matches('.');
+    if trimmed.is_empty() {
+        "attachment".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn slacklite_downloads_dir() -> PathBuf {
+    dirs::download_dir()
+        .or_else(dirs::home_dir)
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("SlackLite")
+}
+
 #[tauri::command]
 pub async fn download_file(
     workspace_id: String,
@@ -167,28 +193,52 @@ pub async fn download_file(
     file_name: String,
     state: State<'_, AppState>,
 ) -> AppResult<DownloadedFile> {
-    let safe_name: String = file_name
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ' ') {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    let downloads_dir = dirs::download_dir()
-        .or_else(dirs::home_dir)
-        .unwrap_or_else(|| PathBuf::from("."));
-    let destination = downloads_dir.join("SlackLite").join(if safe_name.trim().is_empty() {
-        "attachment".to_string()
-    } else {
-        safe_name
-    });
+    let destination = slacklite_downloads_dir().join(sanitize_download_name(&file_name));
     state
         .provider
         .download_file(&workspace_id, &file_url, &destination)
         .await
+}
+
+#[tauri::command]
+pub async fn reveal_in_file_manager(path: String) -> AppResult<()> {
+    let target = PathBuf::from(path.trim());
+    let allowed_root = slacklite_downloads_dir()
+        .canonicalize()
+        .map_err(|e| crate::error::AppError::Internal(format!("Downloads folder missing: {e}")))?;
+    let canonical = target
+        .canonicalize()
+        .map_err(|e| crate::error::AppError::Internal(format!("File not found: {e}")))?;
+    if !canonical.starts_with(&allowed_root) {
+        return Err(crate::error::AppError::Internal(
+            "Refused to reveal file outside SlackLite downloads folder.".into(),
+        ));
+    }
+
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open")
+        .args(["-R", &canonical.to_string_lossy()])
+        .status();
+
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("explorer")
+        .arg(format!("/select,{}", canonical.to_string_lossy()))
+        .status();
+
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+    let status = std::process::Command::new("xdg-open")
+        .arg(canonical.parent().unwrap_or(&allowed_root))
+        .status();
+
+    match status {
+        Ok(s) if s.success() => Ok(()),
+        Ok(s) => Err(crate::error::AppError::Internal(format!(
+            "File manager exited with status {s}"
+        ))),
+        Err(e) => Err(crate::error::AppError::Internal(format!(
+            "Could not open file manager: {e}"
+        ))),
+    }
 }
 
 #[tauri::command]

@@ -175,10 +175,7 @@ impl BrowserSessionProvider {
             .await;
 
         match live_result {
-            Ok(results) => {
-                self.db.upsert_messages(&results).await?;
-                Ok(results)
-            }
+            Ok(results) => Ok(results),
             Err(err) if is_offline_error(&err) => {
                 self.db.search_cached_messages(workspace_id, query, 100).await
             }

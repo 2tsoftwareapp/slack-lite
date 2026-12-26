@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseSlackText, splitSlackBlocks } from "./slackFormat";
+import { closeTruncatedCodeFence, parseSlackText, splitSlackBlocks } from "./slackFormat";
 import { formatReactionLabel } from "./slackEmoji";
 
 describe("parseSlackText", () => {
@@ -33,6 +33,28 @@ describe("parseSlackText", () => {
     expect(splitSlackBlocks("&gt; quoted line\nregular reply")).toEqual([
       { kind: "quote", content: "quoted line" },
       { kind: "paragraph", content: "regular reply" },
+    ]);
+  });
+
+  test("keeps code blocks intact when truncated or containing list/quote lines", () => {
+    const truncated = closeTruncatedCodeFence("TC cần sửa lại\n```■ SC17021\n- item 1");
+    const blocks = splitSlackBlocks(truncated);
+    expect(blocks).toHaveLength(1);
+    expect(parseSlackText(blocks[0].content)).toEqual([
+      { type: "text", value: "TC cần sửa lại\n" },
+      { type: "codeblock", value: "■ SC17021\n- item 1" },
+    ]);
+
+    // Single-line code block followed by a quote must not swallow the quote
+    expect(splitSlackBlocks("```inline```\n> quote after")).toEqual([
+      { kind: "paragraph", content: "```inline```" },
+      { kind: "quote", content: "quote after" },
+    ]);
+
+    // Snake_case identifiers must not turn into italics
+    expect(parseSlackText("check foo_bar_baz and _italic_")).toEqual([
+      { type: "text", value: "check foo_bar_baz and " },
+      { type: "italic", value: "italic" },
     ]);
   });
 

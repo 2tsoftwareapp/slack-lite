@@ -27,9 +27,18 @@ export function unescapeSlackEntities(raw: string): string {
 }
 
 /**
+ * If a message was truncated mid-code-block (odd number of ``` fences),
+ * closes the open fence so the visible slice still renders as a code block.
+ */
+export function closeTruncatedCodeFence(raw: string): string {
+  const count = (raw.match(/```/g) ?? []).length;
+  return count % 2 === 1 ? `${raw}\n\`\`\`` : raw;
+}
+
+/**
  * Splits a Slack message into paragraphs, `&gt; ` / `> ` blockquotes,
  * bulleted lists (`• `, `- `, `* `), and ordered lists (`1. `),
- * keeping fenced code blocks intact.
+ * keeping fenced code blocks intact even when fences share a line with text.
  */
 export function splitSlackBlocks(raw: string): SlackBlock[] {
   if (!raw) return [];
@@ -38,15 +47,16 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
   let inCodeFence = false;
 
   for (const line of lines) {
-    const trimmed = line.trim();
-    if (trimmed.startsWith("```")) {
+    const fenceCount = (line.match(/```/g) ?? []).length;
+    const isCodeLine = inCodeFence || fenceCount > 0;
+    if (fenceCount % 2 === 1) {
       inCodeFence = !inCodeFence;
     }
 
     let kind: SlackBlock["kind"] = "paragraph";
     let content = line;
 
-    if (!inCodeFence) {
+    if (!isCodeLine) {
       const quoteMatch = line.match(/^(?:&gt;|>)\s?(.*)$/);
       const bulletMatch = !quoteMatch ? line.match(/^\s*(?:•|-|\*)\s+(.+)$/) : null;
       const orderedMatch =
@@ -76,7 +86,7 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
 }
 
 const TOKEN_PATTERN =
-  /```([\s\S]*?)```|`([^`\n]+)`|<(https?:\/\/[^|>\s]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|\*([^*\n]+)\*|_([^_\n]+)_|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
+  /```([\s\S]*?)```|`([^`\n]+)`|<(https?:\/\/[^|>\s]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|\*([^*\n]+)\*|(?<![A-Za-z0-9])_([^_\n]+)_(?![A-Za-z0-9])|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
 
 export function parseSlackText(raw: string): SlackToken[] {
   if (!raw) return [];

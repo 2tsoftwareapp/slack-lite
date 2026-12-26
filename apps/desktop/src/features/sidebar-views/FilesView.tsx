@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Download, FileText, Image as ImageIcon, Loader2, Search } from "lucide-react";
+import { Check, Download, Loader2, MessageSquare, Search } from "lucide-react";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useAppStore } from "@/stores/useAppStore";
 import { tauriApi } from "@/services/tauri";
 import { formatFileSize, formatSlackDate } from "@/components/ui";
 import { normalizeText } from "@/lib/searchHits";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { classifyFileKind } from "@/features/files/fileKind";
+import { FileKindIcon } from "@/features/files/FileKindIcon";
+import { FilePreviewModal } from "@/features/files/FilePreviewModal";
+import type { MessageFile } from "@/types";
 
 export function FilesView() {
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
@@ -14,6 +18,7 @@ export function FilesView() {
 
   const [filter, setFilter] = useState("");
   const [savedIds, setSavedIds] = useState<Record<string, string>>({});
+  const [previewFile, setPreviewFile] = useState<MessageFile | null>(null);
 
   const filesReq = useAsyncAction({
     key: "sidebar:files",
@@ -28,6 +33,7 @@ export function FilesView() {
     task: async (args: { wsId: string; id: string; url: string; name: string }) => {
       const saved = await tauriApi.downloadFile(args.wsId, args.url, args.name);
       setSavedIds((prev) => ({ ...prev, [args.id]: saved.path }));
+      void tauriApi.revealInFileManager(saved.path);
       return saved;
     },
   });
@@ -76,24 +82,21 @@ export function FilesView() {
         ) : (
           <div className="mx-auto max-w-3xl space-y-2">
             {items.map((item) => {
-              const isImg = item.file.mimetype?.startsWith("image/");
+              const kind = classifyFileKind(item.file);
               const conv = channelsById.get(item.channelId);
               const saved = savedIds[item.file.id];
               return (
                 <div
                   key={`${item.messageTs}-${item.file.id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-3 transition-colors hover:border-[var(--sl-link)]/60"
                 >
                   <button
                     type="button"
-                    onClick={() => void openSearchHit(item.channelId, item.messageTs)}
+                    onClick={() => setPreviewFile(item.file)}
+                    title={`Preview ${item.file.name}`}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    {isImg ? (
-                      <ImageIcon className="h-5 w-5 shrink-0 text-[var(--sl-link)]" />
-                    ) : (
-                      <FileText className="h-5 w-5 shrink-0 text-[var(--sl-text-muted)]" />
-                    )}
+                    <FileKindIcon kind={kind} />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-[var(--sl-text-primary)]">
                         {item.file.title || item.file.name}
@@ -110,34 +113,54 @@ export function FilesView() {
                       </p>
                     </div>
                   </button>
-                  {item.file.urlPrivate && activeWorkspaceId && (
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
-                      disabled={downloadReq.loading}
-                      title={saved ? `Saved to ${saved}` : `Download ${item.file.name}`}
-                      onClick={() =>
-                        void downloadReq.run({
-                          wsId: activeWorkspaceId,
-                          id: item.file.id,
-                          url: item.file.urlPrivate!,
-                          name: item.file.name,
-                        })
-                      }
-                      className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)]"
+                      title="Jump to message"
+                      onClick={() => void openSearchHit(item.channelId, item.messageTs)}
+                      className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-link)]"
                     >
-                      {saved ? (
-                        <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" />
-                      )}
+                      <MessageSquare className="h-3.5 w-3.5" />
                     </button>
-                  )}
+                    {item.file.urlPrivate && activeWorkspaceId && (
+                      <button
+                        type="button"
+                        disabled={downloadReq.loading}
+                        title={saved ? `Saved to ${saved} — click to reveal` : `Download ${item.file.name}`}
+                        onClick={() =>
+                          saved
+                            ? void tauriApi.revealInFileManager(saved)
+                            : void downloadReq.run({
+                                wsId: activeWorkspaceId,
+                                id: item.file.id,
+                                url: item.file.urlPrivate!,
+                                name: item.file.name,
+                              })
+                        }
+                        className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)]"
+                      >
+                        {saved ? (
+                          <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
         )}
       </div>
+
+      {previewFile && activeWorkspaceId && (
+        <FilePreviewModal
+          workspaceId={activeWorkspaceId}
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+        />
+      )}
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { Loader2 } from "lucide-react";
 import { formatSlackDate } from "@/components/ui";
 import type { Message } from "@/types";
 import { MessageItem } from "./MessageItem";
@@ -62,6 +63,8 @@ export function MessageList({
   const prevFirstTsRef = useRef<string | null>(null);
   const prevLastTsRef = useRef<string | null>(null);
   const prevLengthRef = useRef<number>(0);
+  const autoLoadArmedRef = useRef(false);
+  const lastAutoLoadKeyRef = useRef<string | null>(null);
 
   const virtualizer = useVirtualizer({
     count: messages.length,
@@ -94,6 +97,10 @@ export function MessageList({
     const firstTs = messages[0]?.ts ?? null;
     const lastTs = messages[messages.length - 1]?.ts ?? null;
     const channelChanged = prevChannelRef.current !== channelId;
+    if (channelChanged) {
+      autoLoadArmedRef.current = false;
+      lastAutoLoadKeyRef.current = null;
+    }
     const prependedOlder =
       !channelChanged &&
       prevFirstTsRef.current !== null &&
@@ -117,6 +124,13 @@ export function MessageList({
     prevFirstTsRef.current = firstTs;
     prevLastTsRef.current = lastTs;
     prevLengthRef.current = messages.length;
+
+    if (channelChanged) {
+      const raf = window.requestAnimationFrame(() => {
+        autoLoadArmedRef.current = true;
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
   }, [
     channelId,
     focusMessageTs,
@@ -132,6 +146,20 @@ export function MessageList({
     if (!el) return;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     onDistanceFromBottomChange(distance > 260);
+
+    if (
+      autoLoadArmedRef.current &&
+      messagesHasMore &&
+      !loadingMore &&
+      el.scrollTop < 160 &&
+      el.scrollHeight > el.clientHeight
+    ) {
+      const loadKey = `${channelId}:${messagesCursor ?? "__initial__"}:${messages.length}`;
+      if (lastAutoLoadKeyRef.current !== loadKey) {
+        lastAutoLoadKeyRef.current = loadKey;
+        onLoadMore();
+      }
+    }
   };
 
   const dateOptions = useMemo<DateJumpOption[]>(() => {
@@ -159,19 +187,23 @@ export function MessageList({
   return (
     <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto py-3">
       {messagesHasMore && (
-        <div className="mb-3 flex justify-center">
-          <button
-            type="button"
-            onClick={onLoadMore}
-            disabled={loadingMore}
-            className="rounded-full border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3.5 py-1 text-xs font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
-          >
-            {loadingMore
-              ? "Loading older messages..."
-              : messagesCursor?.startsWith("local:")
-                ? "Load older archived messages (local DB)"
-                : "Load older messages"}
-          </button>
+        <div className="mb-2 flex justify-center py-1">
+          {loadingMore ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-[var(--sl-text-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--sl-link)]" />
+              Loading older messages...
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onLoadMore}
+              className="rounded-full border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-3 py-0.5 text-[11px] font-medium text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+            >
+              {messagesCursor?.startsWith("local:")
+                ? "Scroll up for older archived messages"
+                : "Scroll up for older messages"}
+            </button>
+          )}
         </div>
       )}
 

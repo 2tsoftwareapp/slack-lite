@@ -3,20 +3,26 @@ import type { MessageFile } from "@/types";
 export type PreviewFileKind =
   | "image"
   | "pdf"
+  | "word"
   | "spreadsheet"
+  | "pptx"
   | "markdown"
+  | "html"
   | "audio"
   | "video"
   | "text"
   | "other";
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico", "avif"]);
+const WORD_EXTS = new Set(["docx", "doc", "odt", "rtf"]);
 const SPREADSHEET_EXTS = new Set(["xlsx", "xls", "xlsm", "xlsb", "ods", "csv", "tsv"]);
+const PPTX_EXTS = new Set(["pptx", "ppt", "odp"]);
 const MARKDOWN_EXTS = new Set(["md", "markdown", "mdx"]);
+const HTML_EXTS = new Set(["html", "htm", "xhtml"]);
 const AUDIO_EXTS = new Set(["mp3", "wav", "ogg", "m4a", "aac", "flac", "opus"]);
 const VIDEO_EXTS = new Set(["mp4", "webm", "mov", "m4v", "ogv"]);
 const TEXT_EXTS = new Set([
-  "txt", "log", "json", "jsonl", "yaml", "yml", "toml", "xml", "html", "htm", "css", "scss",
+  "txt", "log", "json", "jsonl", "yaml", "yml", "toml", "xml", "css", "scss",
   "js", "mjs", "cjs", "jsx", "ts", "tsx", "rs", "py", "go", "java", "kt", "swift", "c", "h",
   "cpp", "hpp", "cs", "rb", "php", "sh", "bash", "zsh", "sql", "env", "ini", "conf", "cfg",
   "diff", "patch", "dockerfile", "makefile", "gitignore", "properties",
@@ -38,6 +44,14 @@ export function classifyFileKind(
   if (mime.startsWith("image/") || IMAGE_EXTS.has(ext) || IMAGE_EXTS.has(ft)) return "image";
   if (mime === "application/pdf" || ext === "pdf" || ft === "pdf") return "pdf";
   if (
+    WORD_EXTS.has(ext) ||
+    WORD_EXTS.has(ft) ||
+    mime.includes("wordprocessingml") ||
+    mime === "application/msword"
+  ) {
+    return "word";
+  }
+  if (
     SPREADSHEET_EXTS.has(ext) ||
     SPREADSHEET_EXTS.has(ft) ||
     mime.includes("spreadsheet") ||
@@ -47,8 +61,19 @@ export function classifyFileKind(
   ) {
     return "spreadsheet";
   }
+  if (
+    PPTX_EXTS.has(ext) ||
+    PPTX_EXTS.has(ft) ||
+    mime.includes("presentationml") ||
+    mime.includes("powerpoint")
+  ) {
+    return "pptx";
+  }
   if (MARKDOWN_EXTS.has(ext) || MARKDOWN_EXTS.has(ft) || mime === "text/markdown") {
     return "markdown";
+  }
+  if (HTML_EXTS.has(ext) || HTML_EXTS.has(ft) || mime === "text/html" || mime === "application/xhtml+xml") {
+    return "html";
   }
   if (mime.startsWith("audio/") || AUDIO_EXTS.has(ext) || AUDIO_EXTS.has(ft)) return "audio";
   if (mime.startsWith("video/") || VIDEO_EXTS.has(ext) || VIDEO_EXTS.has(ft)) return "video";

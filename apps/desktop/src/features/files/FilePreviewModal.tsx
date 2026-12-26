@@ -1,6 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, Download, FileAudio, FileText, Loader2, X, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Download,
+  FileAudio,
+  FileText,
+  FolderOpen,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  RotateCw,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { formatFileSize } from "@/components/ui";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
@@ -12,7 +26,10 @@ import {
   decodeBytesToText,
   resolvePreviewMime,
 } from "./fileKind";
+import { DocxPreview } from "./DocxPreview";
+import { HtmlPreview } from "./HtmlPreview";
 import { MarkdownPreview } from "./MarkdownPreview";
+import { PptxPreview } from "./PptxPreview";
 import { SpreadsheetPreview } from "./SpreadsheetPreview";
 import { TextPreview } from "./TextPreview";
 
@@ -29,8 +46,11 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [savedPath, setSavedPath] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: onClose });
 
@@ -84,22 +104,32 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file, kind, workspaceId]);
+  }, [file, kind, reloadNonce, workspaceId]);
 
   const textContent = useMemo(() => {
     if (!bytes) return file.textPreview ?? "";
-    if (kind === "markdown" || kind === "text") return decodeBytesToText(bytes);
+    if (kind === "markdown" || kind === "html" || kind === "text") return decodeBytesToText(bytes);
     return "";
   }, [bytes, file.textPreview, kind]);
 
   const handleDownload = async () => {
     if (!file.urlPrivate || downloading) return;
+    if (savedPath) {
+      void tauriApi.revealInFileManager(savedPath);
+      return;
+    }
     setDownloading(true);
+    setDownloadError(null);
     try {
       const saved = await tauriApi.downloadFile(workspaceId, file.urlPrivate, file.name);
       setSavedPath(saved.path);
-    } catch {
-      // Best-effort download.
+      void tauriApi.revealInFileManager(saved.path);
+    } catch (err) {
+      const msg =
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message: unknown }).message)
+          : "Download failed";
+      setDownloadError(msg);
     } finally {
       setDownloading(false);
     }
@@ -107,12 +137,20 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
 
   const modal = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-6 backdrop-blur-[2px]"
+      className={`fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-[2px] ${
+        fullscreen ? "p-0" : "p-3"
+      }`}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!fullscreen && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] shadow-2xl">
+      <div
+        className={`flex flex-col overflow-hidden border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] shadow-2xl ${
+          fullscreen
+            ? "h-screen w-screen rounded-none border-0"
+            : "h-[92vh] w-[94vw] max-w-7xl rounded-xl border"
+        }`}
+      >
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-2.5">
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold text-[var(--sl-text-primary)]">
@@ -135,9 +173,27 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
                 {zoomed ? <ZoomOut className="h-4 w-4" /> : <ZoomIn className="h-4 w-4" />}
               </button>
             )}
+            <button
+              type="button"
+              title="Reload preview"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              disabled={loading}
+              className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] disabled:opacity-40"
+            >
+              <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              title={fullscreen ? "Exit full screen" : "Full screen"}
+              onClick={() => setFullscreen((v) => !v)}
+              className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)]"
+            >
+              {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
             {file.urlPrivate && (
               <button
                 type="button"
+                title={savedPath ? `Show in folder (${savedPath})` : `Download ${file.name}`}
                 onClick={() => void handleDownload()}
                 disabled={downloading}
                 className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
@@ -145,11 +201,11 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
                 {downloading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : savedPath ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
+                  <FolderOpen className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
                 ) : (
                   <Download className="h-3.5 w-3.5" />
                 )}
-                {savedPath ? "Saved" : "Download"}
+                {savedPath ? "Show in folder" : "Download"}
               </button>
             )}
             <button
@@ -162,6 +218,39 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
             </button>
           </div>
         </header>
+
+        {(savedPath || downloadError) && (
+          <div
+            className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--sl-canvas-border)] px-4 py-1.5 text-xs"
+            style={{
+              backgroundColor: downloadError ? "var(--sl-danger-bg)" : "var(--sl-canvas-surface)",
+              color: downloadError ? "var(--sl-danger-text)" : "var(--sl-text-secondary)",
+            }}
+          >
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+              {downloadError ? (
+                <>
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{downloadError}</span>
+                </>
+              ) : (
+                <>
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sl-presence-online)]" />
+                  <span className="truncate">Saved to {savedPath}</span>
+                </>
+              )}
+            </span>
+            {savedPath && (
+              <button
+                type="button"
+                onClick={() => void tauriApi.revealInFileManager(savedPath)}
+                className="shrink-0 font-semibold text-[var(--sl-link)] hover:underline"
+              >
+                Reveal
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="relative flex-1 overflow-hidden bg-[var(--sl-canvas-bg)]">
           {loading ? (
@@ -184,6 +273,7 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
             </div>
           ) : kind === "pdf" && blobUrl ? (
             <iframe
+              key={reloadNonce}
               src={blobUrl}
               title={file.title || file.name}
               className="h-full w-full border-0"
@@ -200,10 +290,16 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
             <div className="flex h-full items-center justify-center bg-black p-4">
               <video controls src={blobUrl} className="max-h-full max-w-full rounded" />
             </div>
+          ) : kind === "word" && bytes ? (
+            <DocxPreview bytes={bytes} fileName={file.name} />
+          ) : kind === "pptx" && bytes ? (
+            <PptxPreview bytes={bytes} fileName={file.name} />
           ) : kind === "spreadsheet" && bytes ? (
-            <SpreadsheetPreview bytes={bytes} />
+            <SpreadsheetPreview bytes={bytes} fileName={file.name} />
           ) : kind === "markdown" ? (
             <MarkdownPreview text={textContent} />
+          ) : kind === "html" ? (
+            <HtmlPreview text={textContent} fileName={file.name} reloadKey={reloadNonce} />
           ) : kind === "text" ? (
             <TextPreview text={textContent} fileName={file.name} />
           ) : (

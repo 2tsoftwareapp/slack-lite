@@ -108,6 +108,7 @@ impl LocalDatabase {
                    reactions_json, files_json, attachments_json, created_at
             FROM messages
             WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (thread_ts IS NULL OR thread_ts = ts)
             ORDER BY CAST(ts AS REAL) DESC
             LIMIT ?3
             "#,
@@ -139,6 +140,7 @@ impl LocalDatabase {
                    reactions_json, files_json, attachments_json, created_at
             FROM messages
             WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (thread_ts IS NULL OR thread_ts = ts)
               AND CAST(ts AS REAL) < CAST(?3 AS REAL)
             ORDER BY CAST(ts AS REAL) DESC
             LIMIT ?4
@@ -166,6 +168,7 @@ impl LocalDatabase {
             r#"
             SELECT COUNT(*) FROM messages
             WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (thread_ts IS NULL OR thread_ts = ts)
               AND CAST(ts AS REAL) < CAST(?3 AS REAL)
             "#,
         )
@@ -187,6 +190,7 @@ impl LocalDatabase {
             r#"
             SELECT COUNT(*) FROM messages
             WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (thread_ts IS NULL OR thread_ts = ts)
               AND CAST(ts AS REAL) > CAST(?3 AS REAL)
             "#,
         )
@@ -215,6 +219,7 @@ impl LocalDatabase {
                    reactions_json, files_json, attachments_json, created_at
             FROM messages
             WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (thread_ts IS NULL OR thread_ts = ts OR ts = ?3)
               AND CAST(ts AS REAL) <= CAST(?3 AS REAL)
             ORDER BY CAST(ts AS REAL) DESC
             LIMIT ?4
@@ -234,6 +239,7 @@ impl LocalDatabase {
                    reactions_json, files_json, attachments_json, created_at
             FROM messages
             WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (thread_ts IS NULL OR thread_ts = ts)
               AND CAST(ts AS REAL) > CAST(?3 AS REAL)
             ORDER BY CAST(ts AS REAL) ASC
             LIMIT ?4
@@ -266,6 +272,57 @@ impl LocalDatabase {
         .bind(ts)
         .execute(&self.pool)
         .await?;
+        Ok(())
+    }
+
+    /// Removes stale or polluted cached root messages within the live `conversations.history`
+    /// window (`ts >= oldest_live_ts`) that are not present in Slack's authoritative live page.
+    /// Preserves older (>90-day) archived messages (`ts < oldest_live_ts`) and thread replies.
+    pub async fn prune_stale_root_messages(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        oldest_live_ts: &str,
+        live_ts: &[String],
+    ) -> AppResult<()> {
+        let rows = sqlx::query(
+            r#"
+            SELECT ts FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (thread_ts IS NULL OR thread_ts = ts)
+              AND CAST(ts AS REAL) >= CAST(?3 AS REAL)
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(oldest_live_ts)
+        .fetch_all(&self.pool)
+        .await?;
+
+        let live_set: std::collections::HashSet<&str> =
+            live_ts.iter().map(String::as_str).collect();
+        let stale: Vec<String> = rows
+            .into_iter()
+            .map(|r| r.get::<String, _>("ts"))
+            .filter(|ts| !live_set.contains(ts.as_str()))
+            .collect();
+
+        if stale.is_empty() {
+            return Ok(());
+        }
+
+        let mut tx = self.pool.begin().await?;
+        for ts in stale {
+            sqlx::query(
+                "DELETE FROM messages WHERE workspace_id = ?1 AND channel_id = ?2 AND ts = ?3",
+            )
+            .bind(workspace_id)
+            .bind(channel_id)
+            .bind(ts)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
         Ok(())
     }
 

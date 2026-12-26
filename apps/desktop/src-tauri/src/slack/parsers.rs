@@ -112,6 +112,9 @@ pub fn parse_message(
         .and_then(|sec| sec.parse::<i64>().ok())
         .unwrap_or(0);
 
+    let thread_ts = non_empty_str(item.get("thread_ts"))
+        .or_else(|| extract_permalink_thread_ts(item.get("permalink")));
+
     Some(Message {
         workspace_id: workspace_id.to_string(),
         channel_id: channel_id.to_string(),
@@ -120,7 +123,7 @@ pub fn parse_message(
         user_name,
         avatar_url,
         text,
-        thread_ts: non_empty_str(item.get("thread_ts")),
+        thread_ts,
         reply_count: item.get("reply_count").and_then(Value::as_i64).unwrap_or(0),
         edited_ts: non_empty_str(item.pointer("/edited/ts")),
         deleted: false,
@@ -135,6 +138,16 @@ fn non_empty_str(val: Option<&Value>) -> Option<String> {
     val.and_then(Value::as_str)
         .filter(|s| !s.trim().is_empty())
         .map(str::to_string)
+}
+
+fn extract_permalink_thread_ts(val: Option<&Value>) -> Option<String> {
+    let raw = val.and_then(Value::as_str)?;
+    let parsed = url::Url::parse(raw).ok()?;
+    parsed
+        .query_pairs()
+        .find(|(k, _)| k == "thread_ts")
+        .map(|(_, v)| v.into_owned())
+        .filter(|s| !s.trim().is_empty())
 }
 
 fn resolve_user_mentions(raw: &str, users: &HashMap<String, CachedUser>) -> String {

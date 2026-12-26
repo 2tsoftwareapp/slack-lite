@@ -167,6 +167,9 @@ export const tauriApi = {
   downloadFile: (workspaceId: string, fileUrl: string, fileName: string) =>
     invokeRust<DownloadedFile>("download_file", { workspaceId, fileUrl, fileName }),
 
+  revealInFileManager: (path: string) =>
+    invokeRust<void>("reveal_in_file_manager", { path }),
+
   fetchFilePreview: (workspaceId: string, fileUrl: string) =>
     invokeRust<FilePreviewData>("fetch_file_preview", { workspaceId, fileUrl }),
 

@@ -137,7 +137,9 @@ impl SlackApiClient {
                 .map_err(|e| AppError::Internal(format!("Failed to create download dir: {e}")))?;
         }
 
-        let part_path = destination_path.with_extension("part");
+        let mut part_os = destination_path.as_os_str().to_os_string();
+        part_os.push(".part");
+        let part_path = std::path::PathBuf::from(part_os);
         fs::write(&part_path, &bytes)
             .await
             .map_err(|e| AppError::Internal(format!("Failed writing file: {e}")))?;
