@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod blocks;
+mod blocks_table;
 pub mod channel_extras;
 pub mod client;
 pub mod conversations;

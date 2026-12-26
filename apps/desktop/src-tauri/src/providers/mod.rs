@@ -1,6 +1,7 @@
 pub mod browser_session;
 mod browser_session_client;
 mod browser_session_extras;
+mod browser_session_mutations;
 mod browser_session_queries;
 mod browser_session_sidebar;
 mod browser_session_sync;

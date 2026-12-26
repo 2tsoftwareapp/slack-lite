@@ -74,30 +74,8 @@ impl SlackProvider for BrowserSessionProvider {
         text: &str,
         thread_ts: Option<String>,
     ) -> AppResult<Message> {
-        let msg = self
-            .with_client(workspace_id, |client| {
-                let thread = thread_ts.clone();
-                async move {
-                    let users = self.ensure_users(workspace_id, &client, false).await?;
-                    client
-                        .post_message(workspace_id, channel_id, text, thread.as_deref(), &users)
-                        .await
-                }
-            })
-            .await?;
-
-        self.db.upsert_messages(std::slice::from_ref(&msg)).await?;
-        let _ = self
-            .db
-            .touch_conversation_latest_ts(workspace_id, channel_id, &msg.ts)
-            .await;
-        if let Some(ref parent_ts) = thread_ts {
-            let _ = self
-                .db
-                .increment_parent_reply_count(workspace_id, channel_id, parent_ts)
-                .await;
-        }
-        Ok(msg)
+        self.send_message_live(workspace_id, channel_id, text, thread_ts)
+            .await
     }
 
     async fn edit_message(
@@ -107,29 +85,8 @@ impl SlackProvider for BrowserSessionProvider {
         ts: &str,
         text: &str,
     ) -> AppResult<Message> {
-        let msg = self
-            .with_client(workspace_id, |client| async move {
-                let users = self.ensure_users(workspace_id, &client, false).await?;
-                client
-                    .update_message(workspace_id, channel_id, ts, text, &users)
-                    .await
-            })
-            .await?;
-        let updated = self
-            .db
-            .update_message_text(
-                workspace_id,
-                channel_id,
-                ts,
-                &msg.text,
-                msg.edited_ts.as_deref(),
-            )
-            .await?;
-        if let Some(preserved) = updated {
-            return Ok(preserved);
-        }
-        self.db.upsert_messages(std::slice::from_ref(&msg)).await?;
-        Ok(msg)
+        self.edit_message_live(workspace_id, channel_id, ts, text)
+            .await
     }
 
     async fn delete_message(
@@ -138,14 +95,7 @@ impl SlackProvider for BrowserSessionProvider {
         channel_id: &str,
         ts: &str,
     ) -> AppResult<()> {
-        self.with_client(workspace_id, |client| async move {
-            client.delete_message(channel_id, ts).await
-        })
-        .await?;
-        self.db
-            .mark_message_deleted(workspace_id, channel_id, ts)
-            .await?;
-        Ok(())
+        self.delete_message_live(workspace_id, channel_id, ts).await
     }
 
     async fn add_reaction(
