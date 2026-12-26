@@ -275,6 +275,15 @@ export interface SlackConnectInvite {
   dateCreated: number | null;
 }
 
+export interface UserGroup {
+  id: string;
+  name: string;
+  handle: string;
+  description: string | null;
+  userCount: number;
+  userIds: string[];
+}
+
 export interface UserDndInfo {
   dndEnabled: boolean;
   snoozeEnabled: boolean;

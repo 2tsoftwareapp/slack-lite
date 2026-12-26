@@ -3,6 +3,7 @@ import { HighlightedText } from "@/features/search/HighlightedText";
 import { openExternalUrl } from "@/lib/externalLink";
 import { parseSlackText } from "@/lib/slackFormat";
 import { CodeBlockCard } from "./CodeBlockCard";
+import { SubteamPill } from "./SubteamPill";
 
 interface SlackInlineTokensProps {
   text: string;
@@ -87,6 +88,8 @@ export function SlackInlineTokens({ text, highlightTokens, customEmojis }: Slack
                 {renderText(token.label)}
               </span>
             );
+          case "subteam":
+            return <SubteamPill key={idx} id={token.id} label={token.label} />;
           case "mention":
           case "channel":
             return (

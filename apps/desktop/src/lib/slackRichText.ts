@@ -54,6 +54,8 @@ function inlineMrkdwnToHtml(
           const id = tok.label.replace(/^@/, "");
           return buildChipHtml(`<!${id}>`, tok.label, "broadcast");
         }
+        case "subteam":
+          return buildChipHtml(`<!subteam^${tok.id}|${tok.label}>`, tok.label, "mention");
         case "mention":
           return buildChipHtml(`<@${tok.label.replace(/^@/, "")}>`, tok.label, "mention");
         case "channel":

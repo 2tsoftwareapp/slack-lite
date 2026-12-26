@@ -2,7 +2,7 @@ import { AtSign, Hash, Lock, Slash } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
 import { searchSlackEmojis } from "@/lib/slackEmoji";
 import { SLASH_COMMANDS, type SuggestTrigger } from "@/lib/composerSuggest";
-import type { Conversation, WorkspaceUser } from "@/types";
+import type { Conversation, UserGroup, WorkspaceUser } from "@/types";
 
 export interface SuggestItem {
   id: string;
@@ -26,11 +26,27 @@ export function buildSuggestItems(
   users: WorkspaceUser[],
   conversations: Conversation[],
   customEmojis: Record<string, string> | null,
+  userGroups: UserGroup[] = [],
 ): SuggestItem[] {
   const q = trigger.query;
 
   if (trigger.kind === "mention") {
     const broadcasts = BROADCASTS.filter((b) => !q || b.id.includes(q));
+    const groupItems: SuggestItem[] = userGroups
+      .filter(
+        (g) =>
+          !q ||
+          g.handle.toLowerCase().includes(q) ||
+          g.name.toLowerCase().includes(q),
+      )
+      .slice(0, 4)
+      .map((g) => ({
+        id: `ug:${g.id}`,
+        label: `@${g.handle}`,
+        sublabel: `${g.name} · ${g.userCount} members`,
+        replacement: `<!subteam^${g.id}|@${g.handle}> `,
+        isBroadcast: true,
+      }));
     const userItems: SuggestItem[] = users
       .filter((u) => !u.isBot)
       .filter((u) => {
@@ -52,7 +68,7 @@ export function buildSuggestItems(
           iconUrl: u.avatarUrl,
         };
       });
-    return [...broadcasts, ...userItems].slice(0, 10);
+    return [...groupItems, ...broadcasts, ...userItems].slice(0, 10);
   }
 
   if (trigger.kind === "channel") {

@@ -48,6 +48,17 @@ pub struct SlackConnectInvite {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UserGroup {
+    pub id: String,
+    pub name: String,
+    pub handle: String,
+    pub description: Option<String>,
+    pub user_count: i64,
+    pub user_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserDndInfo {
     pub dnd_enabled: bool,
     pub snooze_enabled: bool,

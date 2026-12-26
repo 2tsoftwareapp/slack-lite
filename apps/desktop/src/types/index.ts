@@ -34,6 +34,7 @@ export type {
   StorageMetrics,
   UploadedFileResult,
   UserDndInfo,
+  UserGroup,
   Workspace,
   WorkspaceFileItem,
   WorkspaceUser,

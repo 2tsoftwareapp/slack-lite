@@ -128,6 +128,7 @@ pub fn run() {
             commands::slack_connect::invite_external_to_channel,
             commands::slack_connect::accept_connect_invite,
             commands::slack_connect::decline_connect_invite,
+            commands::user_groups::list_user_groups,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

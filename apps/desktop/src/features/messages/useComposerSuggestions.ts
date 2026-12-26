@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { useFullEmojiReady } from "@/lib/slackEmoji";
+import { useUserGroupsStore } from "@/lib/userGroupsStore";
 import type { SuggestTrigger } from "@/lib/composerSuggest";
 import { buildSuggestItems, type SuggestItem } from "./ComposerSuggestPopover";
-import type { WorkspaceUser } from "@/types";
+import type { UserGroup, WorkspaceUser } from "@/types";
+
+const EMPTY_GROUPS: UserGroup[] = [];
 
 export function useComposerSuggestions(
   workspaceId: string | null,
@@ -15,6 +18,10 @@ export function useComposerSuggestions(
   const [activeIndex, setActiveIndex] = useState(0);
 
   const conversations = useAppStore((s) => s.conversations);
+  const userGroups = useUserGroupsStore((s) =>
+    workspaceId ? (s.byWorkspace[workspaceId] ?? EMPTY_GROUPS) : EMPTY_GROUPS,
+  );
+  const ensureUserGroups = useUserGroupsStore((s) => s.ensureLoaded);
   const customEmojis = useAppStore((s) =>
     workspaceId ? (s.customEmojisByWorkspace[workspaceId] ?? null) : null,
   );
@@ -25,6 +32,7 @@ export function useComposerSuggestions(
       return;
     }
     let cancelled = false;
+    void ensureUserGroups(workspaceId);
     void tauriApi
       .listWorkspaceUsers(workspaceId)
       .then((list) => {
@@ -34,7 +42,7 @@ export function useComposerSuggestions(
     return () => {
       cancelled = true;
     };
-  }, [workspaceId]);
+  }, [workspaceId, ensureUserGroups]);
 
   useEffect(() => {
     setDismissed(false);
@@ -45,8 +53,8 @@ export function useComposerSuggestions(
   const emojiReady = useFullEmojiReady(trigger?.kind === "emoji");
 
   const items = useMemo<SuggestItem[]>(
-    () => (trigger ? buildSuggestItems(trigger, users, conversations, customEmojis) : []),
-    [conversations, customEmojis, emojiReady, trigger, users],
+    () => (trigger ? buildSuggestItems(trigger, users, conversations, customEmojis, userGroups) : []),
+    [conversations, customEmojis, emojiReady, trigger, userGroups, users],
   );
 
   return {

@@ -72,7 +72,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Edit, delete, forward, pin, save, copy text, and copy link actions
 - [x] External `http(s)` and `mailto:` links open in the OS default browser
 - [x] DND notice banner in DM composer (`"User has paused their notifications"`)
-- [ ] **User Groups (`@subteam`)** autocomplete, highlight pills, and member preview popover
+- [x] **User Groups (`@subteam`)** autocomplete (`usergroups.list`), interactive highlight pills (`<!subteam^id|@handle>`), and member preview popover
 - [ ] **Live slash command execution** (`/status`, `/remind`, `/invite`, `/kick`, `/topic`, `/mute`, `/leave`, `/shrug`, `/dnd`, `/collapse`, `/expand`, plus third-party app slash commands)
 - [ ] **Scheduled messages management** (view, edit, reschedule, cancel, or send-now in Drafts & Sent)
 - [ ] **Sent messages history** tab inside Drafts & Sent

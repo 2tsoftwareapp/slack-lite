@@ -9,6 +9,7 @@ export type SlackToken =
   | { type: "codeblock"; value: string }
   | { type: "link"; href: string; label: string }
   | { type: "mention"; label: string }
+  | { type: "subteam"; id: string; label: string }
   | { type: "broadcast"; label: string }
   | { type: "channel"; label: string }
   | { type: "emoji"; value: string }
@@ -106,7 +107,7 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
 }
 
 const TOKEN_PATTERN =
-  /```([\s\S]*?)```|`([^`\n]+)`|<((?:https?:\/\/|mailto:)[^|>\s]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|<([^@#!>\s][^|>\s]*)\|([^>]+)>|\*([^*\n]+)\*|(?<![A-Za-z0-9])_([^_\n]+)_(?![A-Za-z0-9])|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
+  /```([\s\S]*?)```|`([^`\n]+)`|<((?:https?:\/\/|mailto:)[^|>\s]+)(?:\|([^>]+))?>|<!subteam\^([A-Z0-9_]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|([^>]+))?>|<@([A-Z0-9]+)(?:\|([^>]+))?>|<#([A-Z0-9]+)(?:\|([^>]+))?>|<([^@#!>\s][^|>\s]*)\|([^>]+)>|\*([^*\n]+)\*|(?<![A-Za-z0-9])_([^_\n]+)_(?![A-Za-z0-9])|~([^~\n]+)~|:([a-z0-9_+-]+(?:::[a-z0-9_-]+)?):/gi;
 
 export function parseSlackText(raw: string): SlackToken[] {
   if (!raw) return [];
@@ -131,26 +132,33 @@ export function parseSlackText(raw: string): SlackToken[] {
       const label = unescapeSlackEntities(match[4] ?? match[3]);
       tokens.push({ type: "link", href, label });
     } else if (match[5] !== undefined) {
-      tokens.push({ type: "broadcast", label: `@${match[6] ?? match[5]}` });
+      const rawLabel = unescapeSlackEntities(match[6] ?? match[5]);
+      tokens.push({
+        type: "subteam",
+        id: match[5],
+        label: rawLabel.startsWith("@") ? rawLabel : `@${rawLabel}`,
+      });
     } else if (match[7] !== undefined) {
-      tokens.push({ type: "mention", label: `@${match[8] ?? match[7]}` });
+      tokens.push({ type: "broadcast", label: `@${match[8] ?? match[7]}` });
     } else if (match[9] !== undefined) {
-      tokens.push({ type: "channel", label: `#${match[10] ?? match[9]}` });
+      tokens.push({ type: "mention", label: `@${match[10] ?? match[9]}` });
     } else if (match[11] !== undefined) {
-      // Non-HTTP relative link like <.claude/foo.md|plan T_00011>: display label like official Slack
-      tokens.push({ type: "text", value: unescapeSlackEntities(match[12]) });
+      tokens.push({ type: "channel", label: `#${match[12] ?? match[11]}` });
     } else if (match[13] !== undefined) {
-      tokens.push({ type: "bold", value: unescapeSlackEntities(match[13].replaceAll("`", "")) });
-    } else if (match[14] !== undefined) {
-      tokens.push({ type: "italic", value: unescapeSlackEntities(match[14]) });
+      // Non-HTTP relative link like <.claude/foo.md|plan T_00011>: display label like official Slack
+      tokens.push({ type: "text", value: unescapeSlackEntities(match[14]) });
     } else if (match[15] !== undefined) {
-      tokens.push({ type: "strike", value: unescapeSlackEntities(match[15]) });
+      tokens.push({ type: "bold", value: unescapeSlackEntities(match[15].replaceAll("`", "")) });
     } else if (match[16] !== undefined) {
-      const emoji = resolveSlackEmoji(match[16]);
+      tokens.push({ type: "italic", value: unescapeSlackEntities(match[16]) });
+    } else if (match[17] !== undefined) {
+      tokens.push({ type: "strike", value: unescapeSlackEntities(match[17]) });
+    } else if (match[18] !== undefined) {
+      const emoji = resolveSlackEmoji(match[18]);
       if (emoji) {
         tokens.push({ type: "emoji", value: emoji });
       } else {
-        tokens.push({ type: "custom_emoji", name: match[16] });
+        tokens.push({ type: "custom_emoji", name: match[18] });
       }
     }
 
