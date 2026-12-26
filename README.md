@@ -2,6 +2,8 @@
 
 Local-first desktop Slack client built with **Tauri 2**, **React 19 + TypeScript**, **Tailwind CSS v4**, **Zustand**, **Rust**, and **SQLite**.
 
+🌐 **Landing Page & Launch Film:** [https://2tsoftwareapp.github.io/slack-lite/](https://2tsoftwareapp.github.io/slack-lite/)
+
 > **Important policy notice:** Slack Lite imports a user-authorized local browser session (`d` cookie + `xoxc-` web token) for personal/internal local use, modeled after [2tsoftwareapp/slack-cli](https://github.com/2tsoftwareapp/slack-cli). Public distribution still requires Slack's written approval of the authentication and API usage model.
 
 ## Resource benchmark: Slack Lite vs Official Slack (macOS ARM64)

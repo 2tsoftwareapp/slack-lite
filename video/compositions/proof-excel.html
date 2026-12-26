@@ -1,0 +1,141 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .m3-desktop {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #1b2434 0%, #111827 52%, #0f1f24 100%);
+    }
+    .m3-menubar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 40px;
+      background: rgba(15, 23, 42, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #e2e8f0;
+      z-index: 10;
+    }
+    .m3-caption-bar {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 60px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      z-index: 12;
+    }
+    .m3-title {
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+    .m3-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+    .m3-viewport {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 132px;
+      bottom: 44px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow:
+        0 44px 110px rgba(0, 0, 0, 0.62),
+        0 12px 32px rgba(0, 0, 0, 0.36);
+      background: #14171c;
+    }
+    .m3-camera {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+    }
+    .m3-screen {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="proof-excel" data-width="1920" data-height="1080">
+    <div class="m3-desktop"></div>
+
+    <div class="m3-menubar" data-layout-ignore>
+      <div style="display: flex; gap: 24px">
+        <span></span>
+        <span>Slack Lite</span>
+        <span style="font-weight: 400; color: #94a3b8">File Preview</span>
+      </div>
+      <div style="font-weight: 400; color: #cbd5e1">exceljs · mammoth · jszip · PDF · HTML</div>
+    </div>
+
+    <div id="m3-caption-bar" class="m3-caption-bar">
+      <div class="m3-title">Styled Excel, PDF, Word &amp; HTML Previews</div>
+      <div class="m3-tag">Theme colors · Borders · Sheet tabs</div>
+    </div>
+
+    <div id="m3-viewport" class="m3-viewport" data-layout-allow-overflow>
+      <div id="m3-camera" class="m3-camera">
+        <img class="m3-screen" src="assets/screens/03-excel.png" alt="Real Slack Lite Excel Preview Modal" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#m3-caption-bar", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 0.05);
+    tl.fromTo(
+      "#m3-viewport",
+      { opacity: 0, scale: 0.94, y: 24 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.48, ease: "back.out(1.2)" },
+      0.08,
+    );
+
+    // Screen Studio zoom onto the real exceljs styled benchmark table (top-left/center)
+    tl.fromTo(
+      "#m3-camera",
+      { scale: 1, x: 0, y: 0 },
+      { scale: 1.56, x: 290, y: 175, duration: 0.95, ease: "power3.inOut" },
+      0.9,
+    );
+    // Smooth glide right to reveal the green -97% RAM Delta column + Reload/Fullscreen/Download toolbar
+    tl.fromTo(
+      "#m3-camera",
+      { scale: 1.56, x: 290, y: 175 },
+      { scale: 1.48, x: 20, y: 165, duration: 1.15, ease: "power3.inOut", immediateRender: false },
+      2.65,
+    );
+    // Pull back to full modal showing Sheet Tabs at bottom
+    tl.fromTo(
+      "#m3-camera",
+      { scale: 1.48, x: 20, y: 165 },
+      { scale: 1, x: 0, y: 0, duration: 0.75, ease: "power3.inOut", immediateRender: false },
+      4.35,
+    );
+
+    window.__timelines["proof-excel"] = tl;
+  </script>
+</template>

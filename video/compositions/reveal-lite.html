@@ -1,0 +1,184 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .m2-desktop {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #1b2434 0%, #111827 52%, #0f1f24 100%);
+    }
+    .m2-menubar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 40px;
+      background: rgba(15, 23, 42, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #e2e8f0;
+      z-index: 10;
+    }
+    .m2-caption-bar {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 60px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      z-index: 12;
+    }
+    .m2-title {
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+    .m2-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+    .m2-camera-viewport {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 132px;
+      bottom: 44px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow:
+        0 44px 110px rgba(0, 0, 0, 0.62),
+        0 12px 32px rgba(0, 0, 0, 0.36);
+      background: #1a1d21;
+    }
+    .m2-camera {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+    }
+    .m2-screen {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+    .m2-ripple {
+      position: absolute;
+      left: 726px;
+      top: 526px;
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      border: 4px solid #22c55e;
+      pointer-events: none;
+    }
+    .m2-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 56px;
+      height: 56px;
+      z-index: 25;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="reveal-lite" data-width="1920" data-height="1080">
+    <div class="m2-desktop"></div>
+
+    <div class="m2-menubar" data-layout-ignore>
+      <div style="display: flex; gap: 24px">
+        <span></span>
+        <span>Slack Lite</span>
+        <span style="font-weight: 400; color: #94a3b8">File</span>
+        <span style="font-weight: 400; color: #94a3b8">Edit</span>
+        <span style="font-weight: 400; color: #94a3b8">View</span>
+      </div>
+      <div style="font-weight: 400; color: #cbd5e1">34.5 MB · 0.3% CPU · Sat 12:58</div>
+    </div>
+
+    <div id="m2-caption-bar" class="m2-caption-bar">
+      <div class="m2-title">Real Slack Lite UI · Native macOS Window</div>
+      <div class="m2-tag">Tauri 2 · Rust · 566 kB JS</div>
+    </div>
+
+    <div id="m2-viewport" class="m2-camera-viewport" data-layout-allow-overflow>
+      <div id="m2-camera" class="m2-camera">
+        <img class="m2-screen" src="assets/screens/01-workspace.png" alt="Real Slack Lite Workspace" />
+        <div id="m2-ripple" class="m2-ripple" data-layout-ignore></div>
+      </div>
+
+      <!-- Authentic macOS pointer cursor -->
+      <svg id="m2-cursor" class="m2-cursor" viewBox="0 0 64 64" fill="none">
+        <path
+          d="M14 8L14 50L25 39L33 55L40 51L32 35L47 35L14 8Z"
+          fill="#0f172a"
+          stroke="#ffffff"
+          stroke-width="3.5"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // macOS window spring launch
+    tl.fromTo("#m2-caption-bar", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.42, ease: "power4.out" }, 0.05);
+    tl.fromTo(
+      "#m2-viewport",
+      { opacity: 0, scale: 0.93, y: 34 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "back.out(1.25)" },
+      0.1,
+    );
+    tl.fromTo("#m2-ripple", { opacity: 0, scale: 0.4 }, { opacity: 0, scale: 0.4, duration: 0.01 }, 0);
+
+    // Screen Studio dynamic camera: smooth zoom into top-right 35 MB pill first, then glide to the real .xlsx card
+    tl.fromTo(
+      "#m2-camera",
+      { scale: 1, x: 0, y: 0 },
+      { scale: 1.48, x: -340, y: 185, duration: 0.95, ease: "power3.inOut" },
+      1.15,
+    );
+    // Glide smoothly down to the real SlackLite_Benchmark_macOS_ARM64.xlsx attachment
+    tl.fromTo(
+      "#m2-camera",
+      { scale: 1.48, x: -340, y: 185 },
+      { scale: 1.42, x: 95, y: -70, duration: 1.15, ease: "power3.inOut", immediateRender: false },
+      2.85,
+    );
+
+    // Authentic macOS cursor enters and clicks the real xlsx attachment
+    tl.fromTo(
+      "#m2-cursor",
+      { x: 1320, y: 760, opacity: 0 },
+      { x: 752, y: 506, opacity: 1, duration: 0.85, ease: "power3.inOut" },
+      3.85,
+    );
+    tl.fromTo("#m2-cursor", { scale: 1 }, { scale: 0.84, duration: 0.1, ease: "power2.in", immediateRender: false }, 4.82);
+    tl.fromTo(
+      "#m2-ripple",
+      { opacity: 0.95, scale: 0.4 },
+      { opacity: 0, scale: 2.1, duration: 0.45, ease: "power2.out", immediateRender: false },
+      4.88,
+    );
+
+    window.__timelines["reveal-lite"] = tl;
+  </script>
+</template>

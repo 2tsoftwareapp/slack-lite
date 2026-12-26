@@ -1,0 +1,139 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .m5-desktop {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #1b2434 0%, #111827 52%, #0f1f24 100%);
+    }
+    .m5-menubar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 40px;
+      background: rgba(15, 23, 42, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #e2e8f0;
+      z-index: 10;
+    }
+    .m5-caption-bar {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 60px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      z-index: 12;
+    }
+    .m5-title {
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+    .m5-green {
+      color: #4ade80;
+    }
+    .m5-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+    .m5-viewport {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 132px;
+      bottom: 44px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid rgba(34, 197, 94, 0.45);
+      box-shadow:
+        0 44px 110px rgba(0, 0, 0, 0.65),
+        0 12px 32px rgba(0, 0, 0, 0.36);
+      background: #1a1d21;
+    }
+    .m5-camera {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+    }
+    .m5-screen {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="payoff-compose" data-width="1920" data-height="1080">
+    <div class="m5-desktop"></div>
+
+    <div class="m5-menubar" data-layout-ignore>
+      <div style="display: flex; gap: 24px">
+        <span></span>
+        <span>Slack Lite</span>
+        <span style="font-weight: 400; color: #94a3b8">Resource Monitor (⌘⇧M)</span>
+      </div>
+      <div style="font-weight: 400; color: #4ade80">ri_phys_footprint · 34.5 MB · 1 Process</div>
+    </div>
+
+    <div id="m5-caption-bar" class="m5-caption-bar">
+      <div class="m5-title">
+        Full Slack Workflow. <span class="m5-green">34.5 MB RAM.</span>
+      </div>
+      <div class="m5-tag">0.3% CPU · 1 Process</div>
+    </div>
+
+    <div id="m5-viewport" class="m5-viewport" data-layout-allow-overflow>
+      <div id="m5-camera" class="m5-camera">
+        <img class="m5-screen" src="assets/screens/04-monitor.png" alt="Real Slack Lite Resource Monitor" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#m5-caption-bar", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 0.05);
+    tl.fromTo(
+      "#m5-viewport",
+      { opacity: 0, scale: 0.94, y: 24 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "back.out(1.2)" },
+      0.08,
+    );
+
+    // Screen Studio zoom directly onto the real "34.5 MB / 200 MB budget" & flat green Live timeline
+    tl.fromTo(
+      "#m5-camera",
+      { scale: 1, x: 0, y: 0 },
+      { scale: 1.46, x: 20, y: 90, duration: 0.95, ease: "power3.inOut" },
+      0.85,
+    );
+    // Pull back to reveal the full Process tree (1 active process) & SQLite Storage panel
+    tl.fromTo(
+      "#m5-camera",
+      { scale: 1.46, x: 20, y: 90 },
+      { scale: 1, x: 0, y: 0, duration: 0.95, ease: "power3.inOut", immediateRender: false },
+      2.95,
+    );
+
+    window.__timelines["payoff-compose"] = tl;
+  </script>
+</template>

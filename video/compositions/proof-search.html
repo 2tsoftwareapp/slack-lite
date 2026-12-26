@@ -1,0 +1,141 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .m4-desktop {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #1b2434 0%, #111827 52%, #0f1f24 100%);
+    }
+    .m4-menubar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 40px;
+      background: rgba(15, 23, 42, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #e2e8f0;
+      z-index: 10;
+    }
+    .m4-caption-bar {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 60px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      z-index: 12;
+    }
+    .m4-title {
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+    .m4-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+    .m4-viewport {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 132px;
+      bottom: 44px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow:
+        0 44px 110px rgba(0, 0, 0, 0.62),
+        0 12px 32px rgba(0, 0, 0, 0.36);
+      background: #1a1d21;
+    }
+    .m4-camera {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+    }
+    .m4-screen {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="proof-search" data-width="1920" data-height="1080">
+    <div class="m4-desktop"></div>
+
+    <div class="m4-menubar" data-layout-ignore>
+      <div style="display: flex; gap: 24px">
+        <span></span>
+        <span>Slack Lite</span>
+        <span style="font-weight: 400; color: #94a3b8">Local Archive Search</span>
+      </div>
+      <div style="font-weight: 400; color: #cbd5e1">SQLite FTS5 · Accent-Insensitive</div>
+    </div>
+
+    <div id="m4-caption-bar" class="m4-caption-bar">
+      <div class="m4-title">Instant &gt;90-Day Offline FTS5 Search</div>
+      <div class="m4-tag">Merged Live + Local SQLite</div>
+    </div>
+
+    <div id="m4-viewport" class="m4-viewport" data-layout-allow-overflow>
+      <div id="m4-camera" class="m4-camera">
+        <img class="m4-screen" src="assets/screens/02-search.png" alt="Real Slack Lite FTS5 Search Results" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#m4-caption-bar", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 0.05);
+    tl.fromTo(
+      "#m4-viewport",
+      { opacity: 0, scale: 0.95, y: 24 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.48, ease: "back.out(1.2)" },
+      0.08,
+    );
+
+    // Screen Studio zoom onto real yellow 34.5 MB search highlights at top
+    tl.fromTo(
+      "#m4-camera",
+      { scale: 1, x: 0, y: 0 },
+      { scale: 1.44, x: -120, y: 120, duration: 0.9, ease: "power3.inOut" },
+      0.85,
+    );
+    // Glide smoothly down to the >90-day local archive hit ("Mon, Aug 24")
+    tl.fromTo(
+      "#m4-camera",
+      { scale: 1.44, x: -120, y: 120 },
+      { scale: 1.46, x: -110, y: -195, duration: 1.1, ease: "power3.inOut", immediateRender: false },
+      2.55,
+    );
+    // Pull back cleanly
+    tl.fromTo(
+      "#m4-camera",
+      { scale: 1.46, x: -110, y: -195 },
+      { scale: 1, x: 0, y: 0, duration: 0.65, ease: "power3.inOut", immediateRender: false },
+      4.15,
+    );
+
+    window.__timelines["proof-search"] = tl;
+  </script>
+</template>

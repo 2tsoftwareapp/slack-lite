@@ -1,0 +1,142 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"productName","type":"string","label":"Product Name","default":"Slack Lite"},
+    {"id":"repoUrl","type":"string","label":"Repository URL","default":"github.com/2tsoftwareapp/slack-lite"},
+    {"id":"ramLite","type":"string","label":"Lite RAM","default":"34.5 MB"},
+    {"id":"ramHeavy","type":"string","label":"Electron RAM","default":"1,400 MB"},
+    {"id":"accentColor","type":"color","label":"Accent Color","default":"#22c55e"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --accentColor: #22c55e;
+        --font-sans: "Inter", sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0d1117;
+        font-family: var(--font-sans);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="32"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div
+        id="hook-weight"
+        class="clip"
+        data-composition-id="hook-weight"
+        data-composition-src="compositions/hook-weight.html"
+        data-start="0"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1"
+      ></div>
+
+      <div
+        id="reveal-lite"
+        class="clip"
+        data-composition-id="reveal-lite"
+        data-composition-src="compositions/reveal-lite.html"
+        data-start="6"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2"
+      ></div>
+
+      <div
+        id="proof-excel"
+        class="clip"
+        data-composition-id="proof-excel"
+        data-composition-src="compositions/proof-excel.html"
+        data-start="12"
+        data-duration="5.5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 3"
+      ></div>
+
+      <div
+        id="proof-search"
+        class="clip"
+        data-composition-id="proof-search"
+        data-composition-src="compositions/proof-search.html"
+        data-start="17.5"
+        data-duration="5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 4"
+      ></div>
+
+      <div
+        id="payoff-compose"
+        class="clip"
+        data-composition-id="payoff-compose"
+        data-composition-src="compositions/payoff-compose.html"
+        data-start="22.5"
+        data-duration="5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 5"
+      ></div>
+
+      <div
+        id="endcard"
+        class="clip"
+        data-composition-id="endcard"
+        data-composition-src="compositions/endcard.html"
+        data-start="27.5"
+        data-duration="4.5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 6"
+      ></div>
+    </div>
+
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

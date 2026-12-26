@@ -1,0 +1,441 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .h1-wallpaper {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(1200px 760px at 18% 18%, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0) 62%),
+        radial-gradient(1100px 760px at 84% 78%, rgba(34, 197, 94, 0.18) 0%, rgba(34, 197, 94, 0) 60%),
+        linear-gradient(145deg, #1a2334 0%, #101725 52%, #0e1d23 100%);
+    }
+    .h1-menubar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 44px;
+      background: rgba(15, 23, 42, 0.78);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #f1f5f9;
+      z-index: 30;
+    }
+    .h1-menu-ram {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 8px;
+      background: rgba(220, 38, 38, 0.24);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+    }
+    .h1-forcequit {
+      position: absolute;
+      left: 410px;
+      top: 132px;
+      width: 1100px;
+      background: #1c212b;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      box-shadow:
+        0 48px 120px rgba(0, 0, 0, 0.65),
+        0 12px 32px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+      z-index: 12;
+    }
+    .h1-fq-head {
+      height: 60px;
+      background: #232a36;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .h1-lights {
+      display: flex;
+      gap: 10px;
+    }
+    .h1-light {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+    }
+    .h1-fq-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .h1-fq-body {
+      padding: 32px 38px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .h1-fq-warn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .h1-fq-msg {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+    .h1-fq-total {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 56px;
+      font-weight: 700;
+      color: #f87171;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .h1-proc-list {
+      background: #131720;
+      border: 1.5px solid #2b3445;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .h1-proc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 26px;
+      border-bottom: 1px solid #232b3a;
+      font-size: 28px;
+    }
+    .h1-proc-row:last-child {
+      border-bottom: none;
+    }
+    .h1-proc-name {
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+    .h1-proc-hot {
+      background: rgba(220, 38, 38, 0.14);
+    }
+    .h1-proc-mem {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+    .h1-beachball {
+      position: absolute;
+      left: 1120px;
+      top: 304px;
+      width: 60px;
+      height: 60px;
+      z-index: 16;
+    }
+    .h1-app-launch {
+      position: absolute;
+      left: 112px;
+      right: 112px;
+      top: 132px;
+      bottom: 124px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid rgba(34, 197, 94, 0.55);
+      box-shadow:
+        0 48px 120px rgba(0, 0, 0, 0.65),
+        0 12px 32px rgba(0, 0, 0, 0.36);
+      background: #1a1d21;
+      z-index: 18;
+      transform-origin: center bottom;
+    }
+    .h1-app-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+    .h1-hud-pill {
+      position: absolute;
+      left: 50%;
+      top: 62px;
+      margin-left: -340px;
+      width: 680px;
+      background: #13221b;
+      border: 2px solid #22c55e;
+      border-radius: 16px;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.5);
+      z-index: 25;
+    }
+    .h1-hud-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+    .h1-hud-text {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+    .h1-dock-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 22px;
+      display: flex;
+      justify-content: center;
+      z-index: 28;
+    }
+    .h1-dock {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      border-radius: 26px;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .h1-dock-item {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 900;
+      color: #ffffff;
+      position: relative;
+    }
+    .h1-dock-lite {
+      background: #171e29;
+      border: 2px solid rgba(34, 197, 94, 0.8);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .h1-dock-label {
+      position: absolute;
+      top: -54px;
+      left: 50%;
+      margin-left: -105px;
+      width: 210px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 6px 14px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+    .h1-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 58px;
+      height: 58px;
+      z-index: 40;
+      pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="hook-weight" data-width="1920" data-height="1080">
+    <div class="h1-wallpaper"></div>
+
+    <div class="h1-menubar" data-layout-ignore>
+      <div style="display: flex; gap: 24px; align-items: center">
+        <span></span>
+        <span id="h1-menu-app">Finder</span>
+        <span style="font-weight: 400; color: #94a3b8">File</span>
+        <span style="font-weight: 400; color: #94a3b8">Edit</span>
+        <span style="font-weight: 400; color: #94a3b8">Window</span>
+      </div>
+      <div style="display: flex; gap: 20px; align-items: center">
+        <span id="h1-menu-ram" class="h1-menu-ram">RAM 1,440 MB</span>
+        <span style="font-weight: 400; color: #cbd5e1">Sat 13:05</span>
+      </div>
+    </div>
+
+    <!-- Real macOS memory-pressure Force Quit moment -->
+    <div id="h1-forcequit" class="h1-forcequit">
+      <div class="h1-fq-head">
+        <div class="h1-lights">
+          <span class="h1-light" style="background: #ff5f57"></span>
+          <span class="h1-light" style="background: #febc2e"></span>
+          <span class="h1-light" style="background: #28c840"></span>
+        </div>
+        <div class="h1-fq-title">Force Quit Applications — Memory Pressure</div>
+        <div style="width: 62px"></div>
+      </div>
+
+      <div class="h1-fq-body">
+        <div class="h1-fq-warn">
+          <div class="h1-fq-msg">Electron Chat is consuming 1.44 GB.</div>
+          <div id="h1-fq-total" class="h1-fq-total">890 MB</div>
+        </div>
+
+        <div class="h1-proc-list">
+          <div id="h1-row-1" class="h1-proc-row h1-proc-hot">
+            <span class="h1-proc-name">Slack Helper (Renderer) · Not Responding</span>
+            <span class="h1-proc-mem">612 MB</span>
+          </div>
+          <div id="h1-row-2" class="h1-proc-row">
+            <span class="h1-proc-name">Slack Helper (GPU)</span>
+            <span class="h1-proc-mem">384 MB</span>
+          </div>
+          <div id="h1-row-3" class="h1-proc-row">
+            <span class="h1-proc-name">Slack Helper (Plugin &amp; Network)</span>
+            <span class="h1-proc-mem">248 MB</span>
+          </div>
+          <div id="h1-row-4" class="h1-proc-row">
+            <span class="h1-proc-name">Slack Main Process (Electron)</span>
+            <span class="h1-proc-mem">196 MB</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spinning macOS beachball -->
+    <svg id="h1-beachball" class="h1-beachball" viewBox="0 0 64 64" data-layout-ignore>
+      <circle cx="32" cy="32" r="28" fill="#1e293b" stroke="#ffffff" stroke-width="3" />
+      <path d="M32 32 L32 6 A26 26 0 0 1 54.5 19 Z" fill="#ef4444" />
+      <path d="M32 32 L54.5 19 A26 26 0 0 1 54.5 45 Z" fill="#f59e0b" />
+      <path d="M32 32 L54.5 45 A26 26 0 0 1 32 58 Z" fill="#eab308" />
+      <path d="M32 32 L32 58 A26 26 0 0 1 9.5 45 Z" fill="#22c55e" />
+      <path d="M32 32 L9.5 45 A26 26 0 0 1 9.5 19 Z" fill="#3b82f6" />
+      <path d="M32 32 L9.5 19 A26 26 0 0 1 32 6 Z" fill="#a855f7" />
+    </svg>
+
+    <!-- Real Slack Lite window launching straight out of the macOS Dock -->
+    <div id="h1-app-launch" class="h1-app-launch">
+      <img class="h1-app-img" src="assets/screens/01-workspace.png" alt="Real Slack Lite Workspace" />
+    </div>
+
+    <div id="h1-hud-pill" class="h1-hud-pill">
+      <span class="h1-hud-dot"></span>
+      <span class="h1-hud-text">Slack Lite · 34.5 MB · 1 Process</span>
+    </div>
+
+    <!-- Real macOS Dock -->
+    <div id="h1-dock-wrap" class="h1-dock-wrap">
+      <div class="h1-dock">
+        <div class="h1-dock-item" style="background: #2563eb" data-layout-ignore>F</div>
+        <div class="h1-dock-item" style="background: #0f172a; border: 1.5px solid #475569" data-layout-ignore>&gt;_</div>
+        <div id="h1-dock-lite" class="h1-dock-item h1-dock-lite">
+          <div id="h1-dock-label" class="h1-dock-label">Slack Lite</div>
+          <img src="assets/icon.svg" alt="Slack Lite" style="width: 52px; height: 52px" />
+        </div>
+        <div class="h1-dock-item" style="background: #334155" data-layout-ignore>B</div>
+        <div class="h1-dock-item" style="background: #1e293b" data-layout-ignore>⚙</div>
+      </div>
+    </div>
+
+    <!-- Authentic macOS pointer cursor -->
+    <svg id="h1-cursor" class="h1-cursor" viewBox="0 0 64 64" fill="none">
+      <path
+        d="M14 8L14 50L25 39L33 55L40 51L32 35L47 35L14 8Z"
+        fill="#0f172a"
+        stroke="#ffffff"
+        stroke-width="3.5"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const ramEl = document.getElementById("h1-fq-total");
+    const menuRam = document.getElementById("h1-menu-ram");
+    const menuApp = document.getElementById("h1-menu-app");
+    const ramState = { mb: 890 };
+
+    // Initial hidden states for launch payoff
+    tl.fromTo("#h1-app-launch", { scale: 0.16, y: 420, opacity: 0 }, { scale: 0.16, y: 420, opacity: 0, duration: 0.01 }, 0);
+    tl.fromTo("#h1-hud-pill", { opacity: 0, y: -24 }, { opacity: 0, y: -24, duration: 0.01 }, 0);
+    tl.fromTo("#h1-dock-label", { opacity: 0, y: 10 }, { opacity: 0, y: 10, duration: 0.01 }, 0);
+
+    // 0.0s–2.2s: Beachball spins, Electron memory climbs 890 MB -> 1,440 MB across 4 helper rows
+    tl.fromTo("#h1-beachball", { rotation: 0, opacity: 1 }, { rotation: 660, opacity: 1, duration: 2.15, ease: "none" }, 0);
+    tl.to(
+      ramState,
+      {
+        mb: 1440,
+        duration: 2.1,
+        ease: "power2.out",
+        onUpdate: () => {
+          const v = Math.round(ramState.mb).toLocaleString("en-US") + " MB";
+          ramEl.textContent = v;
+          menuRam.textContent = "RAM " + v;
+        },
+      },
+      0.1,
+    );
+    tl.fromTo("#h1-row-2", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.25, ease: "power3.out" }, 0.35);
+    tl.fromTo("#h1-row-3", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.25, ease: "power3.out" }, 0.65);
+    tl.fromTo("#h1-row-4", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.25, ease: "power3.out" }, 0.95);
+
+    // 2.2s–3.5s: Cursor sweeps down to the macOS Dock, magnifies Slack Lite icon, and CLICKS it!
+    tl.fromTo("#h1-cursor", { x: 1140, y: 325, opacity: 0 }, { x: 960, y: 985, opacity: 1, duration: 0.85, ease: "power3.inOut" }, 2.15);
+    tl.fromTo("#h1-beachball", { opacity: 1 }, { opacity: 0, duration: 0.18, immediateRender: false }, 2.18);
+
+    // Real macOS Dock hover magnification + tooltip
+    tl.fromTo("#h1-dock-lite", { scale: 1, y: 0 }, { scale: 1.34, y: -16, duration: 0.28, ease: "back.out(1.6)" }, 2.85);
+    tl.fromTo("#h1-dock-label", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.2, ease: "power3.out", immediateRender: false }, 2.88);
+
+    // Click!
+    tl.fromTo("#h1-cursor", { scale: 1 }, { scale: 0.82, duration: 0.1, ease: "power2.in", immediateRender: false }, 3.35);
+    tl.fromTo("#h1-dock-lite", { scale: 1.34, y: -16 }, { scale: 1.08, y: 0, duration: 0.14, ease: "power2.in", immediateRender: false }, 3.38);
+
+    // 3.5s–4.5s: Force Quit & bloated helpers sweep away; REAL Slack Lite window genie-springs up from the Dock!
+    tl.fromTo("#h1-forcequit", { scale: 1, y: 0, opacity: 1 }, { scale: 0.82, y: -140, opacity: 0, duration: 0.42, ease: "power3.in" }, 3.45);
+    tl.fromTo("#h1-dock-label", { opacity: 1 }, { opacity: 0, duration: 0.18, immediateRender: false }, 3.45);
+    tl.fromTo(
+      "#h1-app-launch",
+      { scale: 0.16, y: 420, opacity: 0 },
+      {
+        scale: 1,
+        y: 0,
+        opacity: 1,
+        duration: 0.72,
+        ease: "back.out(1.18)",
+        immediateRender: false,
+        onStart: () => {
+          menuApp.textContent = "Slack Lite";
+          menuRam.textContent = "RAM 34.5 MB";
+          menuRam.style.background = "rgba(20, 83, 45, 0.55)";
+          menuRam.style.borderColor = "rgba(34, 197, 94, 0.7)";
+          menuRam.style.color = "#4ade80";
+        },
+        onReverseComplete: () => {
+          menuApp.textContent = "Finder";
+          menuRam.style.background = "rgba(220, 38, 38, 0.24)";
+          menuRam.style.borderColor = "rgba(248, 113, 113, 0.55)";
+          menuRam.style.color = "#fca5a5";
+        },
+      },
+      3.55,
+    );
+    tl.fromTo("#h1-hud-pill", { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.42, ease: "power4.out", immediateRender: false }, 4.05);
+    tl.fromTo("#h1-cursor", { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, 4.15);
+
+    window.__timelines["hook-weight"] = tl;
+  </script>
+</template>
