@@ -56,7 +56,10 @@ impl SlackApiClient {
                 .to_string();
                 let key = if starred { "insert" } else { "remove" };
                 if self
-                    .call("users.channelSections.channels.bulkUpdate", &[(key, payload)])
+                    .call(
+                        "users.channelSections.channels.bulkUpdate",
+                        &[(key, payload)],
+                    )
                     .await
                     .is_ok()
                 {
@@ -66,7 +69,9 @@ impl SlackApiClient {
         }
 
         let method = if starred { "stars.add" } else { "stars.remove" };
-        let _ = self.call(method, &[("channel", channel_id.to_string())]).await?;
+        let _ = self
+            .call(method, &[("channel", channel_id.to_string())])
+            .await?;
         Ok(())
     }
 }
@@ -80,11 +85,7 @@ fn find_stars_section_id(data: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
-fn parse_counts_group(
-    data: &Value,
-    key: &str,
-    out: &mut HashMap<String, ChannelActivity>,
-) {
+fn parse_counts_group(data: &Value, key: &str, out: &mut HashMap<String, ChannelActivity>) {
     let Some(items) = data.get(key).and_then(Value::as_array) else {
         return;
     };
@@ -127,10 +128,7 @@ fn parse_counts_group(
     }
 }
 
-fn parse_channel_sections(
-    data: &Value,
-    out: &mut HashMap<String, ChannelSectionPlacement>,
-) {
+fn parse_channel_sections(data: &Value, out: &mut HashMap<String, ChannelSectionPlacement>) {
     let Some(sections) = data.get("channel_sections").and_then(Value::as_array) else {
         return;
     };
@@ -162,10 +160,11 @@ fn parse_channel_sections(
         if let Some(ids) = channel_ids {
             for id_val in ids {
                 if let Some(id) = id_val.as_str() {
-                    out.entry(id.to_string()).or_insert_with(|| ChannelSectionPlacement {
-                        section_name: section_name.clone(),
-                        sort_order: global_index,
-                    });
+                    out.entry(id.to_string())
+                        .or_insert_with(|| ChannelSectionPlacement {
+                            section_name: section_name.clone(),
+                            sort_order: global_index,
+                        });
                     global_index += 1;
                 }
             }
@@ -195,7 +194,9 @@ mod tests {
         parse_counts_group(&counts, "channels", &mut activity);
 
         assert_eq!(
-            activity.get("D1").and_then(|a| a.last_message_ts.as_deref()),
+            activity
+                .get("D1")
+                .and_then(|a| a.last_message_ts.as_deref()),
             Some("1735140000.000100")
         );
         assert_eq!(activity.get("D1").map(|a| a.mention_count), Some(2));
@@ -210,8 +211,14 @@ mod tests {
         });
         let mut placements = HashMap::new();
         parse_channel_sections(&sections, &mut placements);
-        assert_eq!(placements.get("C1").and_then(|p| p.section_name.as_deref()), Some("Starred"));
-        assert_eq!(placements.get("C2").and_then(|p| p.section_name.as_deref()), Some("Project PaaS"));
+        assert_eq!(
+            placements.get("C1").and_then(|p| p.section_name.as_deref()),
+            Some("Starred")
+        );
+        assert_eq!(
+            placements.get("C2").and_then(|p| p.section_name.as_deref()),
+            Some("Project PaaS")
+        );
         assert_eq!(placements.get("C2").map(|p| p.sort_order), Some(1));
         assert_eq!(placements.get("C3").map(|p| p.sort_order), Some(2));
     }

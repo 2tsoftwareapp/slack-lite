@@ -44,7 +44,10 @@ impl LocalDatabase {
         Ok(())
     }
 
-    pub async fn get_users_map(&self, workspace_id: &str) -> AppResult<HashMap<String, CachedUser>> {
+    pub async fn get_users_map(
+        &self,
+        workspace_id: &str,
+    ) -> AppResult<HashMap<String, CachedUser>> {
         let rows = sqlx::query(
             r#"
             SELECT workspace_id, id, username, display_name, real_name, avatar_url, is_bot
@@ -134,11 +137,13 @@ impl LocalDatabase {
     ) -> AppResult<()> {
         let now = Utc::now().timestamp();
         let mut tx = self.pool.begin().await?;
-        sqlx::query("UPDATE conversations SET is_member = 0, updated_at = ?2 WHERE workspace_id = ?1")
-            .bind(workspace_id)
-            .bind(now)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE conversations SET is_member = 0, updated_at = ?2 WHERE workspace_id = ?1",
+        )
+        .bind(workspace_id)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         self.upsert_conversations(conversations).await
     }

@@ -47,7 +47,7 @@ pub fn send_native_notification(
                 "Desktop notification failed with status {status}"
             )));
         }
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(target_os = "linux")]
@@ -102,6 +102,9 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn escapes_applescript_quotes_and_newlines() {
-        assert_eq!(escape_applescript("hi \"a\"\nline\\2"), "hi \\\"a\\\" line\\\\2");
+        assert_eq!(
+            escape_applescript("hi \"a\"\nline\\2"),
+            "hi \\\"a\\\" line\\\\2"
+        );
     }
 }

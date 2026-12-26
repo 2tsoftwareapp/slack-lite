@@ -100,7 +100,14 @@ pub async fn upload_file_bytes(
 ) -> AppResult<UploadedFileResult> {
     state
         .provider
-        .upload_file_bytes(&workspace_id, &channel_id, &file_name, bytes, comment, thread_ts)
+        .upload_file_bytes(
+            &workspace_id,
+            &channel_id,
+            &file_name,
+            bytes,
+            comment,
+            thread_ts,
+        )
         .await
 }
 

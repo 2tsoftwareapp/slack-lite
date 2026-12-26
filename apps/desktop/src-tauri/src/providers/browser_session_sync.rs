@@ -18,7 +18,9 @@ impl BrowserSessionProvider {
     ) -> AppResult<Vec<Conversation>> {
         let fetched_result = self
             .with_client(workspace_id, |client| async move {
-                let users = self.ensure_users(workspace_id, &client, force_refresh).await?;
+                let users = self
+                    .ensure_users(workspace_id, &client, force_refresh)
+                    .await?;
                 let mut fetched = client.list_conversations(workspace_id, &users).await?;
                 let sidebar = client.fetch_sidebar_metadata().await;
 

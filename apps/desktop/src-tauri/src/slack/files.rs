@@ -46,8 +46,8 @@ impl SlackApiClient {
         file_url: &str,
         max_bytes: Option<usize>,
     ) -> AppResult<(Vec<u8>, Option<String>, String)> {
-        let mut target = Url::parse(file_url)
-            .map_err(|_| AppError::Internal("Invalid file URL".to_string()))?;
+        let mut target =
+            Url::parse(file_url).map_err(|_| AppError::Internal("Invalid file URL".to_string()))?;
 
         let http = shared_download_client()?;
 
@@ -140,8 +140,7 @@ impl SlackApiClient {
         file_url: &str,
         destination_path: &Path,
     ) -> AppResult<DownloadedFile> {
-        let (bytes, _content_type, final_url) =
-            self.fetch_slack_file_bytes(file_url, None).await?;
+        let (bytes, _content_type, final_url) = self.fetch_slack_file_bytes(file_url, None).await?;
 
         if let Some(parent) = destination_path.parent() {
             fs::create_dir_all(parent)
@@ -187,9 +186,17 @@ mod tests {
 
     #[test]
     fn validates_slack_host_urls_strictly() {
-        assert!(is_slack_host_url(&Url::parse("https://files.slack.com/files-pri/T1/a.png").unwrap()));
-        assert!(is_slack_host_url(&Url::parse("https://slack.com/test").unwrap()));
-        assert!(!is_slack_host_url(&Url::parse("http://files.slack.com/a.png").unwrap()));
-        assert!(!is_slack_host_url(&Url::parse("https://evil-slack.com/a.png").unwrap()));
+        assert!(is_slack_host_url(
+            &Url::parse("https://files.slack.com/files-pri/T1/a.png").unwrap()
+        ));
+        assert!(is_slack_host_url(
+            &Url::parse("https://slack.com/test").unwrap()
+        ));
+        assert!(!is_slack_host_url(
+            &Url::parse("http://files.slack.com/a.png").unwrap()
+        ));
+        assert!(!is_slack_host_url(
+            &Url::parse("https://evil-slack.com/a.png").unwrap()
+        ));
     }
 }

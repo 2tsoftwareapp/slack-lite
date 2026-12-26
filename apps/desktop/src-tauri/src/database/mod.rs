@@ -1,5 +1,6 @@
 mod conversations;
 mod drafts;
+mod message_threads;
 mod messages;
 mod outbox;
 mod search;
@@ -286,12 +287,18 @@ mod tests {
         db.upsert_messages(&[fresh]).await.unwrap();
         let latest_page = db.list_messages("T1", "C1", 2).await.unwrap();
         assert_eq!(
-            latest_page.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(),
+            latest_page
+                .iter()
+                .map(|m| m.text.as_str())
+                .collect::<Vec<_>>(),
             vec!["mid-msg", "fresh-live-msg"]
         );
 
         let oldest_in_page = latest_page.first().unwrap().ts.as_str();
-        assert!(db.has_messages_before("T1", "C1", oldest_in_page).await.unwrap());
+        assert!(db
+            .has_messages_before("T1", "C1", oldest_in_page)
+            .await
+            .unwrap());
 
         let archived_page = db
             .list_messages_before("T1", "C1", oldest_in_page, 10)
@@ -309,6 +316,9 @@ mod tests {
             around.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(),
             vec!["old-archived-msg", "mid-msg", "fresh-live-msg"]
         );
-        assert!(db.has_messages_after("T1", "C1", "1700000000.000100").await.unwrap());
+        assert!(db
+            .has_messages_after("T1", "C1", "1700000000.000100")
+            .await
+            .unwrap());
     }
 }

@@ -1,22 +1,19 @@
-use std::collections::HashMap;
-use std::future::Future;
 use std::path::Path;
 
 use async_trait::async_trait;
 
 use crate::database::LocalDatabase;
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::models::{CachedUser, Conversation, DownloadedFile, Message, MessagePage, Workspace};
 use crate::providers::SlackProvider;
-use crate::session::recovery::{is_recoverable_auth_error, SessionRecovery};
+use crate::session::recovery::SessionRecovery;
 use crate::session::storage::CredentialStore;
-use crate::slack::client::{SlackApiClient, DEFAULT_USER_AGENT};
 
 #[derive(Clone)]
 pub struct BrowserSessionProvider {
-    cred_store: CredentialStore,
+    pub(super) cred_store: CredentialStore,
     pub(super) db: LocalDatabase,
-    recovery: SessionRecovery,
+    pub(super) recovery: SessionRecovery,
 }
 
 impl BrowserSessionProvider {
@@ -25,71 +22,6 @@ impl BrowserSessionProvider {
             cred_store,
             db,
             recovery,
-        }
-    }
-
-    fn client_for(&self, workspace_id: &str) -> AppResult<SlackApiClient> {
-        let creds = self
-            .cred_store
-            .load()?
-            .ok_or_else(|| AppError::SessionExpired("missing_credentials".to_string()))?;
-        let token = creds
-            .token_for(workspace_id)
-            .ok_or_else(|| AppError::SessionExpired("missing_workspace_token".to_string()))?;
-        let ua = if creds.user_agent.is_empty() {
-            DEFAULT_USER_AGENT.to_string()
-        } else {
-            creds.user_agent.clone()
-        };
-        SlackApiClient::new(token.to_string(), creds.cookie_header_for(workspace_id), ua)
-    }
-
-    /// Runs a Slack operation and transparently performs two-stage auto-recovery once
-    /// if Slack returns an auth error (mirroring `2tsoftwareapp/slack-cli`).
-    pub(super) async fn with_client<T, F, Fut>(&self, workspace_id: &str, op: F) -> AppResult<T>
-    where
-        F: Fn(SlackApiClient) -> Fut,
-        Fut: Future<Output = AppResult<T>>,
-    {
-        let first_attempt = match self.client_for(workspace_id) {
-            Ok(client) => op(client).await,
-            Err(err) => Err(err),
-        };
-
-        match first_attempt {
-            Ok(val) => Ok(val),
-            Err(err) if is_recoverable_auth_error(&err) => {
-                if self
-                    .recovery
-                    .recover_workspace(workspace_id, &self.cred_store, &self.db, false)
-                    .await
-                    .is_ok()
-                {
-                    let fresh_client = self.client_for(workspace_id)?;
-                    return op(fresh_client).await;
-                }
-                Err(err)
-            }
-            Err(err) => Err(err),
-        }
-    }
-
-    pub(super) async fn ensure_users(
-        &self,
-        workspace_id: &str,
-        client: &SlackApiClient,
-        force_refresh: bool,
-    ) -> AppResult<HashMap<String, CachedUser>> {
-        let existing = self.db.get_users_map(workspace_id).await?;
-        if !existing.is_empty() && !force_refresh {
-            return Ok(existing);
-        }
-        match client.list_users(workspace_id).await {
-            Ok(users) => {
-                let _ = self.db.upsert_users(&users).await;
-                self.db.get_users_map(workspace_id).await
-            }
-            Err(_) => Ok(existing),
         }
     }
 }
@@ -282,11 +214,7 @@ impl SlackProvider for BrowserSessionProvider {
         self.browse_channels_live(workspace_id).await
     }
 
-    async fn join_channel(
-        &self,
-        workspace_id: &str,
-        channel_id: &str,
-    ) -> AppResult<Conversation> {
+    async fn join_channel(&self, workspace_id: &str, channel_id: &str) -> AppResult<Conversation> {
         self.join_channel_live(workspace_id, channel_id).await
     }
 
@@ -358,8 +286,15 @@ impl SlackProvider for BrowserSessionProvider {
         comment: Option<String>,
         thread_ts: Option<String>,
     ) -> AppResult<crate::models::UploadedFileResult> {
-        self.upload_file_bytes_live(workspace_id, channel_id, file_name, bytes, comment, thread_ts)
-            .await
+        self.upload_file_bytes_live(
+            workspace_id,
+            channel_id,
+            file_name,
+            bytes,
+            comment,
+            thread_ts,
+        )
+        .await
     }
 
     async fn set_channel_topic(

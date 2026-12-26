@@ -194,9 +194,9 @@ impl CredentialStore {
 fn read_keychain() -> AppResult<Option<SessionCredentials>> {
     let entry = CredentialStore::entry()?;
     match entry.get_password() {
-        Ok(raw) => serde_json::from_str(&raw)
-            .map(Some)
-            .map_err(|e| AppError::Keychain(format!("Corrupt credential payload in Keychain: {e}"))),
+        Ok(raw) => serde_json::from_str(&raw).map(Some).map_err(|e| {
+            AppError::Keychain(format!("Corrupt credential payload in Keychain: {e}"))
+        }),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(AppError::Keychain(format!(
             "Failed to read credentials from OS Keychain: {e}"
@@ -227,8 +227,9 @@ fn read_dev_file(path: &Path) -> AppResult<Option<SessionCredentials>> {
 
 fn write_dev_file(path: &Path, creds: &SessionCredentials) -> AppResult<()> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| AppError::Keychain(format!("Failed to create credential directory: {e}")))?;
+        fs::create_dir_all(parent).map_err(|e| {
+            AppError::Keychain(format!("Failed to create credential directory: {e}"))
+        })?;
     }
     let raw = serde_json::to_string(creds)
         .map_err(|e| AppError::Keychain(format!("Failed to serialize credentials: {e}")))?;
@@ -274,7 +275,10 @@ mod tests {
     fn in_memory_store_roundtrip_and_remove() {
         let store = CredentialStore::in_memory();
         store.save(&sample_creds()).unwrap();
-        assert_eq!(store.load().unwrap().unwrap().token_for("T1"), Some("xoxc-secret-token"));
+        assert_eq!(
+            store.load().unwrap().unwrap().token_for("T1"),
+            Some("xoxc-secret-token")
+        );
         store.remove_workspace("T1").unwrap();
         assert!(store.load().unwrap().is_none());
     }
@@ -289,7 +293,10 @@ mod tests {
 
         // Reload via fresh store instance (cold cache)
         let fresh = CredentialStore::local_dev_file(path.clone());
-        assert_eq!(fresh.load().unwrap().unwrap().token_for("T1"), Some("xoxc-secret-token"));
+        assert_eq!(
+            fresh.load().unwrap().unwrap().token_for("T1"),
+            Some("xoxc-secret-token")
+        );
 
         fresh.clear_all().unwrap();
         assert!(!path.exists());

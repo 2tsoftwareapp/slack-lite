@@ -151,10 +151,7 @@ pub fn list_chromium_profiles(
             None
         };
 
-        let display_name = info_names
-            .get(&dir)
-            .cloned()
-            .unwrap_or_else(|| dir.clone());
+        let display_name = info_names.get(&dir).cloned().unwrap_or_else(|| dir.clone());
 
         profiles.push(BrowserProfile {
             browser_id,

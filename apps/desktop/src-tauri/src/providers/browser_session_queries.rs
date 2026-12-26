@@ -177,7 +177,9 @@ impl BrowserSessionProvider {
         match live_result {
             Ok(results) => Ok(results),
             Err(err) if is_offline_error(&err) => {
-                self.db.search_cached_messages(workspace_id, query, 100).await
+                self.db
+                    .search_cached_messages(workspace_id, query, 100)
+                    .await
             }
             Err(err) => Err(err),
         }

@@ -113,10 +113,7 @@ impl SlackApiClient {
     }
 
     pub async fn delete_message(&self, channel_id: &str, ts: &str) -> AppResult<()> {
-        let params = vec![
-            ("channel", channel_id.to_string()),
-            ("ts", ts.to_string()),
-        ];
+        let params = vec![("channel", channel_id.to_string()), ("ts", ts.to_string())];
         let _ = self.call("chat.delete", &params).await?;
         Ok(())
     }

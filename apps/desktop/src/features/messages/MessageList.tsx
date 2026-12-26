@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Loader2 } from "lucide-react";
 import { formatSlackDate } from "@/components/ui";
 import type { Message } from "@/types";
 import { MessageItem } from "./MessageItem";
 import type { DateJumpOption } from "./MessageDateDivider";
+import { useMessageScroll } from "./useMessageScroll";
 
 const GROUP_WINDOW_SECS = 300;
 
@@ -59,23 +60,6 @@ export function MessageList({
   scrollToBottomRef,
 }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const prevChannelRef = useRef<string | null>(null);
-  const prevFirstTsRef = useRef<string | null>(null);
-  const prevLastTsRef = useRef<string | null>(null);
-  const prevLengthRef = useRef<number>(0);
-  const autoLoadArmedRef = useRef(false);
-  const lastAutoLoadKeyRef = useRef<string | null>(null);
-
-  // Arm auto-load once per channel switch after initial scroll-to-bottom settles
-  // (kept in its own effect so subsequent `messages` updates never cancel the timer).
-  useEffect(() => {
-    autoLoadArmedRef.current = false;
-    lastAutoLoadKeyRef.current = null;
-    const timer = window.setTimeout(() => {
-      autoLoadArmedRef.current = true;
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [channelId]);
 
   const virtualizer = useVirtualizer({
     count: messages.length,
@@ -85,70 +69,21 @@ export function MessageList({
     getItemKey: (index) => messages[index]?.ts ?? index,
   });
 
-  useEffect(() => {
-    scrollToBottomRef.current = () => {
-      if (messages.length > 0) {
-        virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "smooth" });
-      }
-    };
-  }, [messages.length, scrollToBottomRef, virtualizer]);
-
-  // 1. Instant jump to a focused search message without bouncing to the bottom first.
-  useLayoutEffect(() => {
-    if (!focusMessageTs || messages.length === 0) return;
-    const idx = messages.findIndex((m) => m.ts === focusMessageTs);
-    if (idx >= 0) {
-      virtualizer.scrollToIndex(idx, { align: "center", behavior: "auto" });
-      onClearFocus();
-    }
-  }, [focusMessageTs, messages, onClearFocus, virtualizer]);
-
-  // 2. Auto-scroll to bottom on normal channel switch / new tail message, and keep anchor on prepend.
-  useLayoutEffect(() => {
-    const firstTs = messages[0]?.ts ?? null;
-    const lastTs = messages[messages.length - 1]?.ts ?? null;
-    const channelChanged = prevChannelRef.current !== channelId;
-    const prependedOlder =
-      !channelChanged &&
-      prevFirstTsRef.current !== null &&
-      firstTs !== prevFirstTsRef.current &&
-      lastTs === prevLastTsRef.current &&
-      messages.length > prevLengthRef.current;
-    const appendedNewer =
-      !channelChanged && lastTs !== null && lastTs !== prevLastTsRef.current && !messagesHasNewer;
-
-    if (messages.length > 0 && !focusMessageTs && !highlightedMessageTs) {
-      if ((channelChanged && !messagesHasNewer) || appendedNewer) {
-        virtualizer.scrollToIndex(messages.length - 1, { align: "end", behavior: "auto" });
-        onDistanceFromBottomChange(false);
-      } else if (prependedOlder) {
-        const added = messages.length - prevLengthRef.current;
-        virtualizer.scrollToIndex(added, { align: "start", behavior: "auto" });
-      }
-    }
-
-    prevChannelRef.current = channelId;
-    prevFirstTsRef.current = firstTs;
-    prevLastTsRef.current = lastTs;
-    prevLengthRef.current = messages.length;
-  }, [
+  const { maybeLoadOlder } = useMessageScroll({
     channelId,
+    messages,
+    messagesHasMore,
+    messagesHasNewer,
+    messagesCursor,
+    loadingMore,
     focusMessageTs,
     highlightedMessageTs,
-    messages,
-    messagesHasNewer,
-    onDistanceFromBottomChange,
     virtualizer,
-  ]);
-
-  const maybeLoadOlder = () => {
-    if (!autoLoadArmedRef.current || !messagesHasMore || loadingMore) return;
-    const loadKey = `${channelId}:${messagesCursor ?? "__initial__"}:${messages.length}`;
-    if (lastAutoLoadKeyRef.current !== loadKey) {
-      lastAutoLoadKeyRef.current = loadKey;
-      onLoadMore();
-    }
-  };
+    scrollToBottomRef,
+    onClearFocus,
+    onLoadMore,
+    onDistanceFromBottomChange,
+  });
 
   const handleScroll = () => {
     const el = scrollRef.current;

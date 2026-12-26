@@ -133,7 +133,9 @@ pub fn resolve_browser_data_dir(browser_id: BrowserId) -> AppResult<PathBuf> {
             return Ok(candidate);
         }
     }
-    Err(AppError::BrowserNotFound(browser_id.display_name().to_string()))
+    Err(AppError::BrowserNotFound(
+        browser_id.display_name().to_string(),
+    ))
 }
 
 pub fn detect_installed_browsers() -> Vec<DetectedBrowser> {

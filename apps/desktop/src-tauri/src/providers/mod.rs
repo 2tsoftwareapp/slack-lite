@@ -1,4 +1,5 @@
 pub mod browser_session;
+mod browser_session_client;
 mod browser_session_extras;
 mod browser_session_queries;
 mod browser_session_sidebar;
@@ -62,12 +63,8 @@ pub trait SlackProvider: Send + Sync {
         text: &str,
     ) -> AppResult<Message>;
 
-    async fn delete_message(
-        &self,
-        workspace_id: &str,
-        channel_id: &str,
-        ts: &str,
-    ) -> AppResult<()>;
+    async fn delete_message(&self, workspace_id: &str, channel_id: &str, ts: &str)
+        -> AppResult<()>;
 
     async fn add_reaction(
         &self,
@@ -118,11 +115,7 @@ pub trait SlackProvider: Send + Sync {
 
     async fn browse_channels(&self, workspace_id: &str) -> AppResult<Vec<Conversation>>;
 
-    async fn join_channel(
-        &self,
-        workspace_id: &str,
-        channel_id: &str,
-    ) -> AppResult<Conversation>;
+    async fn join_channel(&self, workspace_id: &str, channel_id: &str) -> AppResult<Conversation>;
 
     async fn list_workspace_users(&self, workspace_id: &str) -> AppResult<Vec<CachedUser>>;
 

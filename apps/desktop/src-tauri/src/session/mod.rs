@@ -5,6 +5,7 @@ pub mod discovery;
 pub mod expiration;
 pub mod firefox;
 pub mod import;
+mod import_validate;
 pub mod platform_keys;
 pub mod profile;
 pub mod recovery;

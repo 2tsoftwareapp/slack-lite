@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Clock, Search, Sparkles } from "lucide-react";
+import { useAnchoredPosition } from "@/hooks/useAnchoredPosition";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import {
   applySkinTone,
@@ -9,14 +10,13 @@ import {
   getRecentEmojis,
   getSavedSkinTone,
   recordRecentEmoji,
-  saveSkinTone,
   searchSlackEmojis,
-  SKIN_TONE_SWATCHES,
   useFullEmojiReady,
   type EmojiCategoryId,
   type EmojiEntry,
 } from "@/lib/slackEmoji";
 import { useAppStore } from "@/stores/useAppStore";
+import { EmojiPickerFooter } from "./EmojiPickerFooter";
 
 interface EmojiPickerPopoverProps {
   onSelect: (shortcode: string, unicode?: string) => void;
@@ -42,10 +42,16 @@ export function EmojiPickerPopover({
   const [tab, setTab] = useState<PickerTab>("people");
   const [skinTone, setSkinTone] = useState<number>(() => getSavedSkinTone());
   const [hovered, setHovered] = useState<{ label: string; glyph?: string; url?: string } | null>(null);
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   useDismissibleLayer(true, onClose, containerRef);
+  const coords = useAnchoredPosition({
+    anchorRef,
+    width: PICKER_WIDTH,
+    height: PICKER_HEIGHT,
+    align,
+    position,
+  });
 
   const emojiReady = useFullEmojiReady(true);
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
@@ -53,31 +59,6 @@ export function EmojiPickerPopover({
     activeWorkspaceId ? (s.customEmojisByWorkspace[activeWorkspaceId] ?? null) : null,
   );
   const recentEmojis = useMemo(() => getRecentEmojis(), [emojiReady]);
-
-  useLayoutEffect(() => {
-    const anchor = anchorRef?.current;
-    if (!anchor) return;
-    const update = () => {
-      const rect = anchor.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      let left = align === "right" ? rect.right - PICKER_WIDTH : rect.left;
-      left = Math.max(8, Math.min(left, vw - PICKER_WIDTH - 8));
-
-      const preferTop =
-        position === "top" || (rect.bottom + PICKER_HEIGHT + 8 > vh && rect.top > PICKER_HEIGHT);
-      let top = preferTop ? rect.top - PICKER_HEIGHT - 6 : rect.bottom + 6;
-      top = Math.max(8, Math.min(top, vh - PICKER_HEIGHT - 8));
-      setCoords({ top, left });
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-    };
-  }, [align, anchorRef, position]);
 
   const q = query.trim().toLowerCase();
 
@@ -239,34 +220,7 @@ export function EmojiPickerPopover({
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1.5">
-        <div className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--sl-text-muted)]">
-          {hovered?.url ? (
-            <img src={hovered.url} alt="" className="h-4 w-4 object-contain" />
-          ) : hovered?.glyph ? (
-            <span className="text-base leading-none">{hovered.glyph}</span>
-          ) : null}
-          <span className="truncate font-mono text-[11px]">{hovered?.label ?? "Pick an emoji"}</span>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-0.5" title="Skin tone">
-          {SKIN_TONE_SWATCHES.map((swatch, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                setSkinTone(idx);
-                saveSkinTone(idx);
-              }}
-              className={`flex h-5 w-5 items-center justify-center rounded text-xs transition-colors ${
-                skinTone === idx ? "bg-[var(--sl-link)]/25 ring-1 ring-[var(--sl-link)]" : "opacity-65 hover:opacity-100"
-              }`}
-            >
-              {swatch}
-            </button>
-          ))}
-        </div>
-      </div>
+      <EmojiPickerFooter hovered={hovered} skinTone={skinTone} onSelectSkinTone={setSkinTone} />
     </div>
   );
 

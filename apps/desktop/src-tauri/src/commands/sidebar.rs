@@ -10,7 +10,10 @@ pub async fn mark_channel_read(
     channel_id: String,
     state: State<'_, AppState>,
 ) -> AppResult<()> {
-    state.provider.mark_channel_read(&workspace_id, &channel_id).await
+    state
+        .provider
+        .mark_channel_read(&workspace_id, &channel_id)
+        .await
 }
 
 #[tauri::command]
@@ -40,7 +43,10 @@ pub async fn join_channel(
     channel_id: String,
     state: State<'_, AppState>,
 ) -> AppResult<Conversation> {
-    state.provider.join_channel(&workspace_id, &channel_id).await
+    state
+        .provider
+        .join_channel(&workspace_id, &channel_id)
+        .await
 }
 
 #[tauri::command]

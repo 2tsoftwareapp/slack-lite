@@ -284,7 +284,10 @@ mod tests {
     #[test]
     fn resolves_chained_emoji_aliases_to_https_urls() {
         let mut raw = HashMap::new();
-        raw.insert("party".into(), "https://emoji.slack-edge.com/T1/party.gif".into());
+        raw.insert(
+            "party".into(),
+            "https://emoji.slack-edge.com/T1/party.gif".into(),
+        );
         raw.insert("party2".into(), "alias:party".into());
         raw.insert("broken".into(), "alias:missing".into());
         let resolved = resolve_emoji_aliases(&raw);

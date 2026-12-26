@@ -65,13 +65,12 @@ impl SlackApiClient {
             code: "missing_channel".into(),
             hint: None,
         })?;
-        let mut conv = parse_conversation(workspace_id, ch, users).ok_or_else(|| {
-            AppError::SlackApi {
+        let mut conv =
+            parse_conversation(workspace_id, ch, users).ok_or_else(|| AppError::SlackApi {
                 method: "conversations.join".into(),
                 code: "invalid_channel".into(),
                 hint: None,
-            }
-        })?;
+            })?;
         conv.is_member = true;
         Ok(conv)
     }

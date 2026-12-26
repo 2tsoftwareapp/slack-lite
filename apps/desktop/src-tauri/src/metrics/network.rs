@@ -53,15 +53,19 @@ impl NetworkTelemetry {
         self.bytes_sent.fetch_add(bytes_sent, Ordering::Relaxed);
         self.bytes_received
             .fetch_add(bytes_received, Ordering::Relaxed);
-        self.last_latency_ms.store(latency_ms.max(1), Ordering::Relaxed);
-        self.last_sync_at_ms
-            .store(Utc::now().timestamp_millis().max(0) as u64, Ordering::Relaxed);
+        self.last_latency_ms
+            .store(latency_ms.max(1), Ordering::Relaxed);
+        self.last_sync_at_ms.store(
+            Utc::now().timestamp_millis().max(0) as u64,
+            Ordering::Relaxed,
+        );
     }
 
     pub fn record_failure(&self, bytes_sent: u64, latency_ms: u64) {
         self.failed_requests.fetch_add(1, Ordering::Relaxed);
         self.bytes_sent.fetch_add(bytes_sent, Ordering::Relaxed);
-        self.last_latency_ms.store(latency_ms.max(1), Ordering::Relaxed);
+        self.last_latency_ms
+            .store(latency_ms.max(1), Ordering::Relaxed);
     }
 
     pub fn record_rate_limit(&self) {
@@ -78,9 +82,23 @@ impl NetworkTelemetry {
             bytes_received: self.bytes_received.load(Ordering::Relaxed),
             bytes_sent: self.bytes_sent.load(Ordering::Relaxed),
             in_flight_requests: self.in_flight_requests.load(Ordering::Relaxed),
-            last_latency_ms: if last_latency > 0 { Some(last_latency) } else { None },
-            last_sync_at_ms: if last_sync > 0 { Some(last_sync as i64) } else { None },
+            last_latency_ms: if last_latency > 0 {
+                Some(last_latency)
+            } else {
+                None
+            },
+            last_sync_at_ms: if last_sync > 0 {
+                Some(last_sync as i64)
+            } else {
+                None
+            },
         }
+    }
+}
+
+impl Default for NetworkTelemetry {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

@@ -5,7 +5,9 @@ use tracing::{info, warn};
 use url::Url;
 
 use crate::error::{AppError, AppResult};
-use crate::models::{BrowserId, BrowserProfile, DetectedBrowser, ImportSessionResult, SessionStatus};
+use crate::models::{
+    BrowserId, BrowserProfile, DetectedBrowser, ImportSessionResult, SessionStatus,
+};
 use crate::session::browser::{detect_installed_browsers, resolve_browser_data_dir};
 use crate::session::firefox::list_firefox_profiles;
 use crate::session::import::{import_from_browser_profile, import_from_d_cookie};
@@ -59,16 +61,17 @@ pub async fn import_session(
 /// No Tauri IPC permissions are granted to the remote Slack page; Rust inspects the
 /// webview cookie store directly and destroys the window upon capture.
 #[tauri::command]
-pub async fn start_webview_login(
-    app: AppHandle,
-    workspace_url: Option<String>,
-) -> AppResult<()> {
+pub async fn start_webview_login(app: AppHandle, workspace_url: Option<String>) -> AppResult<()> {
     if let Some(existing) = app.get_webview_window(LOGIN_WINDOW_LABEL) {
         let _ = existing.set_focus();
         return Ok(());
     }
 
-    let target_url = match workspace_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let target_url = match workspace_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(raw) => {
             let parsed = Url::parse(raw)
                 .map_err(|e| AppError::Internal(format!("Invalid workspace URL: {e}")))?;
@@ -191,7 +194,11 @@ fn launch_system_url(url_str: &str) -> AppResult<()> {
 
 #[tauri::command]
 pub async fn open_slack_in_browser(workspace_url: Option<String>) -> AppResult<()> {
-    let target_url = match workspace_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let target_url = match workspace_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(raw) => {
             let parsed = Url::parse(raw)
                 .map_err(|e| AppError::Internal(format!("Invalid workspace URL: {e}")))?;

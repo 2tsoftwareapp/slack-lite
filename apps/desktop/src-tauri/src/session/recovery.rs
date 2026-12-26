@@ -77,7 +77,10 @@ async fn run_two_stage_recovery(
     if let Ok(Some(mut creds)) = cred_store.load() {
         let cookie_header = creds.cookie_header_for(workspace_id);
         if !cookie_header.trim().is_empty() {
-            info!(workspace_id, "Auto-recovery stage 1: refreshing xoxc token from stored cookie");
+            info!(
+                workspace_id,
+                "Auto-recovery stage 1: refreshing xoxc token from stored cookie"
+            );
             let mut probe_urls = vec![
                 format!("https://app.slack.com/auth?app=client&team={workspace_id}"),
                 format!("https://app.slack.com/client/{workspace_id}"),
@@ -111,8 +114,12 @@ async fn run_two_stage_recovery(
                         };
                         if let Ok(auth) = client.auth_test().await {
                             if auth.team_id == workspace_id {
-                                creds.workspace_tokens.insert(workspace_id.to_string(), token);
-                                creds.workspace_cookies.insert(workspace_id.to_string(), ck.clone());
+                                creds
+                                    .workspace_tokens
+                                    .insert(workspace_id.to_string(), token);
+                                creds
+                                    .workspace_cookies
+                                    .insert(workspace_id.to_string(), ck.clone());
                                 cred_store.save(&creds)?;
 
                                 let mut updated = ws.clone();
@@ -172,7 +179,10 @@ async fn run_two_stage_recovery(
 }
 
 pub fn is_recoverable_auth_error(err: &AppError) -> bool {
-    matches!(err, AppError::SessionExpired(_) | AppError::DbscCookieInvalid)
+    matches!(
+        err,
+        AppError::SessionExpired(_) | AppError::DbscCookieInvalid
+    )
 }
 
 fn parse_browser_id(raw: &str) -> Option<BrowserId> {

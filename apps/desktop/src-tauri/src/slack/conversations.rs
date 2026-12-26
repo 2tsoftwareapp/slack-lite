@@ -19,7 +19,10 @@ impl SlackApiClient {
 
         loop {
             let mut params = vec![
-                ("types", "public_channel,private_channel,im,mpim".to_string()),
+                (
+                    "types",
+                    "public_channel,private_channel,im,mpim".to_string(),
+                ),
                 ("exclude_archived", "true".to_string()),
                 ("limit", "200".to_string()),
             ];
@@ -27,10 +30,11 @@ impl SlackApiClient {
                 params.push(("cursor", cursor.clone()));
             }
 
-            let (data, from_user_conversations) = match self.call("users.conversations", &params).await {
-                Ok(d) => (d, true),
-                Err(_) => (self.call("conversations.list", &params).await?, false),
-            };
+            let (data, from_user_conversations) =
+                match self.call("users.conversations", &params).await {
+                    Ok(d) => (d, true),
+                    Err(_) => (self.call("conversations.list", &params).await?, false),
+                };
             if let Some(channels) = data.get("channels").and_then(Value::as_array) {
                 for ch in channels {
                     if let Some(mut conv) = parse_conversation(workspace_id, ch, users) {
@@ -78,7 +82,10 @@ impl SlackApiClient {
         Ok(MessagePage {
             messages,
             next_cursor: next_cursor_from(&data),
-            has_more: data.get("has_more").and_then(Value::as_bool).unwrap_or(false),
+            has_more: data
+                .get("has_more")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             has_newer: false,
             from_cache: false,
         })
@@ -146,17 +153,17 @@ impl SlackApiClient {
         Ok(MessagePage {
             messages,
             next_cursor: next_cursor_from(&data),
-            has_more: data.get("has_more").and_then(Value::as_bool).unwrap_or(false),
+            has_more: data
+                .get("has_more")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             has_newer: false,
             from_cache: false,
         })
     }
 
     pub async fn mark_conversation(&self, channel_id: &str, ts: &str) -> AppResult<()> {
-        let params = vec![
-            ("channel", channel_id.to_string()),
-            ("ts", ts.to_string()),
-        ];
+        let params = vec![("channel", channel_id.to_string()), ("ts", ts.to_string())];
         let _ = self.call("conversations.mark", &params).await?;
         Ok(())
     }

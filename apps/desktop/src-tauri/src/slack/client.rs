@@ -1,7 +1,9 @@
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, CONTENT_TYPE, COOKIE, RETRY_AFTER, USER_AGENT};
+use reqwest::header::{
+    HeaderMap, HeaderValue, ACCEPT, CONTENT_TYPE, COOKIE, RETRY_AFTER, USER_AGENT,
+};
 use serde_json::Value;
 use tokio::time::sleep;
 use zeroize::Zeroizing;
@@ -91,7 +93,9 @@ impl SlackApiClient {
 
     pub async fn call(&self, method: &str, params: &[(&str, String)]) -> AppResult<Value> {
         if !is_valid_method_name(method) {
-            return Err(AppError::Internal(format!("Invalid Slack API method: {method}")));
+            return Err(AppError::Internal(format!(
+                "Invalid Slack API method: {method}"
+            )));
         }
 
         let url = format!("{}/{}", self.base_url, method);

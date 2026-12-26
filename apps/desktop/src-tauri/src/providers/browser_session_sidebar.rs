@@ -20,7 +20,9 @@ impl BrowserSessionProvider {
                 })
                 .await;
         }
-        self.db.mark_conversation_read(workspace_id, channel_id).await
+        self.db
+            .mark_conversation_read(workspace_id, channel_id)
+            .await
     }
 
     pub(super) async fn leave_channel_live(
@@ -33,7 +35,9 @@ impl BrowserSessionProvider {
             client.leave_or_close_channel(channel_id, is_dm).await
         })
         .await?;
-        self.db.mark_conversation_left(workspace_id, channel_id).await
+        self.db
+            .mark_conversation_left(workspace_id, channel_id)
+            .await
     }
 
     pub(super) async fn browse_channels_live(
@@ -58,7 +62,9 @@ impl BrowserSessionProvider {
                 client.join_channel(workspace_id, channel_id, &users).await
             })
             .await?;
-        self.db.upsert_conversations(std::slice::from_ref(&conv)).await?;
+        self.db
+            .upsert_conversations(std::slice::from_ref(&conv))
+            .await?;
         Ok(conv)
     }
 
@@ -88,10 +94,14 @@ impl BrowserSessionProvider {
         let conv = self
             .with_client(workspace_id, |client| async move {
                 let users = self.ensure_users(workspace_id, &client, false).await?;
-                client.open_dm_conversation(workspace_id, user_id, &users).await
+                client
+                    .open_dm_conversation(workspace_id, user_id, &users)
+                    .await
             })
             .await?;
-        self.db.upsert_conversations(std::slice::from_ref(&conv)).await?;
+        self.db
+            .upsert_conversations(std::slice::from_ref(&conv))
+            .await?;
         Ok(conv)
     }
 }

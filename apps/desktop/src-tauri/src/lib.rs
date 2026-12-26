@@ -4,6 +4,7 @@ pub mod error;
 pub mod metrics;
 pub mod models;
 pub mod models_extras;
+pub mod models_metrics;
 pub mod notifications;
 pub mod providers;
 pub mod realtime;

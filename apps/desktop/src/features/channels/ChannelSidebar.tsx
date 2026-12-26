@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Hash, Loader2, MessageCircle, Star, type LucideIcon } from "lucide-react";
+import { Bot, Hash, MessageCircle, Star, type LucideIcon } from "lucide-react";
+import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation } from "@/types";
 import { WorkspaceDropdown } from "./WorkspaceDropdown";
 import { SidebarFilterBar } from "./SidebarFilterBar";
 import { SidebarSection } from "./SidebarSection";
 import { SidebarTopShortcuts } from "./SidebarTopShortcuts";
+import { SidebarExpiredBanner, SidebarLoadingSkeleton } from "./SidebarStatusChrome";
 import { ConversationRow } from "./ConversationRow";
 import { ConversationContextMenu } from "./ConversationContextMenu";
 import { useSidebarCollapsed } from "./useSidebarCollapsed";
-import { DEFAULT_SIDEBAR_WIDTH, useSidebarWidth } from "./useSidebarFavorites";
+import { DEFAULT_SIDEBAR_WIDTH } from "./useSidebarFavorites";
 import { useSidebarSections } from "./useSidebarSections";
 
 export function ChannelSidebar() {
@@ -58,7 +60,13 @@ export function ChannelSidebar() {
   }, [activeWorkspaceId]);
 
   const { isSectionOpen, toggleSection } = useSidebarCollapsed(activeWorkspaceId);
-  const { width, updateWidth } = useSidebarWidth();
+  const { width, startResize, resetWidth } = useResizablePanel({
+    storageKey: "slacklite:sidebar-width",
+    defaultWidth: DEFAULT_SIDEBAR_WIDTH,
+    minWidth: 190,
+    maxWidth: 420,
+    side: "left",
+  });
   const mutedIds = useMemo(
     () => new Set(activeWorkspaceId ? (mutedByWorkspace[activeWorkspaceId] ?? []) : []),
     [activeWorkspaceId, mutedByWorkspace],
@@ -80,17 +88,6 @@ export function ChannelSidebar() {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   if (!activeWorkspace) return null;
-
-  const startResize = (startX: number) => {
-    const originWidth = width;
-    const onMove = (e: MouseEvent) => updateWidth(originWidth + (e.clientX - startX));
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  };
 
   const renderRow = (conv: Conversation) => {
     const isStarred = conv.sectionName === "Starred";
@@ -189,19 +186,7 @@ export function ChannelSidebar() {
         />
 
         {loadingConversations && conversations.length === 0 ? (
-          <div className="space-y-2 px-2 py-3">
-            <div className="flex items-center gap-2 text-xs text-[var(--sl-sidebar-text-muted)]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Loading channels &amp; DMs...
-            </div>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div
-                key={i}
-                className="h-6 animate-pulse rounded-md bg-white/10"
-                style={{ width: `${65 + ((i * 13) % 30)}%` }}
-              />
-            ))}
-          </div>
+          <SidebarLoadingSkeleton />
         ) : (
           <>
             {renderSection("Starred", starred, {
@@ -230,28 +215,12 @@ export function ChannelSidebar() {
       </div>
 
       {sessionStatus?.health === "expired" && (
-        <div className="space-y-1.5 border-t border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3.5 py-2.5 text-[11px]">
-          <p className="font-semibold text-[var(--sl-danger-text)]">
-            Session expired{sessionStatus.errorCode ? ` (${sessionStatus.errorCode})` : ""}
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-0.5">
-            <button
-              type="button"
-              disabled={refreshingSession}
-              onClick={() => void refreshActiveSession()}
-              className="font-semibold text-[var(--sl-presence-online)] underline underline-offset-2 disabled:opacity-50"
-            >
-              {refreshingSession ? "Refreshing..." : "Auto-refresh auth"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void openSlackInBrowser(activeWorkspace.url)}
-              className="font-semibold text-[var(--sl-link)] underline underline-offset-2"
-            >
-              Open in browser
-            </button>
-          </div>
-        </div>
+        <SidebarExpiredBanner
+          sessionStatus={sessionStatus}
+          refreshingSession={refreshingSession}
+          onRefresh={() => void refreshActiveSession()}
+          onOpenBrowser={() => void openSlackInBrowser(activeWorkspace.url)}
+        />
       )}
 
       {contextMenu && (
@@ -289,7 +258,7 @@ export function ChannelSidebar() {
           e.preventDefault();
           startResize(e.clientX);
         }}
-        onDoubleClick={() => updateWidth(DEFAULT_SIDEBAR_WIDTH)}
+        onDoubleClick={resetWidth}
         className="absolute top-0 -right-1 z-20 h-full w-2 cursor-col-resize transition-colors hover:bg-[var(--sl-link)]/50"
       />
     </aside>

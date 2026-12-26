@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Hash, Loader2, Lock, MessageSquare, Pencil, RefreshCw, Users, X } from "lucide-react";
+import { Hash, Lock, MessageSquare, RefreshCw, Users, X } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { useKeyListener } from "@/hooks/useKeyListener";
@@ -8,6 +8,7 @@ import { KEYS } from "@/lib/keyboard";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation } from "@/types";
+import { ChannelMetaField } from "./ChannelMetaField";
 
 interface ChannelDetailsPanelProps {
   channel: Conversation;
@@ -160,108 +161,36 @@ export function ChannelDetailsPanel({
         </div>
 
         <div className="space-y-3 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3.5">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold text-[var(--sl-text-muted)]">Topic</p>
-              {canEditMeta && editingField !== "topic" && (
-                <button
-                  type="button"
-                  onClick={() => startEditing("topic")}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[var(--sl-link)] hover:bg-[var(--sl-canvas-hover)]"
-                >
-                  <Pencil className="h-2.5 w-2.5" />
-                  {channel.topic ? "Edit" : "Add"}
-                </button>
-              )}
-            </div>
-            {editingField === "topic" ? (
-              <div className="mt-1.5 space-y-2">
-                <textarea
-                  autoFocus
-                  rows={3}
-                  maxLength={250}
-                  value={draftValue}
-                  onChange={(e) => setDraftValue(e.target.value)}
-                  placeholder="Add a topic..."
-                  className="w-full resize-none rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-2 text-xs text-[var(--sl-text-primary)] focus:border-[var(--sl-link)] focus:outline-none"
-                />
-                <div className="flex justify-end gap-1.5">
-                  <button
-                    type="button"
-                    disabled={savingField}
-                    onClick={() => setEditingField(null)}
-                    className="rounded px-2 py-1 text-[11px] text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={savingField}
-                    onClick={() => void handleSaveField()}
-                    className="inline-flex items-center gap-1 rounded bg-[var(--sl-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-50"
-                  >
-                    {savingField && <Loader2 className="h-3 w-3 animate-spin" />}
-                    Save
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-1 whitespace-pre-wrap text-[var(--sl-text-secondary)]">
-                {channel.topic || "No topic set"}
-              </p>
-            )}
-          </div>
+          <ChannelMetaField
+            label="Topic"
+            value={channel.topic}
+            emptyLabel="No topic set"
+            placeholder="Add a topic..."
+            canEdit={canEditMeta}
+            editing={editingField === "topic"}
+            draft={draftValue}
+            saving={savingField}
+            onStartEdit={() => startEditing("topic")}
+            onDraftChange={setDraftValue}
+            onCancel={() => setEditingField(null)}
+            onSave={() => void handleSaveField()}
+          />
 
           <div className="border-t border-[var(--sl-canvas-border)] pt-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold text-[var(--sl-text-muted)]">Description</p>
-              {canEditMeta && editingField !== "purpose" && (
-                <button
-                  type="button"
-                  onClick={() => startEditing("purpose")}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[var(--sl-link)] hover:bg-[var(--sl-canvas-hover)]"
-                >
-                  <Pencil className="h-2.5 w-2.5" />
-                  {channel.purpose ? "Edit" : "Add"}
-                </button>
-              )}
-            </div>
-            {editingField === "purpose" ? (
-              <div className="mt-1.5 space-y-2">
-                <textarea
-                  autoFocus
-                  rows={3}
-                  maxLength={250}
-                  value={draftValue}
-                  onChange={(e) => setDraftValue(e.target.value)}
-                  placeholder="Describe what this channel is about..."
-                  className="w-full resize-none rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-2 text-xs text-[var(--sl-text-primary)] focus:border-[var(--sl-link)] focus:outline-none"
-                />
-                <div className="flex justify-end gap-1.5">
-                  <button
-                    type="button"
-                    disabled={savingField}
-                    onClick={() => setEditingField(null)}
-                    className="rounded px-2 py-1 text-[11px] text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={savingField}
-                    onClick={() => void handleSaveField()}
-                    className="inline-flex items-center gap-1 rounded bg-[var(--sl-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-50"
-                  >
-                    {savingField && <Loader2 className="h-3 w-3 animate-spin" />}
-                    Save
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-1 whitespace-pre-wrap text-[var(--sl-text-secondary)]">
-                {channel.purpose || "No description"}
-              </p>
-            )}
+            <ChannelMetaField
+              label="Description"
+              value={channel.purpose}
+              emptyLabel="No description"
+              placeholder="Describe what this channel is about..."
+              canEdit={canEditMeta}
+              editing={editingField === "purpose"}
+              draft={draftValue}
+              saving={savingField}
+              onStartEdit={() => startEditing("purpose")}
+              onDraftChange={setDraftValue}
+              onCancel={() => setEditingField(null)}
+              onSave={() => void handleSaveField()}
+            />
           </div>
 
           {saveError && (

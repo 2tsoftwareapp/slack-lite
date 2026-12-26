@@ -1,35 +1,15 @@
-import {
-  useEffect, useRef, useState,
-  type ChangeEvent, type ClipboardEvent, type DragEvent, type KeyboardEvent,
-} from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from "react";
 import { BellOff, Paperclip, X } from "lucide-react";
 import { matchComposerShortcut } from "@/lib/composerSuggest";
-import {
-  applyRichFormat,
-  applySuggestionAtCaret,
-  EMPTY_ACTIVE_FORMATS,
-  getCaretTrigger,
-  getSelectedTextInEditor,
-  insertHtmlAtCaret,
-  insertLinkAtRange,
-  insertPlainTextAtCaret,
-  isHttpUrl,
-  queryActiveFormats,
-  saveEditorRange,
-  wrapSelectionWithLink,
-  type ActiveFormats,
-  type CaretTriggerMatch,
-} from "@/lib/richEditorCommands";
-import {
-  editorDomToSlackMrkdwn,
-  slackInlineTokenToHtml,
-  slackMrkdwnToEditorHtml,
-} from "@/lib/slackRichText";
+import { insertLinkAtRange } from "@/lib/richEditorCommands";
+import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
+import { useAppStore } from "@/stores/useAppStore";
 import { ComposerFooterBar } from "./ComposerFooterBar";
 import { ComposerLinkPopover } from "./ComposerLinkPopover";
 import { ComposerSnippetModal } from "./ComposerSnippetModal";
-import { ComposerSuggestPopover, type SuggestItem } from "./ComposerSuggestPopover";
-import { ComposerToolbar, type FormatAction } from "./ComposerToolbar";
+import { ComposerSuggestPopover } from "./ComposerSuggestPopover";
+import { ComposerToolbar } from "./ComposerToolbar";
+import { useComposerEditor } from "./useComposerEditor";
 import { useComposerSubmit } from "./useComposerSubmit";
 import { useComposerSuggestions } from "./useComposerSuggestions";
 
@@ -48,143 +28,60 @@ interface MessageComposerProps {
 }
 
 export function MessageComposer({
-  workspaceId = null, channelId, threadTs, initialDraft = "", placeholder,
-  sending, compact = false, dndNotice = null, onDraftChange, onSend, onFileUploaded,
+  workspaceId = null,
+  channelId,
+  threadTs,
+  initialDraft = "",
+  placeholder,
+  sending,
+  compact = false,
+  dndNotice = null,
+  onDraftChange,
+  onSend,
+  onFileUploaded,
 }: MessageComposerProps) {
-  const [draft, setDraft] = useState(initialDraft);
   const [showToolbar, setShowToolbar] = useState(!compact);
   const [dragging, setDragging] = useState(false);
   const [snippetOpen, setSnippetOpen] = useState(false);
-  const [activeFormats, setActiveFormats] = useState<ActiveFormats>(EMPTY_ACTIVE_FORMATS);
-  const [linkDialog, setLinkDialog] = useState<{ initialText: string; range: Range | null } | null>(null);
-  const [caretMatch, setCaretMatch] = useState<CaretTriggerMatch | null>(null);
 
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastLocalDraftRef = useRef(initialDraft);
-  const lastChannelKeyRef = useRef<string | null>(null);
+  const resetEditorRef = useRef<() => void>(() => {});
 
-  const suggest = useComposerSuggestions(workspaceId, caretMatch?.trigger ?? null);
   const actions = useComposerSubmit({
-    workspaceId, channelId, threadTs, sending, onSend, onFileUploaded,
-    onReset: () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      if (editorRef.current) editorRef.current.innerHTML = "";
-      lastLocalDraftRef.current = "";
-      setDraft("");
-      setCaretMatch(null);
-      onDraftChange?.("");
-    },
+    workspaceId,
+    channelId,
+    threadTs,
+    sending,
+    onSend,
+    onFileUploaded,
+    onReset: () => resetEditorRef.current(),
   });
 
-  useEffect(() => {
-    const channelKey = `${channelId}:${threadTs ?? ""}`;
-    const switchedChannel = lastChannelKeyRef.current !== channelKey;
-    lastChannelKeyRef.current = channelKey;
-
-    if (!switchedChannel) {
-      // Ignore echoed draft saves from our own typing; only hydrate if drafts loaded asynchronously into an empty editor.
-      if (initialDraft === lastLocalDraftRef.current) return;
-      if (editorRef.current && editorRef.current.textContent?.trim()) return;
-    }
-
-    lastLocalDraftRef.current = initialDraft;
-    setDraft(initialDraft);
-    setCaretMatch(null);
-    setLinkDialog(null);
-    if (switchedChannel) {
+  const customEmojis = useAppStore((s) =>
+    workspaceId ? (s.customEmojisByWorkspace[workspaceId] ?? null) : null,
+  );
+  const editor = useComposerEditor({
+    editorRef,
+    channelId,
+    threadTs,
+    initialDraft,
+    customEmojis,
+    onDraftChange,
+    onChannelSwitch: () => {
       actions.setPendingFile(null);
       actions.setStatusNotice(null);
-    }
-    if (editorRef.current) {
-      editorRef.current.innerHTML = slackMrkdwnToEditorHtml(initialDraft, suggest.customEmojis);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channelId, threadTs, initialDraft]);
+    },
+    onFilePasted: (file) => actions.setPendingFile(file),
+  });
+  resetEditorRef.current = editor.resetEditor;
 
-  useEffect(() => () => {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-  }, []);
-
-  const refreshSelectionState = () => {
-    const el = editorRef.current;
-    if (!el) return;
-    setCaretMatch(getCaretTrigger(el));
-    setActiveFormats(queryActiveFormats(el));
-  };
-
-  const syncFromEditor = () => {
-    const el = editorRef.current;
-    if (!el) return;
-    if (el.innerHTML === "<br>" || el.innerHTML === "<div><br></div>") el.innerHTML = "";
-    const next = editorDomToSlackMrkdwn(el);
-    lastLocalDraftRef.current = next;
-    setDraft(next);
-    refreshSelectionState();
-    if (!onDraftChange) return;
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => onDraftChange(next), 350);
-  };
-
-  const insertSnippet = (snippet: string) => {
-    const el = editorRef.current;
-    if (!el) return;
-    const trimmed = snippet.trim();
-    const isRichToken = /^<(@|#|!)/.test(trimmed) || /^:[a-z0-9_+-]+:$/i.test(trimmed);
-    if (isRichToken) {
-      insertHtmlAtCaret(el, slackInlineTokenToHtml(trimmed, suggest.customEmojis), true);
-    } else {
-      insertPlainTextAtCaret(el, snippet);
-    }
-    syncFromEditor();
-  };
-
-  const handleFormat = (action: FormatAction) => {
-    const el = editorRef.current;
-    if (!el) return;
-    if (action === "link") {
-      setLinkDialog({
-        initialText: getSelectedTextInEditor(el),
-        range: saveEditorRange(el),
-      });
-      return;
-    }
-    applyRichFormat(el, action);
-    syncFromEditor();
-  };
-
-  const handleSelectSuggestion = (item: SuggestItem) => {
-    if (!caretMatch) return;
-    applySuggestionAtCaret(caretMatch, item);
-    setCaretMatch(null);
-    syncFromEditor();
-  };
+  const activeSuggest = useComposerSuggestions(workspaceId, editor.caretMatch?.trigger ?? null);
 
   const handleFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     if (file) actions.setPendingFile(file);
     e.target.value = "";
-  };
-
-  const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
-    const file = e.clipboardData.files?.[0];
-    if (file) {
-      e.preventDefault();
-      actions.setPendingFile(file);
-      return;
-    }
-    const text = e.clipboardData.getData("text/plain");
-    if (text && editorRef.current) {
-      e.preventDefault();
-      const selected = getSelectedTextInEditor(editorRef.current);
-      if (selected.trim() && isHttpUrl(text)) {
-        wrapSelectionWithLink(editorRef.current, text.trim(), selected);
-      } else {
-        insertPlainTextAtCaret(editorRef.current, text);
-      }
-      syncFromEditor();
-    }
   };
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
@@ -195,15 +92,15 @@ export function MessageComposer({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (suggest.trigger && suggest.items.length > 0) {
-      if (e.key === "ArrowUp") { e.preventDefault(); suggest.moveUp(); return; }
-      if (e.key === "ArrowDown") { e.preventDefault(); suggest.moveDown(); return; }
+    if (activeSuggest.trigger && activeSuggest.items.length > 0) {
+      if (e.key === "ArrowUp") { e.preventDefault(); activeSuggest.moveUp(); return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); activeSuggest.moveDown(); return; }
       if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing)) {
         e.preventDefault();
-        handleSelectSuggestion(suggest.items[suggest.activeIndex]);
+        editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]);
         return;
       }
-      if (e.key === "Escape") { e.preventDefault(); suggest.dismiss(); return; }
+      if (e.key === "Escape") { e.preventDefault(); activeSuggest.dismiss(); return; }
     }
 
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "Enter") {
@@ -213,11 +110,11 @@ export function MessageComposer({
     }
 
     const shortcut = matchComposerShortcut(e);
-    if (shortcut) { e.preventDefault(); handleFormat(shortcut); return; }
+    if (shortcut) { e.preventDefault(); editor.handleFormat(shortcut); return; }
 
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      const latest = editorRef.current ? editorDomToSlackMrkdwn(editorRef.current) : draft;
+      const latest = editorRef.current ? editorDomToSlackMrkdwn(editorRef.current) : editor.draft;
       void actions.submit(latest);
     }
   };
@@ -251,31 +148,31 @@ export function MessageComposer({
             : "border-[var(--sl-composer-border)] focus-within:border-[var(--sl-composer-focus-border)]"
         }`}
       >
-        {suggest.trigger && (
+        {activeSuggest.trigger && (
           <ComposerSuggestPopover
-            trigger={suggest.trigger}
-            items={suggest.items}
-            activeIndex={suggest.activeIndex}
-            onSelect={handleSelectSuggestion}
-            onHover={suggest.setActiveIndex}
+            trigger={activeSuggest.trigger}
+            items={activeSuggest.items}
+            activeIndex={activeSuggest.activeIndex}
+            onSelect={editor.handleSelectSuggestion}
+            onHover={activeSuggest.setActiveIndex}
           />
         )}
 
-        {linkDialog && (
+        {editor.linkDialog && (
           <ComposerLinkPopover
-            initialText={linkDialog.initialText}
+            initialText={editor.linkDialog.initialText}
             onInsert={(url, label) => {
               if (editorRef.current) {
-                insertLinkAtRange(editorRef.current, linkDialog.range, url, label);
-                syncFromEditor();
+                insertLinkAtRange(editorRef.current, editor.linkDialog!.range, url, label);
+                editor.syncFromEditor();
               }
             }}
-            onClose={() => setLinkDialog(null)}
+            onClose={() => editor.setLinkDialog(null)}
           />
         )}
 
         {showToolbar && (
-          <ComposerToolbar onFormat={handleFormat} activeFormats={activeFormats} />
+          <ComposerToolbar onFormat={editor.handleFormat} activeFormats={editor.activeFormats} />
         )}
 
         <div
@@ -285,11 +182,11 @@ export function MessageComposer({
           role="textbox"
           aria-multiline="true"
           data-placeholder={placeholder}
-          onInput={syncFromEditor}
-          onKeyUp={refreshSelectionState}
-          onMouseUp={refreshSelectionState}
+          onInput={editor.syncFromEditor}
+          onKeyUp={editor.refreshSelectionState}
+          onMouseUp={editor.refreshSelectionState}
           onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
+          onPaste={editor.handlePaste}
           className={`sl-rich-editor max-h-52 w-full overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3.5 pt-2.5 pb-1 text-[14px] leading-[1.46] text-[var(--sl-text-primary)] focus:outline-none ${
             compact ? "min-h-[34px]" : "min-h-[48px]"
           }`}
@@ -313,15 +210,15 @@ export function MessageComposer({
         <ComposerFooterBar
           workspaceId={workspaceId}
           showToolbar={showToolbar}
-          canSend={Boolean(draft.trim() || actions.pendingFile)}
-          canSchedule={Boolean(draft.trim() && workspaceId)}
+          canSend={Boolean(editor.draft.trim() || actions.pendingFile)}
+          canSchedule={Boolean(editor.draft.trim() && workspaceId)}
           busy={sending || actions.uploading}
           onPickFile={() => fileInputRef.current?.click()}
           onOpenSnippet={() => setSnippetOpen(true)}
           onToggleToolbar={() => setShowToolbar((v) => !v)}
-          onInsert={insertSnippet}
-          onSend={() => void actions.submit(draft)}
-          onSchedule={(ts) => void actions.schedule(draft, ts)}
+          onInsert={editor.insertSnippet}
+          onSend={() => void actions.submit(editor.draft)}
+          onSchedule={(ts) => void actions.schedule(editor.draft, ts)}
         />
       </div>
 

@@ -50,9 +50,8 @@ pub fn read_windows_local_state_key(data_dir: &Path) -> AppResult<Zeroizing<Vec<
     let raw = std::fs::read_to_string(data_dir.join("Local State")).map_err(|e| {
         AppError::CookieDecryptionFailed(format!("Could not read Local State: {e}"))
     })?;
-    let json: serde_json::Value = serde_json::from_str(&raw).map_err(|e| {
-        AppError::CookieDecryptionFailed(format!("Invalid Local State JSON: {e}"))
-    })?;
+    let json: serde_json::Value = serde_json::from_str(&raw)
+        .map_err(|e| AppError::CookieDecryptionFailed(format!("Invalid Local State JSON: {e}")))?;
     let b64 = json
         .pointer("/os_crypt/encrypted_key")
         .and_then(serde_json::Value::as_str)

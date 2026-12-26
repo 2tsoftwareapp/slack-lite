@@ -208,11 +208,11 @@ pub async fn fetch_hints_from_url(cookie_header: &str, url: &str) -> DiscoveryHi
 pub fn extract_hints_from_text(raw: &str) -> DiscoveryHints {
     let normalized = raw.replace("\\/", "/");
     let token_re = Regex::new(r"xoxc-[A-Za-z0-9-]+").expect("valid token regex");
-    let subdomain_re =
-        Regex::new(r"https://([a-zA-Z0-9][a-zA-Z0-9-]{1,62})\.slack\.com").expect("valid url regex");
+    let subdomain_re = Regex::new(r"https://([a-zA-Z0-9][a-zA-Z0-9-]{1,62})\.slack\.com")
+        .expect("valid url regex");
     let client_team_re = Regex::new(r"/client/(T[A-Z0-9]{8,14})").expect("valid team regex");
-    let json_team_re = Regex::new(r#""(?:team_id|id)"\s*:\s*"(T[A-Z0-9]{8,14})""#)
-        .expect("valid json team regex");
+    let json_team_re =
+        Regex::new(r#""(?:team_id|id)"\s*:\s*"(T[A-Z0-9]{8,14})""#).expect("valid json team regex");
 
     let mut hints = DiscoveryHints::default();
 

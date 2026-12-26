@@ -1,0 +1,140 @@
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type {
+  ChannelBookmark,
+  ChannelPin,
+  DetailedMetrics,
+  OutboxItem,
+  RealtimeEvent,
+  RealtimeStatus,
+  RuntimeMetrics,
+  ScheduledMessageResult,
+  StorageMetrics,
+  UploadedFileResult,
+  UserDndInfo,
+  WorkspaceFileItem,
+} from "@/types";
+import { invokeRust } from "./invoke";
+
+/** Metrics, channel extras, notifications, realtime RTM, presence, and SQLite outbox IPC commands. */
+export const extrasApi = {
+  getRuntimeMetrics: () =>
+    invokeRust<RuntimeMetrics>("get_runtime_metrics", undefined, { silent: true }),
+
+  getDetailedMetrics: () =>
+    invokeRust<DetailedMetrics>("get_detailed_metrics", undefined, { silent: true }),
+
+  optimizeLocalDb: () => invokeRust<StorageMetrics>("optimize_local_db"),
+
+  listPins: (workspaceId: string, channelId: string) =>
+    invokeRust<ChannelPin[]>("list_pins", { workspaceId, channelId }),
+
+  addPin: (workspaceId: string, channelId: string, ts: string) =>
+    invokeRust<void>("add_pin", { workspaceId, channelId, ts }),
+
+  removePin: (workspaceId: string, channelId: string, ts: string) =>
+    invokeRust<void>("remove_pin", { workspaceId, channelId, ts }),
+
+  listBookmarks: (workspaceId: string, channelId: string) =>
+    invokeRust<ChannelBookmark[]>("list_bookmarks", { workspaceId, channelId }),
+
+  listCustomEmojis: (workspaceId: string) =>
+    invokeRust<Record<string, string>>("list_custom_emojis", { workspaceId }, { silent: true }),
+
+  getUserDnd: (workspaceId: string, userId: string) =>
+    invokeRust<UserDndInfo>("get_user_dnd", { workspaceId, userId }, { silent: true }),
+
+  scheduleMessage: (
+    workspaceId: string,
+    channelId: string,
+    text: string,
+    postAt: number,
+    threadTs?: string,
+  ) =>
+    invokeRust<ScheduledMessageResult>("schedule_message", {
+      workspaceId,
+      channelId,
+      text,
+      postAt,
+      threadTs: threadTs ?? null,
+    }),
+
+  uploadFileBytes: (
+    workspaceId: string,
+    channelId: string,
+    fileName: string,
+    bytes: number[],
+    comment?: string,
+    threadTs?: string,
+  ) =>
+    invokeRust<UploadedFileResult>("upload_file_bytes", {
+      workspaceId,
+      channelId,
+      fileName,
+      bytes,
+      comment: comment ?? null,
+      threadTs: threadTs ?? null,
+    }),
+
+  listChannelFiles: (workspaceId: string, channelId: string, limit = 200) =>
+    invokeRust<WorkspaceFileItem[]>("list_channel_files", { workspaceId, channelId, limit }),
+
+  sendDesktopNotification: (title: string, body: string, subtitle?: string | null, sound = true) =>
+    invokeRust<void>(
+      "send_desktop_notification",
+      { title, body, subtitle: subtitle ?? null, sound },
+      { silent: true },
+    ),
+
+  setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>
+    invokeRust<string>("set_channel_topic", { workspaceId, channelId, topic }),
+
+  setChannelPurpose: (workspaceId: string, channelId: string, purpose: string) =>
+    invokeRust<string>("set_channel_purpose", { workspaceId, channelId, purpose }),
+
+  startRealtime: (workspaceId: string) =>
+    invokeRust<void>("start_realtime", { workspaceId }, { silent: true }),
+
+  stopRealtime: () => invokeRust<void>("stop_realtime", undefined, { silent: true }),
+
+  getRealtimeStatus: () =>
+    invokeRust<RealtimeStatus>("get_realtime_status", undefined, { silent: true }),
+
+  subscribePresence: (userIds: string[]) =>
+    invokeRust<void>("subscribe_presence", { userIds }, { silent: true }),
+
+  getUsersPresence: (workspaceId: string, userIds: string[]) =>
+    invokeRust<Record<string, string>>(
+      "get_users_presence",
+      { workspaceId, userIds },
+      { silent: true },
+    ),
+
+  setUserPresence: (workspaceId: string, presence: "auto" | "away") =>
+    invokeRust<string>("set_user_presence", { workspaceId, presence }),
+
+  listOutbox: (workspaceId: string) =>
+    invokeRust<OutboxItem[]>("list_outbox", { workspaceId }, { silent: true }),
+
+  enqueueOutbox: (
+    workspaceId: string,
+    channelId: string,
+    text: string,
+    threadTs?: string | null,
+    lastError?: string | null,
+  ) =>
+    invokeRust<OutboxItem>("enqueue_outbox", {
+      workspaceId,
+      channelId,
+      threadTs: threadTs ?? null,
+      text,
+      lastError: lastError ?? null,
+    }),
+
+  removeOutbox: (id: number) => invokeRust<void>("remove_outbox", { id }, { silent: true }),
+
+  markOutboxError: (id: number, message: string) =>
+    invokeRust<void>("mark_outbox_error", { id, message }, { silent: true }),
+
+  onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
+    listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),
+};

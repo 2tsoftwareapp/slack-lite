@@ -94,11 +94,7 @@ impl BrowserCookieKey {
         }
     }
 
-    pub fn decrypt(
-        &self,
-        encrypted: &[u8],
-        db_meta_version: i64,
-    ) -> AppResult<Zeroizing<String>> {
+    pub fn decrypt(&self, encrypted: &[u8], db_meta_version: i64) -> AppResult<Zeroizing<String>> {
         if encrypted.is_empty() {
             return Ok(Zeroizing::new(String::new()));
         }
@@ -195,7 +191,9 @@ where
     if cfg!(debug_assertions) && cred_store.is_dev_file_mode() {
         if let Ok(mut creds) = cred_store.load().map(|opt| opt.unwrap_or_default()) {
             let encoded = base64::engine::general_purpose::STANDARD.encode(derived.as_slice());
-            creds.dev_browser_keys.insert(cache_key.to_string(), encoded);
+            creds
+                .dev_browser_keys
+                .insert(cache_key.to_string(), encoded);
             let _ = cred_store.save(&creds);
         }
     }

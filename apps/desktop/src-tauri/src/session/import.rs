@@ -1,104 +1,18 @@
-use std::collections::{HashMap, HashSet};
-
 use tracing::info;
 
 use crate::database::LocalDatabase;
 use crate::error::{AppError, AppResult};
-use crate::models::{BrowserId, ImportSessionResult, Workspace};
+use crate::models::{BrowserId, ImportSessionResult};
 use crate::session::browser::resolve_browser_data_dir;
 use crate::session::cookies::{extract_slack_cookies_native, merge_cookie_headers};
 use crate::session::discovery::{
-    discover_from_slack_web, extract_slack_subdomain, fetch_hints_from_url,
-    scan_chromium_local_storage, DiscoveryHints,
+    discover_from_slack_web, fetch_hints_from_url, scan_chromium_local_storage, DiscoveryHints,
 };
 use crate::session::firefox::extract_firefox_slack_cookies;
+use crate::session::import_validate::ValidationContext;
 use crate::session::profile::find_cookies_path;
 use crate::session::storage::CredentialStore;
-use crate::slack::client::{SlackApiClient, DEFAULT_USER_AGENT};
-
-struct ValidationContext<'a> {
-    cookie_candidates: Vec<String>,
-    cookie_expires_at: Option<i64>,
-    source_browser: Option<&'a str>,
-    source_profile: Option<&'a str>,
-    workspaces: Vec<Workspace>,
-    token_map: HashMap<String, String>,
-    cookie_map: HashMap<String, String>,
-    seen_ids: HashSet<String>,
-    seen_domains: HashSet<String>,
-    seen_tokens: HashSet<String>,
-    working_cookie_header: String,
-    saw_dbsc_error: bool,
-}
-
-impl<'a> ValidationContext<'a> {
-    fn new(
-        cookie_candidates: Vec<String>,
-        working_cookie_header: String,
-        cookie_expires_at: Option<i64>,
-        source_browser: Option<&'a str>,
-        source_profile: Option<&'a str>,
-    ) -> Self {
-        Self {
-            cookie_candidates,
-            cookie_expires_at,
-            source_browser,
-            source_profile,
-            workspaces: Vec::new(),
-            token_map: HashMap::new(),
-            cookie_map: HashMap::new(),
-            seen_ids: HashSet::new(),
-            seen_domains: HashSet::new(),
-            seen_tokens: HashSet::new(),
-            working_cookie_header,
-            saw_dbsc_error: false,
-        }
-    }
-
-    async fn try_register_token(&mut self, token: &str) -> AppResult<bool> {
-        if !self.seen_tokens.insert(token.to_string()) {
-            return Ok(false);
-        }
-
-        match try_validate_token(
-            token,
-            &self.cookie_candidates,
-            self.cookie_expires_at,
-            self.source_browser,
-            self.source_profile,
-        )
-        .await
-        {
-            Ok((ws, used_cookie)) => {
-                self.prioritize_working_cookie(&used_cookie);
-                if self.seen_ids.insert(ws.id.clone()) {
-                    if let Some(d) = ws.domain.as_deref() {
-                        self.seen_domains.insert(d.to_ascii_lowercase());
-                    }
-                    self.token_map.insert(ws.id.clone(), token.to_string());
-                    self.cookie_map.insert(ws.id.clone(), used_cookie);
-                    self.workspaces.push(ws);
-                    return Ok(true);
-                }
-                Ok(false)
-            }
-            Err(AppError::DbscCookieInvalid) => {
-                self.saw_dbsc_error = true;
-                Ok(false)
-            }
-            Err(AppError::SessionExpired(_)) => Ok(false),
-            Err(err) => Err(err),
-        }
-    }
-
-    fn prioritize_working_cookie(&mut self, used_cookie: &str) {
-        self.working_cookie_header = used_cookie.to_string();
-        if self.cookie_candidates.first().map(String::as_str) != Some(used_cookie) {
-            self.cookie_candidates.retain(|c| c != used_cookie);
-            self.cookie_candidates.insert(0, used_cookie.to_string());
-        }
-    }
-}
+use crate::slack::client::DEFAULT_USER_AGENT;
 
 /// Imports a Slack session from a user-authorized Chromium profile.
 pub async fn import_from_browser_profile(
@@ -210,11 +124,8 @@ async fn import_from_d_cookie_with_hints(
 
     hints.extend(discover_from_slack_web(&effective_cookie_header).await?);
 
-    let cookie_candidates = build_cookie_candidates(
-        &effective_cookie_header,
-        d_cookie,
-        &hints.refreshed_cookies,
-    );
+    let cookie_candidates =
+        build_cookie_candidates(&effective_cookie_header, d_cookie, &hints.refreshed_cookies);
 
     let probe_cookie_header = effective_cookie_header.clone();
     let mut ctx = ValidationContext::new(
@@ -318,51 +229,4 @@ fn build_cookie_candidates(
         }
     }
     candidates
-}
-
-async fn try_validate_token(
-    token: &str,
-    cookie_candidates: &[String],
-    cookie_expires_at: Option<i64>,
-    source_browser: Option<&str>,
-    source_profile: Option<&str>,
-) -> AppResult<(Workspace, String)> {
-    let mut last_err = AppError::SessionExpired("invalid_auth".to_string());
-
-    for candidate_cookie in cookie_candidates {
-        let client = SlackApiClient::new(
-            token.to_string(),
-            candidate_cookie.clone(),
-            DEFAULT_USER_AGENT.to_string(),
-        )?;
-        match client.auth_test().await {
-            Ok(auth) => {
-                let icon_url = client.team_icon_url(&auth.team_id).await;
-                let domain = auth.url.as_deref().and_then(extract_slack_subdomain);
-                let ws = Workspace {
-                    id: auth.team_id.clone(),
-                    name: auth.team.unwrap_or_else(|| auth.team_id.clone()),
-                    domain,
-                    url: auth.url,
-                    icon_url,
-                    user_id: auth.user_id,
-                    user_name: auth.user,
-                    is_active: false,
-                    source_browser: source_browser.map(str::to_string),
-                    source_profile: source_profile.map(str::to_string),
-                    cookie_expires_at,
-                };
-                return Ok((ws, candidate_cookie.clone()));
-            }
-            Err(AppError::DbscCookieInvalid) => {
-                last_err = AppError::DbscCookieInvalid;
-            }
-            Err(AppError::SessionExpired(code)) => {
-                last_err = AppError::SessionExpired(code);
-            }
-            Err(err) => return Err(err),
-        }
-    }
-
-    Err(last_err)
 }

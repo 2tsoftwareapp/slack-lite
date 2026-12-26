@@ -291,7 +291,10 @@ mod tests {
             classify_process_role(false, "com.apple.WebKit.GPU"),
             "webview_gpu"
         );
-        assert_eq!(classify_process_role(false, "msedgewebview2.exe"), "webview_renderer");
+        assert_eq!(
+            classify_process_role(false, "msedgewebview2.exe"),
+            "webview_renderer"
+        );
         assert_eq!(classify_process_role(false, "other-helper"), "helper");
     }
 

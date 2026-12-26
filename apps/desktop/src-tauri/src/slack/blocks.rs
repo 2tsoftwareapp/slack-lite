@@ -9,8 +9,9 @@ pub fn extract_blocks_text(item: &Value) -> Option<String> {
         return None;
     }
 
-    let has_rich_structure = blocks.iter().any(|b| {
-        match b.get("type").and_then(Value::as_str) {
+    let has_rich_structure = blocks
+        .iter()
+        .any(|b| match b.get("type").and_then(Value::as_str) {
             Some("table" | "markdown" | "header") => true,
             Some("rich_text") => b
                 .get("elements")
@@ -21,8 +22,7 @@ pub fn extract_blocks_text(item: &Value) -> Option<String> {
                 })
                 .unwrap_or(false),
             _ => false,
-        }
-    });
+        });
     if !has_rich_structure {
         return None;
     }
@@ -112,11 +112,22 @@ fn render_table_block(block: &Value) -> Option<String> {
                     .get("text")
                     .and_then(Value::as_str)
                     .map(str::to_string)
-                    .or_else(|| cell.pointer("/text/text").and_then(Value::as_str).map(str::to_string))
-                    .or_else(|| cell.get("raw_text").and_then(Value::as_str).map(str::to_string))
+                    .or_else(|| {
+                        cell.pointer("/text/text")
+                            .and_then(Value::as_str)
+                            .map(str::to_string)
+                    })
+                    .or_else(|| {
+                        cell.get("raw_text")
+                            .and_then(Value::as_str)
+                            .map(str::to_string)
+                    })
                     .or_else(|| render_rich_text_block(cell))
                     .unwrap_or_default();
-                raw.replace('\n', " ").replace('|', "\\|").trim().to_string()
+                raw.replace('\n', " ")
+                    .replace('|', "\\|")
+                    .trim()
+                    .to_string()
             })
             .collect();
         max_cols = max_cols.max(parsed.len());
@@ -229,10 +240,18 @@ fn render_inline_elements(container: &Value) -> String {
                 if style.and_then(|st| st.get("bold")).and_then(Value::as_bool) == Some(true) {
                     s = format!("*{s}*");
                 }
-                if style.and_then(|st| st.get("italic")).and_then(Value::as_bool) == Some(true) {
+                if style
+                    .and_then(|st| st.get("italic"))
+                    .and_then(Value::as_bool)
+                    == Some(true)
+                {
                     s = format!("_{s}_");
                 }
-                if style.and_then(|st| st.get("strike")).and_then(Value::as_bool) == Some(true) {
+                if style
+                    .and_then(|st| st.get("strike"))
+                    .and_then(Value::as_bool)
+                    == Some(true)
+                {
                     s = format!("~{s}~");
                 }
                 out.push_str(&s);

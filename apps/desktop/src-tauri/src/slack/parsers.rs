@@ -49,8 +49,7 @@ pub fn parse_conversation(
         None
     };
     let is_bot = if is_im {
-        dm_user.map(|u| u.is_bot).unwrap_or(false)
-            || dm_user_id.as_deref() == Some("USLACKBOT")
+        dm_user.map(|u| u.is_bot).unwrap_or(false) || dm_user_id.as_deref() == Some("USLACKBOT")
     } else {
         false
     };

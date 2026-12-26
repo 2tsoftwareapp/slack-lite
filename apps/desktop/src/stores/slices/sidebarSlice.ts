@@ -1,6 +1,7 @@
 import { runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
 import type { Message } from "@/types";
+import { createSidebarNavActions } from "./sidebarNavActions";
 import type { AppSliceCreator, SidebarSlice } from "./types";
 
 const MUTED_KEY = "slacklite:muted-channels";
@@ -23,8 +24,6 @@ function writeJson(key: string, value: unknown): void {
     // Ignore storage errors.
   }
 }
-
-let navigatingHistory = false;
 
 export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => ({
   railView: "home",
@@ -102,64 +101,7 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
     });
   },
 
-  pushNavHistory: (channelId) => {
-    if (navigatingHistory) return;
-    set((state) => {
-      const current = state.navHistory[state.navIndex];
-      if (current === channelId) return state;
-      const truncated = state.navHistory.slice(0, state.navIndex + 1);
-      const next = [...truncated, channelId].slice(-40);
-      return { navHistory: next, navIndex: next.length - 1 };
-    });
-  },
-
-  navBack: async () => {
-    const { navHistory, navIndex } = get();
-    if (navIndex <= 0) return;
-    const target = navHistory[navIndex - 1];
-    if (!target) return;
-    set({ navIndex: navIndex - 1 });
-    navigatingHistory = true;
-    try {
-      if (target.startsWith("panel:")) {
-        get().setActivePanel(target.slice(6) as "messages" | "import" | "settings" | "monitor");
-      } else if (target.startsWith("rail:")) {
-        get().setRailView(target.slice(5) as "home" | "dms" | "activity" | "files");
-      } else if (target.startsWith("sub:")) {
-        get().setHomeSubView(
-          target.slice(4) as "channel" | "unreads" | "threads" | "drafts" | "saved" | "directories",
-        );
-      } else {
-        void get().selectChannel(target, false);
-      }
-    } finally {
-      navigatingHistory = false;
-    }
-  },
-
-  navForward: async () => {
-    const { navHistory, navIndex } = get();
-    if (navIndex < 0 || navIndex >= navHistory.length - 1) return;
-    const target = navHistory[navIndex + 1];
-    if (!target) return;
-    set({ navIndex: navIndex + 1 });
-    navigatingHistory = true;
-    try {
-      if (target.startsWith("panel:")) {
-        get().setActivePanel(target.slice(6) as "messages" | "import" | "settings" | "monitor");
-      } else if (target.startsWith("rail:")) {
-        get().setRailView(target.slice(5) as "home" | "dms" | "activity" | "files");
-      } else if (target.startsWith("sub:")) {
-        get().setHomeSubView(
-          target.slice(4) as "channel" | "unreads" | "threads" | "drafts" | "saved" | "directories",
-        );
-      } else {
-        void get().selectChannel(target, false);
-      }
-    } finally {
-      navigatingHistory = false;
-    }
-  },
+  ...createSidebarNavActions(set, get),
 
   loadDrafts: async (workspaceId) => {
     await runAsyncAction({

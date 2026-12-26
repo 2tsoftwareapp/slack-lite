@@ -220,7 +220,8 @@ impl LocalDatabase {
                     .unwrap_or_default();
                 let text = join_search_text(
                     &row.get::<Option<String>, _>("text").unwrap_or_default(),
-                    &row.get::<Option<String>, _>("user_name").unwrap_or_default(),
+                    &row.get::<Option<String>, _>("user_name")
+                        .unwrap_or_default(),
                     &files,
                     &attachments,
                 );
@@ -288,15 +289,52 @@ mod tests {
         .await
         .unwrap();
 
-        let hits = db.search_cached_messages("T1", "hop trien khai", 10).await.unwrap();
+        let hits = db
+            .search_cached_messages("T1", "hop trien khai", 10)
+            .await
+            .unwrap();
         assert_eq!(hits.len(), 1);
-        assert_eq!(db.search_cached_messages("T1", "bao", 10).await.unwrap().len(), 2);
+        assert_eq!(
+            db.search_cached_messages("T1", "bao", 10)
+                .await
+                .unwrap()
+                .len(),
+            2
+        );
         // Substring inside a word (trigram) and short words (LIKE path) both work.
-        assert_eq!(db.search_cached_messages("T1", "ploy_p", 10).await.unwrap().len(), 1);
-        assert_eq!(db.search_cached_messages("T1", "hop tr", 10).await.unwrap().len(), 1);
-        assert_eq!(db.search_cached_messages("T1", "100%", 10).await.unwrap().len(), 1);
-        assert!(db.search_cached_messages("T1", "deploy%prod", 10).await.unwrap().is_empty());
-        assert_eq!(db.search_cached_messages("T1", "deploy_prod", 10).await.unwrap().len(), 1);
+        assert_eq!(
+            db.search_cached_messages("T1", "ploy_p", 10)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            db.search_cached_messages("T1", "hop tr", 10)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            db.search_cached_messages("T1", "100%", 10)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(db
+            .search_cached_messages("T1", "deploy%prod", 10)
+            .await
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            db.search_cached_messages("T1", "deploy_prod", 10)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
     }
 
     #[tokio::test]
@@ -316,14 +354,36 @@ mod tests {
         });
         db.upsert_messages(&[msg.clone()]).await.unwrap();
         // Text extracted from the attached file is searchable.
-        assert_eq!(db.search_cached_messages("T1", "revenue forecast", 10).await.unwrap().len(), 1);
+        assert_eq!(
+            db.search_cached_messages("T1", "revenue forecast", 10)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
 
         msg.text = "edited phrase".into();
         db.upsert_messages(&[msg]).await.unwrap();
-        assert!(db.search_cached_messages("T1", "original", 10).await.unwrap().is_empty());
-        assert_eq!(db.search_cached_messages("T1", "edited", 10).await.unwrap().len(), 1);
+        assert!(db
+            .search_cached_messages("T1", "original", 10)
+            .await
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            db.search_cached_messages("T1", "edited", 10)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
 
-        db.mark_message_deleted("T1", "C1", "1700000000.000100").await.unwrap();
-        assert!(db.search_cached_messages("T1", "edited", 10).await.unwrap().is_empty());
+        db.mark_message_deleted("T1", "C1", "1700000000.000100")
+            .await
+            .unwrap();
+        assert!(db
+            .search_cached_messages("T1", "edited", 10)
+            .await
+            .unwrap()
+            .is_empty());
     }
 }

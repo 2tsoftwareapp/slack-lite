@@ -8,7 +8,10 @@ use crate::realtime::RealtimeStatus;
 use crate::slack::client::SlackApiClient;
 use crate::state::AppState;
 
-fn build_client_for_workspace(state: &State<'_, AppState>, workspace_id: &str) -> AppResult<SlackApiClient> {
+fn build_client_for_workspace(
+    state: &State<'_, AppState>,
+    workspace_id: &str,
+) -> AppResult<SlackApiClient> {
     let creds = state
         .cred_store
         .load()?
