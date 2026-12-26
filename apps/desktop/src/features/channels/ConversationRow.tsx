@@ -61,6 +61,7 @@ export function ConversationRow({
       onContextMenu={(e) => {
         if (!onContextMenu) return;
         e.preventDefault();
+        e.stopPropagation();
         onContextMenu(e.clientX, e.clientY);
       }}
       className={cn(
@@ -76,7 +77,14 @@ export function ConversationRow({
     >
       <button
         type="button"
-        onClick={onSelect}
+        onClick={(e) => {
+          // On macOS WKWebView, Ctrl+Click dispatches both contextmenu and click.
+          if (e.ctrlKey || e.button !== 0) {
+            e.preventDefault();
+            return;
+          }
+          onSelect();
+        }}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left text-[13px]",
           (active || unread) && "font-semibold",
@@ -157,6 +165,10 @@ export function ConversationRow({
         title={starred ? "Remove from Starred" : "Add to Starred"}
         onClick={(e) => {
           e.stopPropagation();
+          if (e.ctrlKey || e.button !== 0) {
+            e.preventDefault();
+            return;
+          }
           onToggleStar();
         }}
         className={cn(

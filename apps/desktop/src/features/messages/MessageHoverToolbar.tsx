@@ -1,21 +1,14 @@
 import { useRef, useState } from "react";
 import {
   Bookmark,
-  Check,
-  Copy,
   Forward,
-  Link2,
-  MailOpen,
   MessageSquareText,
   MoreVertical,
-  Pencil,
-  Pin,
   SmilePlus,
-  Trash2,
 } from "lucide-react";
-import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { QUICK_REACTIONS } from "@/lib/slackEmoji";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
+import { MessageContextMenu } from "./MessageContextMenu";
 
 interface MessageHoverToolbarProps {
   isOwn: boolean;
@@ -51,9 +44,7 @@ export function MessageHoverToolbar({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const pickerBtnRef = useRef<HTMLButtonElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
-
-  useDismissibleLayer(moreOpen, () => setMoreOpen(false), moreRef);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div
@@ -125,106 +116,35 @@ export function MessageHoverToolbar({
         </button>
       )}
 
-      <div ref={moreRef} className="relative">
-        <button
-          type="button"
-          title="More actions"
-          onClick={() => {
-            setMoreOpen((v) => !v);
-            setPickerOpen(false);
-          }}
-          className="rounded-md p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-text-primary)]"
-        >
-          <MoreVertical className="h-3.5 w-3.5" />
-        </button>
+      <button
+        ref={moreBtnRef}
+        type="button"
+        title="More actions"
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={() => {
+          setMoreOpen((v) => !v);
+          setPickerOpen(false);
+        }}
+        className="rounded-md p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-text-primary)]"
+      >
+        <MoreVertical className="h-3.5 w-3.5" />
+      </button>
 
-        {moreOpen && (
-          <div className="absolute top-8 right-0 z-30 w-44 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] py-1 text-xs text-[var(--sl-text-primary)] shadow-xl">
-            {onMarkUnread && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMoreOpen(false);
-                  onMarkUnread();
-                }}
-                className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-[var(--sl-canvas-hover)]"
-              >
-                <span className="flex items-center gap-2">
-                  <MailOpen className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
-                  Mark unread
-                </span>
-                <span className="text-[10px] text-[var(--sl-text-muted)]">⌥Click</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setMoreOpen(false);
-                onPin();
-              }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--sl-canvas-hover)]"
-            >
-              <Pin className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
-              Pin to channel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMoreOpen(false);
-                onCopy();
-              }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--sl-canvas-hover)]"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
-              )}
-              {copied ? "Copied text" : "Copy text"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMoreOpen(false);
-                onCopyLink();
-              }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--sl-canvas-hover)]"
-            >
-              <Link2 className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
-              Copy link
-            </button>
-            {isOwn && (
-              <>
-                <div className="my-1 h-px bg-[var(--sl-canvas-border)]" />
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMoreOpen(false);
-                    onEdit();
-                  }}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--sl-canvas-hover)]"
-                >
-                  <Pencil className="h-3.5 w-3.5 text-[var(--sl-text-muted)]" />
-                  Edit message
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMoreOpen(false);
-                    onDelete();
-                  }}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[var(--sl-danger-text)] hover:bg-[var(--sl-danger-bg)]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete message
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      {moreOpen && (
+        <MessageContextMenu
+          anchorRef={moreBtnRef}
+          isOwn={isOwn}
+          copied={copied}
+          saved={saved}
+          onPin={onPin}
+          onMarkUnread={onMarkUnread}
+          onCopy={onCopy}
+          onCopyLink={onCopyLink}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onClose={() => setMoreOpen(false)}
+        />
+      )}
     </div>
   );
 }

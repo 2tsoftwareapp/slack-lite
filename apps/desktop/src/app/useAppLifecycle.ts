@@ -35,7 +35,7 @@ export function useAppLifecycle(): void {
     window.addEventListener("focus", onWindowFocus);
 
     const onDocumentClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey) return;
       const target = e.target as HTMLElement | null;
       const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
       if (!anchor) return;
@@ -45,6 +45,22 @@ export function useAppLifecycle(): void {
       void openExternalUrl(href!);
     };
     document.addEventListener("click", onDocumentClick);
+
+    // Suppress native Tauri/WebView browser context menu ("Inspect Element" / "Reload")
+    // everywhere except editable text inputs so native Copy/Paste still works there.
+    const onContextMenu = (e: MouseEvent) => {
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, [contenteditable="true"], [contenteditable=""]',
+        )
+      ) {
+        return;
+      }
+      e.preventDefault();
+    };
+    document.addEventListener("contextmenu", onContextMenu);
 
     const cleanups: Array<() => void> = [];
     void tauriApi
@@ -72,6 +88,7 @@ export function useAppLifecycle(): void {
     return () => {
       window.removeEventListener("focus", onWindowFocus);
       document.removeEventListener("click", onDocumentClick);
+      document.removeEventListener("contextmenu", onContextMenu);
       window.clearInterval(interval);
       for (const unlisten of cleanups) {
         unlisten();

@@ -3,6 +3,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { SlackMessageText } from "./SlackMessageText";
 import { MessageAttachments } from "./MessageAttachments";
+import { MessageContextMenu } from "./MessageContextMenu";
 import { MessageEditBox } from "./MessageEditBox";
 import { MessageHoverToolbar } from "./MessageHoverToolbar";
 import type { DateJumpTarget } from "./dateJump";
@@ -42,6 +43,7 @@ export const MessageItem = memo(function MessageItem({
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [contextPoint, setContextPoint] = useState<{ x: number; y: number } | null>(null);
 
   const density = useAppStore((s) => s.messageDensity);
   const workspaceUrl = useAppStore(
@@ -78,6 +80,21 @@ export const MessageItem = memo(function MessageItem({
     void navigator.clipboard?.writeText(`${base}/archives/${message.channelId}/p${pTs}`);
   };
 
+  const menuActions = {
+    isOwn,
+    copied,
+    saved: isSaved,
+    onReply: () => onOpenThread(message.threadTs || message.ts),
+    onForward: () => onForward(message),
+    onSave: () => toggleSaveMessage(message),
+    onPin: () => onPin(message.ts),
+    onMarkUnread: onMarkUnread ? () => onMarkUnread(message.ts) : undefined,
+    onCopy: handleCopy,
+    onCopyLink: handleCopyLink,
+    onEdit: () => setEditing(true),
+    onDelete: () => onDelete(message.ts),
+  };
+
   return (
     <div>
       {dateDivider && (
@@ -100,7 +117,14 @@ export const MessageItem = memo(function MessageItem({
       <article
         data-ts={message.ts}
         data-optimistic-status={message.optimisticStatus}
+        onContextMenu={(e) => {
+          if (editing || isSending || isFailed) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setContextPoint({ x: e.clientX, y: e.clientY });
+        }}
         onClick={(e) => {
+          if (e.ctrlKey || e.button !== 0) return;
           if (e.altKey && onMarkUnread) {
             e.preventDefault();
             onMarkUnread(message.ts);
@@ -206,22 +230,20 @@ export const MessageItem = memo(function MessageItem({
 
         {!editing && !isSending && !isFailed && (
           <MessageHoverToolbar
-            isOwn={isOwn}
-            copied={copied}
-            saved={isSaved}
+            {...menuActions}
             onReact={(name) => onAddReaction(message.ts, name)}
-            onReply={() => onOpenThread(message.threadTs || message.ts)}
-            onForward={() => onForward(message)}
-            onSave={() => toggleSaveMessage(message)}
-            onPin={() => onPin(message.ts)}
-            onMarkUnread={onMarkUnread ? () => onMarkUnread(message.ts) : undefined}
-            onCopy={handleCopy}
-            onCopyLink={handleCopyLink}
-            onEdit={() => setEditing(true)}
-            onDelete={() => onDelete(message.ts)}
           />
         )}
       </article>
+      )}
+
+      {contextPoint && (
+        <MessageContextMenu
+          {...menuActions}
+          point={contextPoint}
+          includeQuickActions
+          onClose={() => setContextPoint(null)}
+        />
       )}
     </div>
   );
