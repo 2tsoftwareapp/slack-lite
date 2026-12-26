@@ -3,19 +3,26 @@ import { PencilLine, Trash2 } from "lucide-react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
-import type { ScheduledMessageItem } from "@/types";
+import type { Message, ScheduledMessageItem } from "@/types";
 import { ScheduledMessagesTab } from "./ScheduledMessagesTab";
+import { SentMessagesTab } from "./SentMessagesTab";
 
-type DraftsTab = "drafts" | "scheduled";
+type DraftsTab = "drafts" | "scheduled" | "sent";
 
 export function DraftsView() {
-  const { activeWorkspaceId, drafts, conversations, selectChannel, saveDraft } = useAppStore();
+  const { activeWorkspaceId, workspaces, drafts, conversations, selectChannel, openSearchHit, saveDraft } =
+    useAppStore();
   const [tab, setTab] = useState<DraftsTab>("drafts");
   const [scheduled, setScheduled] = useState<{ items: ScheduledMessageItem[]; loading: boolean }>({
     items: [],
     loading: false,
   });
+  const [sent, setSent] = useState<{ items: Message[]; loading: boolean }>({
+    items: [],
+    loading: false,
+  });
 
+  const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? null;
   const channelsById = useMemo(
     () => new Map(conversations.map((c) => [c.id, c])),
     [conversations],
@@ -33,13 +40,26 @@ export function DraftsView() {
     }
   }, [activeWorkspaceId]);
 
+  const loadSent = useCallback(async () => {
+    if (!activeWorkspaceId || !ownUserId) return;
+    setSent((s) => ({ ...s, loading: true }));
+    try {
+      const items = await tauriApi.listSentMessages(activeWorkspaceId, ownUserId, 100);
+      setSent({ items, loading: false });
+    } catch {
+      setSent((s) => ({ ...s, loading: false }));
+    }
+  }, [activeWorkspaceId, ownUserId]);
+
   useEffect(() => {
     void loadScheduled();
-  }, [loadScheduled]);
+    void loadSent();
+  }, [loadScheduled, loadSent]);
 
   const tabs: { id: DraftsTab; label: string; count: number }[] = [
     { id: "drafts", label: "Drafts", count: draftEntries.length },
     { id: "scheduled", label: "Scheduled", count: scheduled.items.length },
+    { id: "sent", label: "Sent", count: sent.items.length },
   ];
 
   return (
@@ -124,6 +144,16 @@ export function DraftsView() {
               onItemsChange={(items) => setScheduled((s) => ({ ...s, items }))}
             />
           )}
+        </Activity>
+
+        <Activity mode={tab === "sent" ? "visible" : "hidden"}>
+          <SentMessagesTab
+            items={sent.items}
+            loading={sent.loading}
+            channelsById={channelsById}
+            onRefresh={() => void loadSent()}
+            onJump={(channelId, ts) => void openSearchHit(channelId, ts)}
+          />
         </Activity>
       </div>
     </main>

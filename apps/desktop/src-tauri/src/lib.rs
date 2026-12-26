@@ -137,6 +137,7 @@ pub fn run() {
             commands::scheduled::delete_scheduled_message,
             commands::scheduled::reschedule_message,
             commands::scheduled::send_scheduled_now,
+            commands::scheduled::list_sent_messages,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SlackLite");

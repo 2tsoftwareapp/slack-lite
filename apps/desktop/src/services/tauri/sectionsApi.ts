@@ -1,4 +1,5 @@
 import type {
+  Message,
   ScheduledMessageItem,
   SidebarSectionInfo,
   SlackConnectInvite,
@@ -159,4 +160,7 @@ export const sectionsApi = {
       scheduledMessageId,
       text,
     }),
+
+  listSentMessages: (workspaceId: string, userId: string, limit = 100) =>
+    invokeRust<Message[]>("list_sent_messages", { workspaceId, userId, limit }, { silent: true }),
 };

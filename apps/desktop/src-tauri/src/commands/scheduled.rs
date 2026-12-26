@@ -4,6 +4,7 @@ use tauri::State;
 
 use crate::commands::channel_admin::build_client;
 use crate::error::{AppError, AppResult};
+use crate::models::Message;
 use crate::models_extras::ScheduledMessageItem;
 use crate::state::AppState;
 
@@ -148,6 +149,23 @@ pub async fn send_scheduled_now(
         )
         .await?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn list_sent_messages(
+    workspace_id: String,
+    user_id: String,
+    limit: Option<i64>,
+    state: State<'_, AppState>,
+) -> AppResult<Vec<Message>> {
+    let uid = user_id.trim();
+    if uid.is_empty() {
+        return Ok(Vec::new());
+    }
+    state
+        .db
+        .list_sent_messages(&workspace_id, uid, limit.unwrap_or(100).clamp(1, 300))
+        .await
 }
 
 #[cfg(test)]

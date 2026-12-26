@@ -251,4 +251,30 @@ impl LocalDatabase {
         .await?;
         Ok(())
     }
+
+    pub async fn list_sent_messages(
+        &self,
+        workspace_id: &str,
+        user_id: &str,
+        limit: i64,
+    ) -> AppResult<Vec<Message>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND user_id = ?2 AND deleted = 0
+            ORDER BY CAST(ts AS REAL) DESC
+            LIMIT ?3
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(user_id)
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows.iter().map(row_to_message).collect())
+    }
 }
