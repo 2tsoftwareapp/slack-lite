@@ -1,7 +1,20 @@
 import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
+import type { MessagePage } from "@/types";
 import { createMessageMutations } from "./messageMutations";
 import type { AppSliceCreator, MessagingSlice } from "./types";
+
+const MAX_CHANNEL_CACHE = 15;
+const channelPageCache = new Map<string, MessagePage>();
+
+function setCachedPage(key: string, page: MessagePage): void {
+  channelPageCache.delete(key);
+  channelPageCache.set(key, page);
+  if (channelPageCache.size > MAX_CHANNEL_CACHE) {
+    const oldest = channelPageCache.keys().next().value;
+    if (oldest) channelPageCache.delete(oldest);
+  }
+}
 
 export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) => ({
   conversations: [],
@@ -74,6 +87,9 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
       cancelAsyncActions("messages:more", "thread");
     }
 
+    const cacheKey = `${workspaceId}:${channelId}`;
+    const cached = !forceRefresh ? channelPageCache.get(cacheKey) : undefined;
+
     const result = await runAsyncAction({
       key: "messages",
       mode: "latest",
@@ -89,10 +105,11 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
           lastChannelByWorkspace: { ...state.lastChannelByWorkspace, [workspaceId]: channelId },
           ...(switchingChannel
             ? {
-                messages: [],
-                messagesCursor: null,
-                messagesHasMore: false,
-                messagesHasNewer: false,
+                messages: cached ? cached.messages : [],
+                messagesCursor: cached ? cached.nextCursor : null,
+                messagesHasMore: cached ? cached.hasMore : false,
+                messagesHasNewer: cached ? Boolean(cached.hasNewer) : false,
+                messagesFromCache: Boolean(cached),
                 loadMoreReq: idleState(),
                 activeThreadTs: null,
                 threadMessages: [],
@@ -103,7 +120,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
               }
             : {}),
           messagesReq,
-          loadingMessages: true,
+          loadingMessages: !cached,
           messageError: null,
           conversations: state.conversations.map((c) =>
             c.id === channelId ? { ...c, hasUnreads: false, mentionCount: 0 } : c,
@@ -111,6 +128,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
         })),
       task: () => tauriApi.getMessages(workspaceId, channelId, { limit: 50, forceRefresh }),
       onSuccess: (page, messagesReq) => {
+        setCachedPage(cacheKey, page);
         if (get().activeWorkspaceId !== workspaceId || get().activeChannelId !== channelId) return;
         set({
           messages: page.messages,

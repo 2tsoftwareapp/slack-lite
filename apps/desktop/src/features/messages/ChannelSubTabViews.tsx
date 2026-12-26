@@ -23,11 +23,21 @@ export function ChannelSubTabViews({
   activeTab,
   onJumpToMessage,
 }: ChannelSubTabViewsProps) {
+  const [loadedChannel, setLoadedChannel] = useState(channelId);
   const [loading, setLoading] = useState(true);
   const [pins, setPins] = useState<ChannelPin[]>([]);
   const [bookmarks, setBookmarks] = useState<ChannelBookmark[]>([]);
   const [files, setFiles] = useState<WorkspaceFileItem[]>([]);
   const [previewFile, setPreviewFile] = useState<MessageFile | null>(null);
+
+  useEffect(() => {
+    if (loadedChannel !== channelId) {
+      setLoadedChannel(channelId);
+      setPins([]);
+      setBookmarks([]);
+      setFiles([]);
+    }
+  }, [channelId, loadedChannel]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +75,10 @@ export function ChannelSubTabViews({
     }
   };
 
-  if (loading) {
+  const activeCount =
+    activeTab === "pins" ? pins.length : activeTab === "bookmarks" ? bookmarks.length : files.length;
+
+  if (loading && activeCount === 0) {
     return (
       <div className="flex flex-1 items-center justify-center gap-2 text-xs text-[var(--sl-text-muted)]">
         <Loader2 className="h-4 w-4 animate-spin" />

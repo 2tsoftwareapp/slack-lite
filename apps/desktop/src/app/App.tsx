@@ -85,6 +85,13 @@ export function App() {
     return <MessagePane />;
   };
 
+  const sectionFallback = (
+    <div className="flex min-w-0 flex-1 items-center justify-center text-xs text-[var(--sl-text-muted)]">
+      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      Loading...
+    </div>
+  );
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--sl-canvas-bg)] text-[var(--sl-text-primary)]">
       <TopNavBar />
@@ -92,29 +99,26 @@ export function App() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <WorkspaceRail />
 
-        <Suspense
-          fallback={
-            <div className="flex flex-1 items-center justify-center text-xs text-[var(--sl-text-muted)]">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Loading...
-            </div>
-          }
-        >
-          {activePanel === "import" ? (
+        {activePanel === "import" ? (
+          <Suspense fallback={sectionFallback}>
             <SessionImportView />
-          ) : activePanel === "settings" ? (
+          </Suspense>
+        ) : activePanel === "settings" ? (
+          <Suspense fallback={sectionFallback}>
             <SettingsView />
-          ) : activePanel === "monitor" ? (
+          </Suspense>
+        ) : activePanel === "monitor" ? (
+          <Suspense fallback={sectionFallback}>
             <ResourceMonitorView />
-          ) : (
-            <>
-              <ChannelSidebar />
-              {renderMainWorkspaceView()}
-              <SplitChannelPane />
-              <ThreadPanel />
-            </>
-          )}
-        </Suspense>
+          </Suspense>
+        ) : (
+          <>
+            <ChannelSidebar />
+            <Suspense fallback={sectionFallback}>{renderMainWorkspaceView()}</Suspense>
+            <SplitChannelPane />
+            <ThreadPanel />
+          </>
+        )}
       </div>
 
       <BrowseChannelsModal />

@@ -81,7 +81,7 @@ export function SplitChannelPane() {
       setPane(INITIAL_STATE);
       return;
     }
-    setPane((p) => ({ ...p, activeThreadRoot: null }));
+    setPane({ ...INITIAL_STATE, loading: true });
     void loadMessages(false);
   }, [activeWorkspaceId, splitChannelId]);
 
