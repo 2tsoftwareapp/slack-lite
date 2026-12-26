@@ -16,7 +16,7 @@ export function JumpToDateMenu({ onSelectTarget, onClose }: JumpToDateMenuProps)
   return (
     <div
       data-jump-to-date-menu="true"
-      className="absolute top-7 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] shadow-2xl"
+      className="rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] shadow-2xl"
     >
       {calendarOpen ? (
         <CalendarDatePicker
@@ -57,7 +57,11 @@ export function JumpToDateMenu({ onSelectTarget, onClose }: JumpToDateMenuProps)
           <button
             type="button"
             data-open-calendar-btn="true"
-            onClick={() => setCalendarOpen(true)}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setCalendarOpen(true);
+            }}
             className="flex w-full items-center justify-between px-3 py-1.5 text-left font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-link)] hover:text-white"
           >
             <span className="inline-flex items-center gap-2">

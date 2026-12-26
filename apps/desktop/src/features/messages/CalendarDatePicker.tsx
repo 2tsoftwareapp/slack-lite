@@ -45,7 +45,11 @@ export function CalendarDatePicker({
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
-          onClick={onBack}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onBack();
+          }}
           className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-medium text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
         >
           <ChevronLeft className="h-3 w-3" />

@@ -76,8 +76,9 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Live slash command execution** (`/status`, `/remind`, `/invite`, `/kick`, `/topic`, `/purpose`, `/mute`, `/leave`, `/shrug`, `/me`, `/dnd`, `/away`, `/active`, plus third-party `chat.command` forwarding)
 - [x] **Scheduled messages management** (view, edit, reschedule, cancel, or send-now in Drafts & sent via `chat.scheduledMessages.list` / `deleteScheduledMessage` / `scheduleMessage`)
 - [x] **Sent messages history** tab inside Drafts & sent (local SQLite query with 1-click jump to message)
-- [x] **Multi-file attachments** in a single message (up to 10 files via multi-select or drag-and-drop) + upload progress bar + cancel upload + per-file captions
-- [ ] **Jump to date** picker (click date divider → Today / Yesterday / Last week / Pick a date)
+- [x] **Multi-file attachments** in a single message (up to 10 files via multi-select or full-window OS/HTML5 drag-and-drop) + upload progress bar + cancel upload + per-file captions
+- [x] **Jump to date** picker (click date divider → Most recent / Yesterday / Last week / Last month / The very beginning / custom themed monthly calendar grid)
+- [x] **Optimistic message delivery** (instant send, edit, delete & reactions with automatic rollback, Retry/Dismiss on failure, and instant per-workspace sidebar cache switching)
 - [ ] **Rich link unfurl cards** (collapsible previews, dismiss unfurl, inline quote card when pasting a Slack message link)
 - [ ] **Edit history tooltip** (`(edited)` timestamp) & rich system event banners (join/leave/topic/purpose/pin changes)
 - [ ] **Composer Enter behavior** preference (`Enter` sends vs `Enter` inserts new line)
@@ -181,7 +182,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | Phase | Status | Priority | Focus Area | Key Deliverables |
 | --- | --- | --- | --- | --- |
 | **Phase 1** | ✅ **Done** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, SQLite offline outbox queue |
-| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands; remaining: Thread broadcast, Follow/Unfollow thread, Who-reacted tooltip, `↑` edit-last-message, Scheduled messages & Sent tab |
+| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + full-window OS drag-and-drop, ✅ Optimistic send/edit/delete, ✅ Jump to date calendar picker; remaining: Thread broadcast, Follow/Unfollow thread, Who-reacted tooltip, `↑` edit-last-message |
 | **Phase 3** | 🚧 **In Progress** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ `/status` & `/dnd` slash commands; remaining: Interactive User Profile popover/drawer, Set/Clear Status UI, DND schedule UI, clickable notification deep-jump, `"My Keywords"` triggers |
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | 📋 **Planned** | **P1** | **Reminders, Later & Power Search** | Full Reminders (`/remind` ✅ + message reminder menu), synced Later (`In Progress`/`Completed`), search modifier autocomplete (`from:`/`in:`/`has:`/`before:`/`after:`), in-channel `⌘F`, multi-file gallery carousel & image lightbox |
