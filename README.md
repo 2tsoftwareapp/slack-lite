@@ -73,7 +73,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] External `http(s)` and `mailto:` links open in the OS default browser
 - [x] DND notice banner in DM composer (`"User has paused their notifications"`)
 - [x] **User Groups (`@subteam`)** autocomplete (`usergroups.list`), interactive highlight pills (`<!subteam^id|@handle>`), and member preview popover
-- [ ] **Live slash command execution** (`/status`, `/remind`, `/invite`, `/kick`, `/topic`, `/mute`, `/leave`, `/shrug`, `/dnd`, `/collapse`, `/expand`, plus third-party app slash commands)
+- [x] **Live slash command execution** (`/status`, `/remind`, `/invite`, `/kick`, `/topic`, `/purpose`, `/mute`, `/leave`, `/shrug`, `/me`, `/dnd`, `/away`, `/active`, plus third-party `chat.command` forwarding)
 - [ ] **Scheduled messages management** (view, edit, reschedule, cancel, or send-now in Drafts & Sent)
 - [ ] **Sent messages history** tab inside Drafts & Sent
 - [ ] **Multi-file attachments** in a single message + upload progress bar + cancel upload + captions
@@ -178,16 +178,16 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 
 Prioritized phases designed to reach daily-driver parity with Official Slack while keeping Slack Lite under **~50 MB RAM**:
 
-| Phase | Priority | Focus Area | Key Deliverables |
-| --- | --- | --- | --- |
-| **Phase 1** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, offline outbox queue |
-| **Phase 2** | **P0** | **Daily Messaging & Thread Polish** | Thread broadcast (`Also send to #channel`), Follow/Unfollow thread, Who-reacted tooltip, Mark as unread + red `"New"` divider, User Groups (`@subteam`), `↑` edit-last-message, `Esc` / `Option+↑↓` shortcuts, Scheduled messages & Sent tab |
-| **Phase 3** | **P1** | **User Profiles, Status & DND** | Interactive User Profile popover/drawer, Set/Clear Status with expiration, DND pause & working-hours schedule, clickable notification deep-jump, `"My Keywords"` triggers, per-channel notification overrides |
-| **Phase 4** | **P1** | **Channel & Sidebar Management** | Create/rename/archive channel, member list + invite/remove, Bookmarks CRUD, drag-and-drop sidebar sections, Jump-to-date picker, Slack Connect badges |
-| **Phase 5** | **P1** | **Reminders, Later & Power Search** | Full Reminders (`/remind` + message reminder menu), synced Later (`In Progress`/`Completed`), search modifier autocomplete (`from:`/`in:`/`has:`/`before:`/`after:`), in-channel `⌘F`, multi-file gallery carousel & image lightbox |
-| **Phase 6** | **P2** | **System Tray, Native OS & Distribution** | Menu bar / system tray with unread badge, Dock/Taskbar badge, minimize-to-tray, launch-at-login, `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |
-| **Phase 7** | **P2** | **Interactive Apps & Block Kit** | Live slash command execution, clickable Block Kit buttons/selects/pickers, App Modals & App Home views, custom emoji upload, GIF picker |
-| **Phase 8** | **P3** | **Media, Collaboration & Enterprise** | Voice/Video Clips, Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, Split view / multi-window, Enterprise Grid, i18n & Accessibility |
+| Phase | Status | Priority | Focus Area | Key Deliverables |
+| --- | --- | --- | --- | --- |
+| **Phase 1** | ✅ **Done** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, SQLite offline outbox queue |
+| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands; remaining: Thread broadcast, Follow/Unfollow thread, Who-reacted tooltip, `↑` edit-last-message, Scheduled messages & Sent tab |
+| **Phase 3** | 🚧 **In Progress** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ `/status` & `/dnd` slash commands; remaining: Interactive User Profile popover/drawer, Set/Clear Status UI, DND schedule UI, clickable notification deep-jump, `"My Keywords"` triggers |
+| **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
+| **Phase 5** | 📋 **Planned** | **P1** | **Reminders, Later & Power Search** | Full Reminders (`/remind` ✅ + message reminder menu), synced Later (`In Progress`/`Completed`), search modifier autocomplete (`from:`/`in:`/`has:`/`before:`/`after:`), in-channel `⌘F`, multi-file gallery carousel & image lightbox |
+| **Phase 6** | 📋 **Planned** | **P2** | **System Tray, Native OS & Distribution** | Menu bar / system tray with unread badge, Dock/Taskbar badge, minimize-to-tray, launch-at-login, `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |
+| **Phase 7** | 🚧 **In Progress** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`); remaining: clickable Block Kit buttons/selects/pickers, App Modals & App Home views, custom emoji upload, GIF picker |
+| **Phase 8** | 📋 **Planned** | **P3** | **Media, Collaboration & Enterprise** | Voice/Video Clips, Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, i18n & Accessibility |
 
 ---
 

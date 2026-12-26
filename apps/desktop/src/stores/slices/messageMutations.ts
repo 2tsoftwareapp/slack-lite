@@ -1,6 +1,7 @@
 import { runAsyncAction } from "@/lib/asyncState";
 import { isNetworkCommandError, useOutboxStore } from "@/lib/outboxStore";
-import { tauriApi } from "@/services/tauri";
+import { executeLiveSlashCommand } from "@/lib/slashCommands";
+import { normalizeCommandError, tauriApi } from "@/services/tauri";
 import type { AppStore, MessagingSlice } from "./types";
 
 type StoreSet = (
@@ -17,8 +18,23 @@ export function createMessageMutations(set: StoreSet, get: StoreGet): MessageMut
   return {
     sendMessage: async (text, threadTs) => {
       const { activeWorkspaceId, activeChannelId } = get();
-      const trimmed = text.trim();
+      let trimmed = text.trim();
       if (!activeWorkspaceId || !activeChannelId || !trimmed) return false;
+
+      if (trimmed.startsWith("/")) {
+        try {
+          const patchConv = (patch: { topic?: string | null; purpose?: string | null }) =>
+            set((s) => ({
+              conversations: s.conversations.map((c) => (c.id === activeChannelId ? { ...c, ...patch } : c)),
+            }));
+          const outcome = await executeLiveSlashCommand(trimmed, activeWorkspaceId, activeChannelId, get(), patchConv);
+          if (outcome.kind === "handled") return true;
+          if (outcome.kind === "transform") trimmed = outcome.text;
+        } catch (err) {
+          set({ messageError: normalizeCommandError(err) });
+          return false;
+        }
+      }
 
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         await useOutboxStore.getState().enqueue({

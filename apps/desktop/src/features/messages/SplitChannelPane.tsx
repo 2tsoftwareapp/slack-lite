@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, ChevronRight, Columns2, Hash, Loader2, Lock, MessageSquare, RefreshCw, X } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, Hash, Loader2, Lock, MessageSquare, RefreshCw, X } from "lucide-react";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
@@ -139,11 +139,9 @@ export function SplitChannelPane() {
 
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--sl-canvas-border)] px-3.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <Columns2 className="h-3.5 w-3.5 shrink-0 text-[var(--sl-link)]" />
-          <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)]" />
-          <span className="truncate text-sm font-bold text-[var(--sl-text-primary)]">
-            {displayName}
-          </span>
+          <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--sl-text-primary)]" />
+          <span className="truncate text-sm font-bold text-[var(--sl-text-primary)]">{displayName}</span>
+          <span className="shrink-0 rounded bg-[var(--sl-badge-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sl-text-muted)]">Split</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button

@@ -33,3 +33,4 @@ Always verify in cheapest-to-broadest order:
 3. `bun run build:web`
 4. `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml`
 5. Confirm no modified file became a god file (`wc -l`).
+6. For UI features, run automated headless Chromium UAT and capture + show screenshot evidence of the new UI before finishing.

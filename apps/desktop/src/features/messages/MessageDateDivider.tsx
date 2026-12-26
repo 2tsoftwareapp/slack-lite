@@ -65,16 +65,16 @@ export function MessageDateDivider({
 /** Red "New" divider line rendered above the first unread message in a channel. */
 export function MessageUnreadDivider({ onClear }: { onClear?: () => void }) {
   return (
-    <div data-unread-divider="true" className="my-1.5 flex items-center gap-2 px-5">
+    <div data-unread-divider="true" className="group/unread my-1.5 flex items-center gap-2 px-5">
       <div className="h-px flex-1 bg-[var(--sl-presence-error)]" />
-      <span className="text-[11px] font-bold tracking-wide text-[var(--sl-presence-error)]">
+      <span className="rounded px-1 text-[11px] font-bold tracking-wide text-[var(--sl-presence-error)]">
         New
       </span>
       {onClear && (
         <button
           type="button"
           onClick={onClear}
-          className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+          className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[var(--sl-text-muted)] opacity-60 transition-opacity hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)] group-hover/unread:opacity-100"
         >
           Mark read
         </button>

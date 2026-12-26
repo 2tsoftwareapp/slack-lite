@@ -2,6 +2,8 @@ import { useState } from "react";
 import {
   Bell,
   BellOff,
+  ChevronDown,
+  Globe,
   Hash,
   Headphones,
   Lock,
@@ -124,6 +126,16 @@ export function MessageHeader({
           <h1 className="truncate text-[15px] font-bold text-[var(--sl-text-primary)]">
             {displayName}
           </h1>
+          {channel.isExtShared && (
+            <span
+              title="Slack Connect — shared with external organizations"
+              className="inline-flex shrink-0 items-center gap-1 rounded bg-[var(--sl-link)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sl-link)]"
+            >
+              <Globe className="h-3 w-3" />
+              External
+            </span>
+          )}
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)]" />
         </button>
 
         {channel.topic && (

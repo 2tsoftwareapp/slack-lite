@@ -17,14 +17,19 @@ export interface SlashCommandDef {
 }
 
 export const SLASH_COMMANDS: ReadonlyArray<SlashCommandDef> = [
-  { command: "/shrug", usage: "/shrug [text]", description: "Append ¯\\_(ツ)_/¯ to your message", insert: "¯\\_(ツ)_/¯ " },
-  { command: "/me", usage: "/me [action]", description: "Display italicized action text", insert: "_" },
-  { command: "/remind", usage: "/remind [@user|#channel] [what] [when]", description: "Set a reminder", insert: "/remind " },
+  { command: "/shrug", usage: "/shrug [text]", description: "Append ¯\\_(ツ)_/¯ to your message", insert: "/shrug " },
+  { command: "/me", usage: "/me [action]", description: "Display italicized action text", insert: "/me " },
   { command: "/status", usage: "/status [:emoji:] [text]", description: "Set or clear your status", insert: "/status " },
+  { command: "/dnd", usage: "/dnd [30m|1h|off]", description: "Pause or resume notifications", insert: "/dnd " },
+  { command: "/remind", usage: "/remind [what] [in 20m]", description: "Set a Slack reminder", insert: "/remind " },
   { command: "/topic", usage: "/topic [text]", description: "Set the channel topic", insert: "/topic " },
+  { command: "/purpose", usage: "/purpose [text]", description: "Set the channel description", insert: "/purpose " },
   { command: "/invite", usage: "/invite @user", description: "Invite someone to this channel", insert: "/invite @" },
-  { command: "/mute", usage: "/mute", description: "Mute this channel", insert: "/mute" },
+  { command: "/kick", usage: "/kick @user", description: "Remove someone from this channel", insert: "/kick @" },
+  { command: "/mute", usage: "/mute", description: "Mute or unmute this channel", insert: "/mute" },
   { command: "/leave", usage: "/leave", description: "Leave this channel", insert: "/leave" },
+  { command: "/away", usage: "/away", description: "Set yourself as away", insert: "/away" },
+  { command: "/active", usage: "/active", description: "Set yourself as active", insert: "/active" },
 ];
 
 const BOUNDARY_RE = /(?:^|[\s([{"'])$/;

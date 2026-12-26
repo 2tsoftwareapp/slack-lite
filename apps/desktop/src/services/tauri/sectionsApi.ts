@@ -85,4 +85,31 @@ export const sectionsApi = {
 
   listUserGroups: (workspaceId: string) =>
     invokeRust<UserGroup[]>("list_user_groups", { workspaceId }, { silent: true }),
+
+  setUserStatus: (
+    workspaceId: string,
+    statusText: string,
+    statusEmoji: string,
+    statusExpiration = 0,
+  ) =>
+    invokeRust<void>("set_user_status", {
+      workspaceId,
+      statusText,
+      statusEmoji,
+      statusExpiration,
+    }),
+
+  setUserDnd: (workspaceId: string, numMinutes: number) =>
+    invokeRust<void>("set_user_dnd", { workspaceId, numMinutes }),
+
+  addReminder: (workspaceId: string, text: string, time: string) =>
+    invokeRust<string>("add_reminder", { workspaceId, text, time }),
+
+  executeSlashCommand: (
+    workspaceId: string,
+    channelId: string,
+    command: string,
+    text: string,
+  ) =>
+    invokeRust<void>("execute_slash_command", { workspaceId, channelId, command, text }),
 };

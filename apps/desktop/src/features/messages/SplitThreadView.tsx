@@ -93,7 +93,10 @@ export function SplitThreadView({
           Back to {channelLabel}
         </button>
         <span className="ml-auto text-[11px] text-[var(--sl-text-muted)]">
-          Thread · {Math.max(0, state.messages.length - 1)} replies
+          {(() => {
+            const count = Math.max(0, state.messages.length - 1);
+            return `Thread · ${count} ${count === 1 ? "reply" : "replies"}`;
+          })()}
         </span>
       </div>
 

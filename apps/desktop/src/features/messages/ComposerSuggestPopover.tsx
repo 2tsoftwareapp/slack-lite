@@ -112,7 +112,7 @@ export function buildSuggestItems(
     .slice(0, 8)
     .map((c) => ({
       id: `s:${c.command}`,
-      label: c.command,
+      label: c.usage,
       sublabel: c.description,
       replacement: c.insert,
     }));
@@ -140,12 +140,12 @@ export function ComposerSuggestPopover({
       <div className="flex items-center justify-between px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
         <span>
           {trigger.kind === "mention"
-            ? "People & Broadcasts"
+            ? "People, Groups & Broadcasts"
             : trigger.kind === "channel"
               ? "Channels"
               : trigger.kind === "emoji"
                 ? "Emoji"
-                : "Commands"}
+                : "Shortcuts & slash commands"}
         </span>
         <span>↑↓ · Enter / Tab</span>
       </div>
