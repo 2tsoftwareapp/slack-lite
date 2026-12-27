@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useAppStore } from "@/stores/useAppStore";
 import { extractDirectGifUrl, stripDirectGifUrl } from "@/lib/gifSearch";
 import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
@@ -50,6 +50,15 @@ export const MessageItem = memo(function MessageItem({
   onOpenThread, onForward, onPin, onMarkUnread, onClearUnread, onEdit, onDelete,
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
+  const editRequestTs = useAppStore((s) => s.editMessageRequestTs);
+  const requestEditMessage = useAppStore((s) => s.requestEditMessage);
+
+  useEffect(() => {
+    if (editRequestTs === message.ts && isOwn && onEdit) {
+      setEditing(true);
+      requestEditMessage(null);
+    }
+  }, [editRequestTs, message.ts, isOwn, onEdit, requestEditMessage]);
   const [copied, setCopied] = useState(false);
   const [remindOpen, setRemindOpen] = useState(false);
   const [contextPoint, setContextPoint] = useState<{ x: number; y: number } | null>(null);

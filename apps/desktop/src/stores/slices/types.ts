@@ -180,12 +180,16 @@ export interface SidebarSlice {
   starringChannelIds: string[];
   browseChannelsOpen: boolean;
   newDmOpen: boolean;
+  sidebarCollapsed: boolean;
+  editMessageRequestTs: string | null;
 
   setRailView: (view: RailView) => void;
   setHomeSubView: (view: HomeSubView) => void;
   setUnreadsOnly: (only: boolean) => void;
   setBrowseChannelsOpen: (open: boolean) => void;
   setNewDmOpen: (open: boolean) => void;
+  toggleSidebar: () => void;
+  requestEditMessage: (ts: string | null) => void;
   toggleMuteChannel: (channelId: string) => void;
   toggleSaveMessage: (message: Message) => void;
   pushNavHistory: (channelId: string) => void;

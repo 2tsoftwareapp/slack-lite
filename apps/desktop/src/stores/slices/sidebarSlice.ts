@@ -38,6 +38,8 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
   starringChannelIds: [],
   browseChannelsOpen: false,
   newDmOpen: false,
+  sidebarCollapsed: false,
+  editMessageRequestTs: null,
 
   setRailView: (railView) => {
     set({
@@ -72,6 +74,8 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
   setUnreadsOnly: (unreadsOnly) => set({ unreadsOnly }),
   setBrowseChannelsOpen: (browseChannelsOpen) => set({ browseChannelsOpen }),
   setNewDmOpen: (newDmOpen) => set({ newDmOpen }),
+  toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+  requestEditMessage: (editMessageRequestTs) => set({ editMessageRequestTs }),
 
   toggleMuteChannel: (channelId) => {
     const wsId = get().activeWorkspaceId;

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Activity, lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { TopNavBar } from "@/features/layout/TopNavBar";
@@ -62,6 +62,7 @@ export function App() {
   const searchOpen = useAppStore((s) => s.searchOpen);
   const railView = useAppStore((s) => s.railView);
   const homeSubView = useAppStore((s) => s.homeSubView);
+  const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
 
   useAppLifecycle();
   useGlobalShortcuts();
@@ -116,7 +117,9 @@ export function App() {
           </Suspense>
         ) : (
           <>
-            <ChannelSidebar />
+            <Activity mode={sidebarCollapsed ? "hidden" : "visible"}>
+              <ChannelSidebar />
+            </Activity>
             <Suspense fallback={sectionFallback}>{renderMainWorkspaceView()}</Suspense>
             <SplitChannelPane />
             <ThreadPanel />

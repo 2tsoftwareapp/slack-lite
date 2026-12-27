@@ -16,6 +16,7 @@ interface UseComposerKeyBindingsOptions {
   onMoveSuggestDown: () => void;
   onSelectSuggest: () => void;
   onDismissSuggest: () => void;
+  onEditLastMessage?: () => void;
   onOpenSnippet: () => void;
   onFormat: (action: FormatAction) => void;
   onSubmit: () => void;
@@ -34,6 +35,7 @@ export function useComposerKeyBindings({
   onMoveSuggestDown,
   onSelectSuggest,
   onDismissSuggest,
+  onEditLastMessage,
   onOpenSnippet,
   onFormat,
   onSubmit,
@@ -46,6 +48,12 @@ export function useComposerKeyBindings({
 
   const editorBindings: KeyBinding[] = [
     { key: KEYS.ARROW_UP, allowInInput: true, enabled: hasSuggest, handler: onMoveSuggestUp },
+    {
+      key: KEYS.ARROW_UP,
+      allowInInput: true,
+      enabled: !hasSuggest && Boolean(onEditLastMessage),
+      handler: () => onEditLastMessage?.(),
+    },
     { key: KEYS.ARROW_DOWN, allowInInput: true, enabled: hasSuggest, handler: onMoveSuggestDown },
     { key: KEYS.TAB, allowInInput: true, enabled: hasSuggest, handler: onSelectSuggest },
     { key: KEYS.ENTER, allowInInput: true, enabled: hasSuggest, handler: onSelectSuggest },

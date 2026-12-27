@@ -167,7 +167,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Cozy vs Compact message density & multiple Slack theme presets
 - [x] Keyboard shortcuts (`⌘K` quick switcher, `⌘⇧M` monitor, composer formatting) + Shortcuts Help popover (`⌘/`)
 - [x] Live Resource Monitor (`⌘⇧M`) with Activity Monitor–accurate macOS `ri_phys_footprint`, CPU, network telemetry, and SQLite vacuum/optimize
-- [ ] **Power-user keyboard shortcuts**: `Esc` mark channel read, `Shift+Esc` mark all read, `Option+↑/↓` cycle unreads, `⌘⇧D` toggle sidebar, `⌘[`/`⌘]` history, `⌘1..9` switch workspace, `↑` in empty composer to edit last message, `⌘F` in-channel find
+- [x] **Power-user keyboard shortcuts**: `Esc` mark channel read, `Shift+Esc` mark all read, `Option+↑/↓` cycle unreads, `⌘⇧D` toggle sidebar, `⌘[`/`⌘]` history, `⌘1..9` switch workspace, `↑` in empty composer to edit last message, `⌘F` in-channel find
 - [ ] **Theme & display controls**: Auto OS Light/Dark sync, custom Slack sidebar theme hex import, UI zoom (`⌘+`/`⌘-`/`⌘0`), 12h/24h clock format
 - [ ] **Accessibility**: Reduce motion / pause animated GIFs, high-contrast mode, full ARIA roles & screen-reader announcements
 - [ ] **Internationalization (i18n)**: UI translations (English, Vietnamese, Japanese, etc.)

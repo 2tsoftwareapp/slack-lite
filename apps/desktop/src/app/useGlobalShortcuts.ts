@@ -6,11 +6,13 @@ import {
   createNumberShortcutBindings,
   type KeyBinding,
 } from "@/lib/keyboard";
+import { findNextUnreadChannelId } from "@/lib/keyboard/powerShortcuts";
 
 export function useGlobalShortcuts(): void {
   const {
     activePanel,
     workspaces,
+    conversations,
     activeWorkspaceId,
     activeChannelId,
     activeThreadTs,
@@ -21,6 +23,11 @@ export function useGlobalShortcuts(): void {
     setSearchOpen,
     setHomeSubView,
     setRailView,
+    toggleSidebar,
+    navBack,
+    navForward,
+    markChannelRead,
+    markAllChannelsRead,
     closeThread,
     selectWorkspace,
     selectChannel,
@@ -34,11 +41,11 @@ export function useGlobalShortcuts(): void {
       allowInInput: true,
       onSelect: (index) => {
         const target = workspaces[index];
-        if (target) {
-          void selectWorkspace(target.id);
-        }
+        if (target) void selectWorkspace(target.id);
       },
     });
+
+    const inMessages = activePanel === "messages" && Boolean(activeWorkspaceId);
 
     return [
       {
@@ -46,7 +53,7 @@ export function useGlobalShortcuts(): void {
         mod: true,
         shift: false,
         allowInInput: true,
-        enabled: activePanel === "messages" && Boolean(activeWorkspaceId),
+        enabled: inMessages,
         handler: () => setSearchInlineOpen(!searchInlineOpen),
       },
       {
@@ -54,7 +61,7 @@ export function useGlobalShortcuts(): void {
         mod: true,
         shift: true,
         allowInInput: true,
-        enabled: activePanel === "messages" && Boolean(activeWorkspaceId),
+        enabled: inMessages,
         handler: () => setRailView("dms"),
       },
       {
@@ -62,7 +69,7 @@ export function useGlobalShortcuts(): void {
         mod: true,
         shift: true,
         allowInInput: true,
-        enabled: activePanel === "messages" && Boolean(activeWorkspaceId),
+        enabled: inMessages,
         handler: () => setHomeSubView("unreads"),
       },
       {
@@ -70,21 +77,86 @@ export function useGlobalShortcuts(): void {
         mod: true,
         shift: true,
         allowInInput: true,
-        enabled: activePanel === "messages" && Boolean(activeWorkspaceId),
+        enabled: inMessages,
         handler: () => setHomeSubView("threads"),
       },
+      // Power-user: Cmd/Ctrl+Shift+D toggles the left channel sidebar.
+      {
+        key: "d",
+        mod: true,
+        shift: true,
+        allowInInput: true,
+        enabled: inMessages,
+        handler: toggleSidebar,
+      },
+      // Power-user: Cmd/Ctrl+[ and Cmd/Ctrl+] navigate Back / Forward in history.
+      {
+        key: "[",
+        mod: true,
+        allowInInput: true,
+        enabled: Boolean(activeWorkspaceId),
+        handler: () => void navBack(),
+      },
+      {
+        key: "]",
+        mod: true,
+        allowInInput: true,
+        enabled: Boolean(activeWorkspaceId),
+        handler: () => void navForward(),
+      },
+      // Power-user: Option+Up / Option+Down cycles unread channels.
+      {
+        key: KEYS.ARROW_UP,
+        alt: true,
+        allowInInput: true,
+        enabled: inMessages,
+        handler: () => {
+          const prevId = findNextUnreadChannelId(conversations, activeChannelId, "prev");
+          if (prevId) void selectChannel(prevId, false);
+        },
+      },
+      {
+        key: KEYS.ARROW_DOWN,
+        alt: true,
+        allowInInput: true,
+        enabled: inMessages,
+        handler: () => {
+          const nextId = findNextUnreadChannelId(conversations, activeChannelId, "next");
+          if (nextId) void selectChannel(nextId, false);
+        },
+      },
+      // Power-user: Shift+Esc marks all channels in the workspace read.
       {
         key: KEYS.ESCAPE,
+        shift: true,
+        allowInInput: true,
+        enabled: inMessages,
+        handler: () => void markAllChannelsRead(),
+      },
+      // Esc closes active search/thread first; otherwise marks the current channel read.
+      {
+        key: KEYS.ESCAPE,
+        shift: false,
         allowInInput: true,
         enabled: searchInlineOpen || searchOpen || Boolean(activeThreadTs),
         handler: () => {
-          if (searchInlineOpen) {
-            setSearchInlineOpen(false);
-          } else if (searchOpen) {
-            setSearchOpen(false);
-          } else if (activeThreadTs) {
-            closeThread();
-          }
+          if (searchInlineOpen) setSearchInlineOpen(false);
+          else if (searchOpen) setSearchOpen(false);
+          else if (activeThreadTs) closeThread();
+        },
+      },
+      {
+        key: KEYS.ESCAPE,
+        shift: false,
+        allowInInput: false,
+        enabled:
+          inMessages &&
+          Boolean(activeChannelId) &&
+          !searchInlineOpen &&
+          !searchOpen &&
+          !activeThreadTs,
+        handler: () => {
+          if (activeChannelId) void markChannelRead(activeChannelId);
         },
       },
       {
@@ -105,13 +177,10 @@ export function useGlobalShortcuts(): void {
         mod: true,
         shift: true,
         allowInInput: true,
-        enabled: activePanel === "messages" && Boolean(activeWorkspaceId),
+        enabled: inMessages,
         handler: () => {
-          if (activeChannelId) {
-            void selectChannel(activeChannelId, true);
-          } else if (activeWorkspaceId) {
-            void loadConversations(activeWorkspaceId, true);
-          }
+          if (activeChannelId) void selectChannel(activeChannelId, true);
+          else if (activeWorkspaceId) void loadConversations(activeWorkspaceId, true);
         },
       },
       ...workspaceHotkeys,
@@ -122,7 +191,12 @@ export function useGlobalShortcuts(): void {
     activeThreadTs,
     activeWorkspaceId,
     closeThread,
+    conversations,
     loadConversations,
+    markAllChannelsRead,
+    markChannelRead,
+    navBack,
+    navForward,
     searchInlineOpen,
     searchOpen,
     selectChannel,
@@ -132,6 +206,7 @@ export function useGlobalShortcuts(): void {
     setRailView,
     setSearchInlineOpen,
     setSearchOpen,
+    toggleSidebar,
     workspaces,
   ]);
 

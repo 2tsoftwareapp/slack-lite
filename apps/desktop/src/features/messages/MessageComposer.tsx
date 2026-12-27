@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { BellOff } from "lucide-react";
 import { parseGiphyCommand } from "@/lib/gifSearch";
+import { findLastEditableMessageTs } from "@/lib/keyboard/powerShortcuts";
 import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
 import { useAppStore } from "@/stores/useAppStore";
@@ -118,6 +119,16 @@ export function MessageComposer({
     void actions.submit(latest);
   };
 
+  const handleEditLastMessage = () => {
+    if (threadTs) return;
+    const current = editorRef.current ? editorDomToSlackMrkdwn(editorRef.current).trim() : editor.draft.trim();
+    if (current.length > 0) return;
+    const s = useAppStore.getState();
+    const myId = s.workspaces.find((w) => w.id === workspaceId)?.userId ?? null;
+    const lastTs = findLastEditableMessageTs(s.messages, myId);
+    if (lastTs) s.requestEditMessage(lastTs);
+  };
+
   useComposerKeyBindings({
     editorRef, workspaceId, threadTs, enterBehavior,
     hasAttachments: actions.attachments.length > 0,
@@ -126,6 +137,7 @@ export function MessageComposer({
     onMoveSuggestUp: activeSuggest.moveUp, onMoveSuggestDown: activeSuggest.moveDown,
     onSelectSuggest: () => editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]),
     onDismissSuggest: activeSuggest.dismiss,
+    onEditLastMessage: !threadTs ? handleEditLastMessage : undefined,
     onOpenSnippet: () => setActiveModal("snippet"),
     onFormat: editor.handleFormat, onSubmit: submitLatest,
   });
