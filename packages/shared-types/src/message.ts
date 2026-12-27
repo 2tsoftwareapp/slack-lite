@@ -102,6 +102,12 @@ export interface ReminderItem {
   recurring: boolean;
 }
 
+export interface CustomEmojiEntry {
+  name: string;
+  url: string;
+  aliasFor: string | null;
+}
+
 export interface WorkspaceFileItem {
   channelId: string;
   messageTs: string;

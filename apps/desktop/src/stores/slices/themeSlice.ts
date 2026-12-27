@@ -86,8 +86,8 @@ export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
     set({ defaultSkinTone: clamped });
   },
 
-  loadCustomEmojis: async (workspaceId: string) => {
-    if (!workspaceId || get().customEmojisByWorkspace[workspaceId]) return;
+  loadCustomEmojis: async (workspaceId: string, force = false) => {
+    if (!workspaceId || (!force && get().customEmojisByWorkspace[workspaceId])) return;
     try {
       const emojis = await tauriApi.listCustomEmojis(workspaceId);
       set((state) => ({

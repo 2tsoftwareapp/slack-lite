@@ -7,6 +7,7 @@ export type {
   CommandErrorCode,
   Conversation,
   ConversationType,
+  CustomEmojiEntry,
   DetailedMetrics,
   DetectedBrowser,
   DownloadedFile,

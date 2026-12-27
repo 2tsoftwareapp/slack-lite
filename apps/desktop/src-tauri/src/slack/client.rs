@@ -69,6 +69,18 @@ impl SlackApiClient {
         &self.user_agent
     }
 
+    pub(super) fn http_client(&self) -> &reqwest::Client {
+        &self.http
+    }
+
+    pub(super) fn token_str(&self) -> &str {
+        self.token.as_str()
+    }
+
+    pub(super) fn base_url_str(&self) -> &str {
+        self.base_url.as_str()
+    }
+
     fn build_headers(&self) -> AppResult<HeaderMap> {
         let mut headers = HeaderMap::new();
         headers.insert(
@@ -212,14 +224,14 @@ impl SlackApiClient {
     }
 }
 
-fn is_valid_method_name(method: &str) -> bool {
+pub(super) fn is_valid_method_name(method: &str) -> bool {
     !method.is_empty()
         && method
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_')
 }
 
-fn classify_slack_error(method: &str, code: &str) -> AppError {
+pub(super) fn classify_slack_error(method: &str, code: &str) -> AppError {
     if code == "dbsc_cookie_invalid" {
         return AppError::DbscCookieInvalid;
     }

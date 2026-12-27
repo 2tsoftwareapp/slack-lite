@@ -82,6 +82,14 @@ pub struct ReminderItem {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CustomEmojiEntry {
+    pub name: String,
+    pub url: String,
+    pub alias_for: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserDndInfo {
     pub dnd_enabled: bool,
     pub snooze_enabled: bool,

@@ -6,6 +6,7 @@ pub mod client;
 pub mod conversations;
 pub mod files;
 pub mod messages;
+pub mod multipart;
 pub mod parsers;
 pub mod sidebar;
 pub mod users;

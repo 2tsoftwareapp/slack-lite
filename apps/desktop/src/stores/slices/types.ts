@@ -165,7 +165,7 @@ export interface ThemeSlice {
   setQuickReactionsEnabled: (enabled: boolean) => void;
   resetQuickReactions: () => void;
   setDefaultSkinTone: (tone: number) => void;
-  loadCustomEmojis: (workspaceId: string) => Promise<void>;
+  loadCustomEmojis: (workspaceId: string, force?: boolean) => Promise<void>;
 }
 
 export interface SidebarSlice {

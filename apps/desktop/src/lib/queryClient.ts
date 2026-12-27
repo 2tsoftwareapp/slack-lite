@@ -32,4 +32,5 @@ export const queryKeys = {
     ["channelPins", workspaceId, channelId] as const,
   channelFiles: (workspaceId: string, channelId: string) =>
     ["channelFiles", workspaceId, channelId] as const,
+  customEmojis: (workspaceId: string) => ["customEmojis", workspaceId] as const,
 };

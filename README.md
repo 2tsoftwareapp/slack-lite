@@ -103,7 +103,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Default skin tone preference** persisted in settings (synced live between Preferences → Default skin tone and the Emoji Picker)
 - [x] **Jumbomoji** (enlarged `32px` rendering for emoji-only messages up to 23 Unicode, `:shortcode:`, or custom emojis)
 - [x] **GIF picker** (Tenor/Giphy search popover with quick categories, `/giphy <query>` shuffle preview card with Send / Shuffle / Cancel, and inline animated GIF playback)
-- [ ] **Custom emoji management** (upload/delete workspace custom emojis & aliases)
+- [x] **Custom emoji management** (upload PNG/JPG/GIF/WebP custom emojis, create aliases, filter/search, and delete workspace emojis with live picker & timeline sync)
 
 ### 7. Files, Media & Rich In-App Previews
 - [x] Always-visible inline authenticated image previews (bounded LRU `blob:` cache) & document thumbnails in chat
