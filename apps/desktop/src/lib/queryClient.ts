@@ -45,4 +45,6 @@ export const queryKeys = {
     ["channelCanvas", workspaceId, channelId] as const,
   channelCanvases: (workspaceId: string, channelId: string) =>
     ["channelCanvases", workspaceId, channelId] as const,
+  channelLists: (workspaceId: string, channelId: string) =>
+    ["channelLists", workspaceId, channelId] as const,
 };

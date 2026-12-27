@@ -16,6 +16,8 @@ import type {
   RuntimeMetrics,
   SavedLaterItem,
   ScheduledMessageResult,
+  SlackListBoard,
+  SlackListItem,
   StorageMetrics,
   UpdateCheckResult,
   UpdateProgressEvent,
@@ -213,6 +215,15 @@ export const extrasApi = {
       viewId,
       values,
     }),
+
+  listChannelLists: (workspaceId: string, channelId: string) =>
+    invokeRust<SlackListBoard[]>("list_channel_lists", { workspaceId, channelId }, { silent: true }),
+
+  upsertListItem: (workspaceId: string, listId: string, item: SlackListItem) =>
+    invokeRust<SlackListItem>("upsert_list_item", { workspaceId, listId, item }, { silent: true }),
+
+  deleteListItem: (workspaceId: string, listId: string, itemId: string) =>
+    invokeRust<void>("delete_list_item", { workspaceId, listId, itemId }, { silent: true }),
 
   listChannelCanvases: (workspaceId: string, channelId: string) =>
     invokeRust<CanvasDocument[]>(

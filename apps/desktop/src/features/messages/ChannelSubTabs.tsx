@@ -1,8 +1,15 @@
-import { Bookmark, FileEdit, FileText, Home, MessageSquare, Pin, Plus } from "lucide-react";
+import { Bookmark, FileEdit, FileText, Home, ListChecks, MessageSquare, Pin, Plus } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { CanvasDocument } from "@/types";
 
-export type ChannelSubTab = "app_home" | "messages" | "canvas" | "files" | "pins" | "bookmarks";
+export type ChannelSubTab =
+  | "app_home"
+  | "messages"
+  | "canvas"
+  | "lists"
+  | "files"
+  | "pins"
+  | "bookmarks";
 
 interface ChannelSubTabsProps {
   activeTab: ChannelSubTab;
@@ -18,6 +25,7 @@ const CORE_TABS: ReadonlyArray<{ id: ChannelSubTab; label: string; icon: typeof 
   { id: "files", label: "Files & links", icon: FileText },
   { id: "pins", label: "Pins", icon: Pin },
   { id: "bookmarks", label: "Bookmarks", icon: Bookmark },
+  { id: "lists", label: "Lists", icon: ListChecks },
 ];
 
 export function ChannelSubTabs({

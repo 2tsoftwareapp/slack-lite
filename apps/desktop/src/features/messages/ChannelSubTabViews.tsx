@@ -13,7 +13,7 @@ import { SlackMessageText } from "./SlackMessageText";
 interface ChannelSubTabViewsProps {
   workspaceId: string;
   channelId: string;
-  activeTab: Exclude<ChannelSubTab, "messages" | "app_home" | "canvas">;
+  activeTab: Exclude<ChannelSubTab, "messages" | "app_home" | "canvas" | "lists">;
   onJumpToMessage: (ts: string) => void;
 }
 

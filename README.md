@@ -158,8 +158,8 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Interactive Block Kit actions** (clickable buttons, custom select menus, date/time pickers, checkboxes, and overflow menus dispatched via `blocks.actions`)
 - [x] **App Modals & App Home tabs** (interactive Block Kit modal forms opened from actions & submitted via `views.submit`, plus dedicated App Home tab on bot/app DMs via `apps.views.get`)
 - [x] **Huddles** (sidebar active Huddle dock with elapsed timer, mic/camera/screen-share controls, live floating emoji reactions, copy room link, and 1-click Slack Huddle room handoff)
-- [x] **Slack Canvas** (dedicated channel `Canvas` tab with Markdown editor, formatting snippets, interactive GFM task checklists, local persistence, and `canvases.edit` / `conversations.canvases.create` sync)
-- [ ] **Slack Lists** (view & update collaborative task lists/boards)
+- [x] **Slack Canvas** (named custom Canvas tabs + TipTap v3 WYSIWYG block editor, GFM tables, Slack `<lnk>` hyperlink support, interactive task checklists, local persistence, and `canvases.edit` / `conversations.canvases.create` sync)
+- [x] **Slack Lists** (channel `Lists` tab with Table & Kanban Board views, TanStack Form + Zod quick-add, status/priority cycling, search & status filters, local persistence, and `slackLists.items.*` sync)
 - [ ] **Workflow Builder** (discover & trigger channel/global workflow shortcuts)
 - [ ] **Optional Local / BYOK AI Catch-up** (thread/channel summaries using user-configured local or API model)
 
@@ -188,7 +188,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | **Phase 5** | ✅ **Done** | **P1** | **Reminders, Later & Power Search** | ✅ Full Reminders (`/remind` + message menu), ✅ synced Later (`In Progress`/`Archived`/`Completed`), ✅ unified search across Files/Channels/People/Canvases, ✅ search modifier autocomplete & filter chips, ✅ in-channel `⌘F`, ✅ local archive export (Markdown/JSON/CSV), ✅ multi-file gallery carousel, image lightbox, file details & PDF.js search |
 | **Phase 6** | ✅ **Done** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray, ✅ Dock / Taskbar unread badge count, ✅ launch-at-login & start minimized, ✅ `slack://` deep link handler, ✅ auto-updater & signed `.dmg`/`.msi`/`.AppImage` CI release workflow |
 | **Phase 7** | ✅ **Done** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`), ✅ interactive Block Kit actions (buttons/selects/pickers/checkboxes/overflow), ✅ App Modals & App Home tabs, ✅ custom emoji management, ✅ GIF picker & `/giphy` |
-| **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips (record + speed/transcript), ✅ Huddles (sidebar dock, mic/cam/screen controls, live reactions & 1-click Slack handoff), ✅ Slack Canvas (channel Canvas tab viewer/editor + interactive checklists); remaining: Slack Lists, Workflow triggers, i18n & Accessibility |
+| **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips (record + speed/transcript), ✅ Huddles (sidebar dock, mic/cam/screen controls, live reactions & 1-click Slack handoff), ✅ Slack Canvas (named tabs + TipTap WYSIWYG editor + interactive checklists), ✅ Slack Lists (Table + Kanban Board views + `slackLists.items.*` sync); remaining: Workflow triggers, i18n & Accessibility |
 
 ---
 

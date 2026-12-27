@@ -11,6 +11,7 @@ pub mod export;
 pub mod extras;
 pub mod file_actions;
 pub mod later;
+pub mod lists;
 pub mod metrics;
 pub mod realtime;
 pub mod reminders;

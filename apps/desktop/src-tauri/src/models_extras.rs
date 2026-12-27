@@ -288,3 +288,27 @@ pub struct CanvasDocument {
     pub updated_at: i64,
     pub remote_synced: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SlackListItem {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub priority: String,
+    pub assignee: Option<String>,
+    pub due_date: Option<String>,
+    pub completed: bool,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SlackListBoard {
+    pub id: String,
+    pub channel_id: String,
+    pub title: String,
+    pub items: Vec<SlackListItem>,
+    pub updated_at: i64,
+    pub remote_synced: bool,
+}

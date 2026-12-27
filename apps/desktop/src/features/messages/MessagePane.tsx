@@ -8,6 +8,7 @@ import { MessageHeader } from "./MessageHeader";
 import { AppHomeView } from "@/features/apps/AppHomeView";
 import { ChannelCanvasTab } from "@/features/canvas/ChannelCanvasTab";
 import { useChannelCanvases } from "@/features/canvas/useChannelCanvases";
+import { ChannelListsTab } from "@/features/lists/ChannelListsTab";
 import { ChannelSubTabs, type ChannelSubTab } from "./ChannelSubTabs";
 import { ChannelSubTabViews } from "./ChannelSubTabViews";
 import { MessageErrorBanner } from "./MessageErrorBanner";
@@ -172,9 +173,17 @@ export function MessagePane() {
             onRefresh={() => void canvasesQuery.refetch()}
           />
         )}
+        {paneUi.subTab === "lists" && activeWorkspaceId && (
+          <ChannelListsTab
+            workspaceId={activeWorkspaceId}
+            channelId={channel.id}
+            channelLabel={formatConversationName(channel)}
+          />
+        )}
         {paneUi.subTab !== "messages" &&
           paneUi.subTab !== "app_home" &&
           paneUi.subTab !== "canvas" &&
+          paneUi.subTab !== "lists" &&
           activeWorkspaceId && (
           <ChannelSubTabViews
             workspaceId={activeWorkspaceId}
