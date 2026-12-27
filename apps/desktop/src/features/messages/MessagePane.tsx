@@ -114,6 +114,8 @@ export function MessagePane() {
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden">
       <main
+        id="sl-main-messages"
+        aria-label={`Conversation ${formatConversationName(channel)}`}
         {...dragHandlers}
         className="relative flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]"
       >

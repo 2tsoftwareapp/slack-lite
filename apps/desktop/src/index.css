@@ -351,3 +351,29 @@
   background: var(--sl-canvas-surface);
   font-weight: 600;
 }
+
+/* Accessibility: Reduce Motion & High-Contrast Mode */
+[data-a11y-reduce-motion="true"] *,
+[data-a11y-reduce-motion="true"] *::before,
+[data-a11y-reduce-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+[data-a11y-high-contrast="true"] {
+  --sl-canvas-border: color-mix(in srgb, var(--sl-text-primary) 42%, transparent);
+  --sl-badge-border: color-mix(in srgb, var(--sl-text-primary) 50%, transparent);
+  --sl-text-secondary: var(--sl-text-primary);
+  --sl-text-muted: color-mix(in srgb, var(--sl-text-primary) 78%, transparent);
+}
+
+[data-a11y-high-contrast="true"] button:focus-visible,
+[data-a11y-high-contrast="true"] a:focus-visible,
+[data-a11y-high-contrast="true"] input:focus-visible,
+[data-a11y-high-contrast="true"] textarea:focus-visible,
+[data-a11y-high-contrast="true"] [tabindex]:focus-visible {
+  outline: 2px solid var(--sl-link) !important;
+  outline-offset: 2px !important;
+}

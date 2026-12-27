@@ -12,6 +12,7 @@ import { NewDmModal } from "@/features/sidebar-views/NewDmModal";
 import { UserProfileHost } from "@/features/profile/UserProfileHost";
 import { NotificationToastHost } from "@/features/layout/NotificationToastHost";
 import { AppModalHost } from "@/features/apps/AppModalHost";
+import { A11yLiveRegion } from "@/features/a11y/A11yLiveRegion";
 import { useAppLifecycle } from "./useAppLifecycle";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 
@@ -98,6 +99,7 @@ export function App() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--sl-canvas-bg)] text-[var(--sl-text-primary)]">
+      <A11yLiveRegion />
       <TopNavBar />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">

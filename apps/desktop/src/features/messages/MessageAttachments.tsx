@@ -8,6 +8,7 @@ import { classifyFileKind } from "@/features/files/fileKind";
 import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
 import { InlineImagePreview } from "@/features/files/InlineImagePreview";
+import { InlineGifCard } from "./InlineGifCard";
 import { extractSlackPermalinks } from "./linkUnfurl";
 import { LinkUnfurlCard } from "./LinkUnfurlCard";
 import { SlackQuoteCard } from "./SlackQuoteCard";
@@ -89,19 +90,7 @@ export function MessageAttachments({
 
   return (
     <div className="mt-2 space-y-2">
-      {inlineGifUrl && (
-        <div
-          data-inline-gif="true"
-          className="inline-block overflow-hidden rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]"
-        >
-          <img
-            src={inlineGifUrl}
-            alt="GIF"
-            loading="lazy"
-            className="max-h-60 max-w-xs object-contain"
-          />
-        </div>
-      )}
+      {inlineGifUrl && <InlineGifCard url={inlineGifUrl} />}
       {files.length > 0 && (
         <div className="flex flex-wrap items-start gap-2">
           {files.map((file) => {
