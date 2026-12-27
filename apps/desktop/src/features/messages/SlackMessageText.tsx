@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { isJumbomojiMessage } from "@/lib/jumbomoji";
 import { closeTruncatedCodeFence, splitSlackBlocks } from "@/lib/slackFormat";
 import { useAppStore } from "@/stores/useAppStore";
 import { SlackInlineTokens as InlineTokens } from "./SlackInlineTokens";
@@ -32,6 +33,27 @@ export function SlackMessageText({
       ? closeTruncatedCodeFence(lines.slice(0, COLLAPSE_LINE_LIMIT).join("\n"))
       : text;
   const blocks = useMemo(() => splitSlackBlocks(visibleText), [visibleText]);
+
+  const jumbo = useMemo(
+    () => !hasAttachments && highlightTokens.length === 0 && isJumbomojiMessage(text, customEmojis),
+    [hasAttachments, highlightTokens.length, text, customEmojis],
+  );
+
+  if (jumbo) {
+    return (
+      <div
+        data-jumbomoji="true"
+        className="flex flex-wrap items-center gap-1 py-0.5 text-[32px] leading-[1.15]"
+      >
+        <InlineTokens
+          text={text.trim()}
+          highlightTokens={highlightTokens}
+          customEmojis={customEmojis}
+          jumbo
+        />
+      </div>
+    );
+  }
 
   if (blocks.length === 0) {
     if (hasAttachments) return null;

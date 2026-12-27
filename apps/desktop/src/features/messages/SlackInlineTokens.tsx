@@ -9,10 +9,16 @@ interface SlackInlineTokensProps {
   text: string;
   highlightTokens: string[];
   customEmojis: Record<string, string> | null;
+  jumbo?: boolean;
 }
 
 /** Renders parsed inline Slack mrkdwn tokens (bold, code, links, mentions, emojis). */
-export function SlackInlineTokens({ text, highlightTokens, customEmojis }: SlackInlineTokensProps) {
+export function SlackInlineTokens({
+  text,
+  highlightTokens,
+  customEmojis,
+  jumbo = false,
+}: SlackInlineTokensProps) {
   const tokens = useMemo(() => parseSlackText(text), [text]);
   const renderText = (value: string) =>
     highlightTokens.length > 0 ? <HighlightedText text={value} tokens={highlightTokens} /> : value;
@@ -118,7 +124,7 @@ export function SlackInlineTokens({ text, highlightTokens, customEmojis }: Slack
             );
           case "emoji":
             return (
-              <span key={idx} className="text-[15px] leading-none">
+              <span key={idx} className={jumbo ? "text-[32px] leading-[1.15]" : "text-[15px] leading-none"}>
                 {token.value}
               </span>
             );
@@ -132,7 +138,11 @@ export function SlackInlineTokens({ text, highlightTokens, customEmojis }: Slack
                   alt={`:${token.name}:`}
                   title={`:${token.name}:`}
                   loading="lazy"
-                  className="mx-0.5 inline-block h-[18px] w-[18px] align-text-bottom object-contain"
+                  className={
+                    jumbo
+                      ? "mx-0.5 inline-block h-8 w-8 align-middle object-contain"
+                      : "mx-0.5 inline-block h-[18px] w-[18px] align-text-bottom object-contain"
+                  }
                 />
               );
             }
