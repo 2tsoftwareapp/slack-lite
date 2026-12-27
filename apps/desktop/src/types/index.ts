@@ -24,6 +24,7 @@ export type {
   MessagePage,
   MetricsSample,
   NetworkMetrics,
+  NotificationJumpTarget,
   OutboxItem,
   ProcessMetrics,
   ProcessRole,

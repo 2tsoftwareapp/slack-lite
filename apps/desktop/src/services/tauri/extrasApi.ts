@@ -5,6 +5,7 @@ import type {
   ChannelPin,
   Conversation,
   DetailedMetrics,
+  NotificationJumpTarget,
   OutboxItem,
   RealtimeEvent,
   RealtimeStatus,
@@ -116,12 +117,20 @@ export const extrasApi = {
   listChannelFiles: (workspaceId: string, channelId: string, limit = 200) =>
     invokeRust<WorkspaceFileItem[]>("list_channel_files", { workspaceId, channelId, limit }),
 
-  sendDesktopNotification: (title: string, body: string, subtitle?: string | null, sound = true) =>
+  sendDesktopNotification: (
+    title: string,
+    body: string,
+    subtitle?: string | null,
+    sound = true,
+    target?: NotificationJumpTarget | null,
+  ) =>
     invokeRust<void>(
       "send_desktop_notification",
-      { title, body, subtitle: subtitle ?? null, sound },
+      { title, body, subtitle: subtitle ?? null, sound, target: target ?? null },
       { silent: true },
     ),
+
+  focusMainWindow: () => invokeRust<void>("focus_main_window", undefined, { silent: true }),
 
   setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>
     invokeRust<string>("set_channel_topic", { workspaceId, channelId, topic }),
@@ -228,4 +237,7 @@ export const extrasApi = {
 
   onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
     listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),
+
+  onNotificationClick: (cb: (target: NotificationJumpTarget) => void): Promise<UnlistenFn> =>
+    listen<NotificationJumpTarget>("slack:notification-click", (event) => cb(event.payload)),
 };

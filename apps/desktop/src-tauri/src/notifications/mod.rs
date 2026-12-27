@@ -53,13 +53,19 @@ pub fn send_native_notification(
     #[cfg(target_os = "linux")]
     {
         let _ = (clean_sub, sound);
-        let status = std::process::Command::new("notify-send")
-            .args(["--app-name=SlackLite", &clean_title, &clean_body])
-            .status()
+        let output = std::process::Command::new("notify-send")
+            .args([
+                "--app-name=SlackLite",
+                "--action=default=Open",
+                &clean_title,
+                &clean_body,
+            ])
+            .output()
             .map_err(|e| AppError::Internal(format!("Failed to invoke notify-send: {e}")))?;
-        if !status.success() {
+        if !output.status.success() {
             return Err(AppError::Internal(format!(
-                "notify-send exited with status {status}"
+                "notify-send exited with status {}",
+                output.status
             )));
         }
         return Ok(());

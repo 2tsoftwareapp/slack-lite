@@ -6,6 +6,10 @@ import {
   getNotificationPrefs,
   shouldDeliverChannelNotification,
 } from "@/lib/notificationPrefs";
+import {
+  dispatchClickableNotification,
+  jumpToNotificationTarget,
+} from "@/lib/notificationJump";
 import { useThreadFollowStore } from "@/lib/threadFollowStore";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { mergeWithPendingOptimistic } from "@/stores/slices/optimisticMessage";
@@ -187,12 +191,31 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
       }
 
       const channelLabel = conv ? formatConversationName(conv) : "Slack Lite";
-      void tauriApi.sendDesktopNotification(
-        channelLabel,
-        summarizeRealtimeText(event.text),
-        ws?.name ?? null,
-        prefs.sound,
-      );
+      dispatchClickableNotification({
+        title: channelLabel,
+        body: summarizeRealtimeText(event.text),
+        subtitle: ws?.name ?? null,
+        sound: prefs.sound,
+        target: {
+          workspaceId: wsId,
+          channelId: event.channelId,
+          ts: event.ts,
+          threadTs: event.threadTs,
+        },
+        onJump: (target) => {
+          const s = useAppStore.getState();
+          void jumpToNotificationTarget(target, {
+            activeWorkspaceId: s.activeWorkspaceId,
+            setActivePanel: s.setActivePanel,
+            setRailView: s.setRailView,
+            setHomeSubView: s.setHomeSubView,
+            setSearchOpen: s.setSearchOpen,
+            selectWorkspace: s.selectWorkspace,
+            selectChannel: s.selectChannel,
+            openSearchHit: s.openSearchHit,
+          });
+        },
+      });
     }
   }
 }

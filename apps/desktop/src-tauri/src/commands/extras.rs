@@ -1,11 +1,11 @@
 use std::collections::HashMap;
 
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::AppResult;
 use crate::models::{
-    ChannelBookmark, ChannelPin, ScheduledMessageResult, UploadedFileResult, UserDndInfo,
-    WorkspaceFileItem,
+    ChannelBookmark, ChannelPin, NotificationJumpTarget, ScheduledMessageResult,
+    UploadedFileResult, UserDndInfo, WorkspaceFileItem,
 };
 use crate::state::AppState;
 
@@ -130,13 +130,40 @@ pub async fn list_channel_files(
 
 #[tauri::command]
 pub async fn send_desktop_notification(
+    app: AppHandle,
     title: String,
     body: String,
     subtitle: Option<String>,
     sound: Option<bool>,
+    target: Option<NotificationJumpTarget>,
 ) -> AppResult<()> {
     let play_sound = sound.unwrap_or(true);
+    #[cfg(target_os = "linux")]
+    let app_for_click = app.clone();
+    #[cfg(not(target_os = "linux"))]
+    let _ = (&app, &target);
+
     tokio::task::spawn_blocking(move || {
+        #[cfg(target_os = "linux")]
+        {
+            let clean_title: String = title.trim().chars().take(120).collect();
+            let clean_body: String = body.trim().chars().take(240).collect();
+            if let Ok(output) = std::process::Command::new("notify-send")
+                .args([
+                    "--app-name=SlackLite",
+                    "--action=default=Open",
+                    &clean_title,
+                    &clean_body,
+                ])
+                .output()
+            {
+                let clicked = String::from_utf8_lossy(&output.stdout).trim() == "default";
+                if clicked {
+                    focus_window_and_emit(&app_for_click, target);
+                }
+                return Ok(());
+            }
+        }
         crate::notifications::send_native_notification(
             &title,
             &body,
@@ -146,6 +173,23 @@ pub async fn send_desktop_notification(
     })
     .await
     .map_err(|e| crate::error::AppError::Internal(format!("Notification task failed: {e}")))?
+}
+
+fn focus_window_and_emit(app: &AppHandle, target: Option<NotificationJumpTarget>) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    if let Some(payload) = target {
+        let _ = app.emit("slack:notification-click", payload);
+    }
+}
+
+#[tauri::command]
+pub async fn focus_main_window(app: AppHandle) -> AppResult<()> {
+    focus_window_and_emit(&app, None);
+    Ok(())
 }
 
 #[tauri::command]

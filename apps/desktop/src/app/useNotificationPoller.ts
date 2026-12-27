@@ -8,6 +8,10 @@ import {
   getNotificationPrefs,
   shouldDeliverChannelNotification,
 } from "@/lib/notificationPrefs";
+import {
+  dispatchClickableNotification,
+  jumpToNotificationTarget,
+} from "@/lib/notificationJump";
 import type { Conversation } from "@/types";
 
 const POLL_INTERVAL_MS = 15_000;
@@ -121,6 +125,8 @@ export function useNotificationPoller(): void {
           // Fetch the latest message to get sender + body preview
           let sender = formatConversationName(conv);
           let body = "New message";
+          let latestTs: string | null = conv.lastMessageTs;
+          let latestThreadTs: string | null = null;
           try {
             const page = await tauriApi.getMessages(wsId, conv.id, { limit: 1 });
             const latest = page.messages[page.messages.length - 1];
@@ -128,6 +134,8 @@ export function useNotificationPoller(): void {
               if (ownUserId && latest.userId === ownUserId) continue;
               sender = latest.userName || sender;
               body = summarizeText(latest.text);
+              latestTs = latest.ts;
+              latestThreadTs = latest.threadTs;
             }
           } catch {
             // Fall back to channel title if preview fetch fails
@@ -141,9 +149,31 @@ export function useNotificationPoller(): void {
           const latestPrefs = getNotificationPrefs();
           if (latestPrefs.mode === "off") continue;
 
-          void tauriApi
-            .sendDesktopNotification(title, formattedBody, subtitle, latestPrefs.sound)
-            .catch(() => {});
+          dispatchClickableNotification({
+            title,
+            body: formattedBody,
+            subtitle,
+            sound: latestPrefs.sound,
+            target: {
+              workspaceId: wsId,
+              channelId: conv.id,
+              ts: latestTs,
+              threadTs: latestThreadTs,
+            },
+            onJump: (target) => {
+              const s = useAppStore.getState();
+              void jumpToNotificationTarget(target, {
+                activeWorkspaceId: s.activeWorkspaceId,
+                setActivePanel: s.setActivePanel,
+                setRailView: s.setRailView,
+                setHomeSubView: s.setHomeSubView,
+                setSearchOpen: s.setSearchOpen,
+                selectWorkspace: s.selectWorkspace,
+                selectChannel: s.selectChannel,
+                openSearchHit: s.openSearchHit,
+              });
+            },
+          });
         }
       } catch {
         // Silent background poll; errors are surfaced on explicit user actions

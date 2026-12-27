@@ -96,6 +96,7 @@ pub fn run() {
             commands::extras::upload_file_bytes,
             commands::extras::list_channel_files,
             commands::extras::send_desktop_notification,
+            commands::extras::focus_main_window,
             commands::extras::set_channel_topic,
             commands::extras::set_channel_purpose,
             commands::extras::read_local_file_for_upload,

@@ -5,7 +5,9 @@ import {
   saveNotificationPrefs,
   type NotificationMode,
 } from "@/lib/notificationPrefs";
+import { useNotificationToastStore } from "@/lib/notificationJump";
 import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import { DndSettingsCard } from "./DndSettingsCard";
 
 const MODES: ReadonlyArray<{ id: NotificationMode; label: string }> = [
@@ -37,12 +39,31 @@ export function NotificationSettingsCard() {
       return;
     }
     setTestStatus("Sending...");
+    const { activeWorkspaceId, activeChannelId, conversations } = useAppStore.getState();
+    const targetChannel =
+      conversations.find((c) => c.id === activeChannelId) ?? conversations[0] ?? null;
+    const jumpTarget =
+      activeWorkspaceId && targetChannel
+        ? {
+            workspaceId: activeWorkspaceId,
+            channelId: targetChannel.id,
+            ts: targetChannel.lastMessageTs,
+            threadTs: null,
+          }
+        : null;
+    useNotificationToastStore.getState().push({
+      title: targetChannel ? `#${targetChannel.name}` : "SlackLite",
+      body: "Desktop notifications are working!",
+      subtitle: "Test notification",
+      target: jumpTarget,
+    });
     try {
       await tauriApi.sendDesktopNotification(
         "SlackLite",
         "Desktop notifications are working!",
         "Test notification",
         prefs.sound,
+        jumpTarget,
       );
       setTestStatus("Sent to OS Notification Center");
     } catch (err) {
@@ -72,6 +93,7 @@ export function NotificationSettingsCard() {
 
         <button
           type="button"
+          data-notif-test-btn="true"
           disabled={prefs.mode === "off"}
           onClick={() => void handleTest()}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-xs font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-40"

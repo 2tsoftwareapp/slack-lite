@@ -199,3 +199,12 @@ pub struct ExportArchiveResult {
     pub message_count: usize,
     pub format: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationJumpTarget {
+    pub workspace_id: String,
+    pub channel_id: String,
+    pub ts: Option<String>,
+    pub thread_ts: Option<String>,
+}

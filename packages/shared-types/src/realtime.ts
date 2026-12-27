@@ -43,3 +43,10 @@ export type RealtimeEvent =
   | { kind: "user_typing"; workspaceId: string; channelId: string; userId: string }
   | { kind: "channel_marked"; workspaceId: string; channelId: string; ts: string }
   | { kind: "presence_change"; workspaceId: string; userId: string; presence: string };
+
+export interface NotificationJumpTarget {
+  workspaceId: string;
+  channelId: string;
+  ts: string | null;
+  threadTs: string | null;
+}
