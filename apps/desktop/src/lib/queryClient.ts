@@ -39,4 +39,5 @@ export const queryKeys = {
     ["userProfile", workspaceId, userId] as const,
   userDnd: (workspaceId: string, userId: string) => ["userDnd", workspaceId, userId] as const,
   workspaceFiles: (workspaceId: string) => ["workspaceFiles", workspaceId] as const,
+  autostartState: () => ["autostartState"] as const,
 };

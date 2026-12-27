@@ -208,3 +208,10 @@ pub struct NotificationJumpTarget {
     pub ts: Option<String>,
     pub thread_ts: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AutostartState {
+    pub enabled: bool,
+    pub start_minimized: bool,
+}

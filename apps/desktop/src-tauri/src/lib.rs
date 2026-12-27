@@ -1,3 +1,4 @@
+pub mod autostart;
 pub mod badge;
 pub mod commands;
 pub mod database;
@@ -47,6 +48,11 @@ pub fn run() {
             app.manage(AppState::new(db, cred_store));
             if let Err(err) = crate::tray::setup_tray(app) {
                 tracing::warn!("System tray unavailable: {err}");
+            }
+            if crate::autostart::has_minimized_arg(std::env::args()) {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
             }
             Ok(())
         })
@@ -105,6 +111,8 @@ pub fn run() {
             commands::extras::focus_main_window,
             tray::update_tray_state,
             tray::set_minimize_to_tray,
+            autostart::get_autostart_state,
+            autostart::set_autostart,
             commands::extras::set_channel_topic,
             commands::extras::set_channel_purpose,
             commands::extras::read_local_file_for_upload,

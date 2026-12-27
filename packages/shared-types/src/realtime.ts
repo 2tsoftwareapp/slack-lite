@@ -50,3 +50,8 @@ export interface NotificationJumpTarget {
   ts: string | null;
   threadTs: string | null;
 }
+
+export interface AutostartState {
+  enabled: boolean;
+  startMinimized: boolean;
+}

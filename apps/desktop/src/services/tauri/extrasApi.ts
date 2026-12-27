@@ -1,5 +1,6 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  AutostartState,
   WorkspaceUser,
   ChannelBookmark,
   ChannelPin,
@@ -146,6 +147,12 @@ export const extrasApi = {
 
   setMinimizeToTray: (enabled: boolean) =>
     invokeRust<void>("set_minimize_to_tray", { enabled }, { silent: true }),
+
+  getAutostartState: () =>
+    invokeRust<AutostartState>("get_autostart_state", undefined, { silent: true }),
+
+  setAutostart: (enabled: boolean, startMinimized: boolean) =>
+    invokeRust<AutostartState>("set_autostart", { enabled, startMinimized }),
 
   setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>
     invokeRust<string>("set_channel_topic", { workspaceId, channelId, topic }),
