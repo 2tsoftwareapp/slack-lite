@@ -5,6 +5,7 @@ import type {
   ChannelBookmark,
   ChannelPin,
   Conversation,
+  DeepLinkTarget,
   DetailedMetrics,
   NotificationJumpTarget,
   OutboxItem,
@@ -14,11 +15,28 @@ import type {
   SavedLaterItem,
   ScheduledMessageResult,
   StorageMetrics,
+  UpdateCheckResult,
+  UpdateProgressEvent,
   UploadedFileResult,
   UserDndInfo,
   WorkspaceFileItem,
 } from "@/types";
 import { invokeRust } from "./invoke";
+
+/** Safe Tauri event listener that returns a no-op unlisten in non-Tauri browser previews. */
+async function safeListen<T>(event: string, cb: (payload: T) => void): Promise<UnlistenFn> {
+  if (typeof window === "undefined" || !("__TAURI_EVENT_PLUGIN_INTERNALS__" in window)) {
+    return () => {};
+  }
+  const unlisten = await listen<T>(event, (e) => cb(e.payload));
+  return () => {
+    try {
+      void Promise.resolve(unlisten()).catch(() => {});
+    } catch {
+      // Ignore cleanup errors outside Tauri runtime.
+    }
+  };
+}
 
 /** Metrics, channel extras, notifications, realtime RTM, presence, and SQLite outbox IPC commands. */
 export const extrasApi = {
@@ -154,6 +172,16 @@ export const extrasApi = {
   setAutostart: (enabled: boolean, startMinimized: boolean) =>
     invokeRust<AutostartState>("set_autostart", { enabled, startMinimized }),
 
+  takePendingDeepLink: () =>
+    invokeRust<DeepLinkTarget | null>("take_pending_deep_link", undefined, { silent: true }),
+
+  parseDeepLinkUrl: (url: string) =>
+    invokeRust<DeepLinkTarget>("parse_deep_link_url", { url }),
+
+  checkForUpdates: () => invokeRust<UpdateCheckResult>("check_for_updates"),
+
+  installUpdate: () => invokeRust<void>("install_update"),
+
   setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>
     invokeRust<string>("set_channel_topic", { workspaceId, channelId, topic }),
 
@@ -258,15 +286,16 @@ export const extrasApi = {
     ),
 
   onRealtimeEvent: (cb: (event: RealtimeEvent) => void): Promise<UnlistenFn> =>
-    listen<RealtimeEvent>("slack:rtm", (event) => cb(event.payload)),
+    safeListen<RealtimeEvent>("slack:rtm", cb),
 
   onNotificationClick: (cb: (target: NotificationJumpTarget) => void): Promise<UnlistenFn> =>
-    listen<NotificationJumpTarget>("slack:notification-click", (event) => cb(event.payload)),
+    safeListen<NotificationJumpTarget>("slack:notification-click", cb),
 
   onTrayAction: (
     cb: (action: "open_status" | "dnd_1h" | "dnd_resume") => void,
   ): Promise<UnlistenFn> =>
-    listen<"open_status" | "dnd_1h" | "dnd_resume">("slack:tray-action", (event) =>
-      cb(event.payload),
-    ),
+    safeListen<"open_status" | "dnd_1h" | "dnd_resume">("slack:tray-action", cb),
+
+  onUpdateProgress: (cb: (progress: UpdateProgressEvent) => void): Promise<UnlistenFn> =>
+    safeListen<UpdateProgressEvent>("slack:update-progress", cb),
 };

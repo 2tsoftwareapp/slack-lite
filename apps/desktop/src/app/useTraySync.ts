@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { navigateToDeepLink } from "@/lib/deepLink";
 import { isDndScheduleQuietNow, loadDndSchedule } from "@/lib/dndSchedule";
 import {
   computeTrayUnreadSummary,
@@ -31,6 +32,25 @@ export function useTraySync(): void {
   useEffect(() => {
     const prefs = loadTrayPrefs();
     void tauriApi.setMinimizeToTray(prefs.minimizeToTray).catch(() => {});
+
+    // Consume any cold-start slack:// deep link passed via OS protocol launch.
+    void tauriApi
+      .takePendingDeepLink()
+      .then((target) => {
+        if (!target) return;
+        const s = useAppStore.getState();
+        void navigateToDeepLink(target, {
+          activeWorkspaceId: s.activeWorkspaceId,
+          setActivePanel: s.setActivePanel,
+          setRailView: s.setRailView,
+          setHomeSubView: s.setHomeSubView,
+          setSearchOpen: s.setSearchOpen,
+          selectWorkspace: s.selectWorkspace,
+          selectChannel: s.selectChannel,
+          openSearchHit: s.openSearchHit,
+        });
+      })
+      .catch(() => {});
 
     let active = true;
     let unlisten: (() => void) | null = null;

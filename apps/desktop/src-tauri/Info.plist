@@ -10,5 +10,17 @@
   <string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.slacklite.desktop.slack-url</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>slack</string>
+        <string>slacklite</string>
+      </array>
+    </dict>
+  </array>
 </dict>
 </plist>

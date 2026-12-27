@@ -150,8 +150,8 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **System Tray / Menu Bar icon** with live unread dot/count, quick status & DND toggle menu, and minimize-to-tray on window close (persisted in Preferences)
 - [x] **Dock / Taskbar unread badge count** (macOS Dock numeric/`•` label, Windows Taskbar overlay icon, Linux launcher count, window title badge, and toggle in Preferences)
 - [x] **Launch at login** & start minimized in background (native macOS LaunchAgent, Linux XDG autostart, Windows `HKCU\...\Run` + `--minimized` tray startup)
-- [ ] **Deep link handler (`slack://`)** to open channels/messages from external apps
-- [ ] **Auto-updater & signed installers** (macOS `.dmg`, Windows `.msi`/NSIS, Linux `.deb`/`.AppImage` via `tauri-plugin-updater`)
+- [x] **Deep link handler (`slack://`)** to open channels, messages, threads & DMs from external apps (`Info.plist` URL scheme + startup & in-app `slack://` / `https://*.slack.com/archives/…` parser)
+- [x] **Auto-updater & signed installers** (`tauri-plugin-updater` in-app signed download, live progress bar, install & automatic restart + signed `.dmg`, `.msi`/`.exe`, `.deb`/`.AppImage` release matrix in `.github/workflows/release.yml`)
 
 ### 11. Apps, Interactive Block Kit, Huddles, Canvas, Lists & Workflows
 - [x] Static Block Kit rendering (sections, tables, headers, rich text, code blocks, context, dividers, images)
@@ -186,7 +186,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | **Phase 3** | ✅ **Done** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ Interactive User Profile popover/drawer, ✅ Set/Clear custom Status UI, ✅ DND snooze & working-hours schedule, ✅ Edit own profile, ✅ clickable notification deep-jump, ✅ `"My Keywords"` triggers |
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | ✅ **Done** | **P1** | **Reminders, Later & Power Search** | ✅ Full Reminders (`/remind` + message menu), ✅ synced Later (`In Progress`/`Archived`/`Completed`), ✅ unified search across Files/Channels/People/Canvases, ✅ search modifier autocomplete & filter chips, ✅ in-channel `⌘F`, ✅ local archive export (Markdown/JSON/CSV), ✅ multi-file gallery carousel, image lightbox, file details & PDF.js search |
-| **Phase 6** | 🚧 **In Progress** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray, ✅ Dock / Taskbar unread badge count, ✅ launch-at-login & start minimized; remaining: `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |
+| **Phase 6** | ✅ **Done** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray, ✅ Dock / Taskbar unread badge count, ✅ launch-at-login & start minimized, ✅ `slack://` deep link handler, ✅ auto-updater & signed `.dmg`/`.msi`/`.AppImage` CI release workflow |
 | **Phase 7** | 🚧 **In Progress** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`), ✅ custom emoji management, ✅ GIF picker & `/giphy`; remaining: clickable Block Kit buttons/selects/pickers, App Modals & App Home views |
 | **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips (record + speed/transcript); remaining: Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, i18n & Accessibility |
 

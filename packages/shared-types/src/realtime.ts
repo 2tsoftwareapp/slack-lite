@@ -55,3 +55,29 @@ export interface AutostartState {
   enabled: boolean;
   startMinimized: boolean;
 }
+
+export interface DeepLinkTarget {
+  workspaceId: string | null;
+  channelId: string | null;
+  userId: string | null;
+  ts: string | null;
+  threadTs: string | null;
+  rawUrl: string;
+}
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseNotes: string | null;
+  releaseUrl: string;
+  downloadUrl: string | null;
+  publishedAt: string | null;
+}
+
+export interface UpdateProgressEvent {
+  status: "downloading" | "installing" | "restarting";
+  downloaded: number;
+  total: number | null;
+  percent: number | null;
+}

@@ -7,6 +7,7 @@ import { QuickReactionsSettingsCard } from "./QuickReactionsSettingsCard";
 import { SkinToneSettingsCard } from "./SkinToneSettingsCard";
 import { ThemePicker } from "./ThemePicker";
 import { TraySettingsCard } from "./TraySettingsCard";
+import { UpdatesAndDeepLinkCard } from "./UpdatesAndDeepLinkCard";
 
 export function SettingsView() {
   const {
@@ -53,6 +54,8 @@ export function SettingsView() {
         <NotificationSettingsCard />
 
         <TraySettingsCard />
+
+        <UpdatesAndDeepLinkCard />
 
         <ComposerSettingsCard />
 

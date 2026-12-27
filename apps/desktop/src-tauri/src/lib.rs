@@ -2,6 +2,7 @@ pub mod autostart;
 pub mod badge;
 pub mod commands;
 pub mod database;
+pub mod deep_link;
 pub mod error;
 pub mod metrics;
 pub mod models;
@@ -15,6 +16,7 @@ pub mod slack;
 pub mod state;
 pub mod sync;
 pub mod tray;
+pub mod updater;
 
 use tauri::Manager;
 use tracing_subscriber::EnvFilter;
@@ -30,6 +32,7 @@ pub fn run() {
     let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
             let db_path = app_data_dir.join("slacklite.db");
@@ -53,6 +56,9 @@ pub fn run() {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
                 }
+            }
+            if let Some(link) = crate::deep_link::extract_deep_link_from_args(std::env::args()) {
+                crate::deep_link::store_pending_deep_link(link);
             }
             Ok(())
         })
@@ -113,6 +119,10 @@ pub fn run() {
             tray::set_minimize_to_tray,
             autostart::get_autostart_state,
             autostart::set_autostart,
+            deep_link::take_pending_deep_link,
+            deep_link::parse_deep_link_url,
+            updater::check_for_updates,
+            updater::install_update,
             commands::extras::set_channel_topic,
             commands::extras::set_channel_purpose,
             commands::extras::read_local_file_for_upload,
