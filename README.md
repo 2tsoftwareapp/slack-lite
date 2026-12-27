@@ -171,7 +171,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [ ] **Theme & display controls**: Auto OS Light/Dark sync, custom Slack sidebar theme hex import, UI zoom (`⌘+`/`⌘-`/`⌘0`), 12h/24h clock format
 - [x] **Accessibility**: Reduce motion / pause animated GIFs, high-contrast mode, full ARIA roles & screen-reader announcements
 - [x] **Internationalization (i18n)**: UI translations (English, Vietnamese, Japanese) with OS locale auto-detection & live language switcher in Settings
-- [ ] **Cache & storage controls**: Configurable media cache cap, clear cache button, per-workspace SQLite breakdown
+- [x] **Cache & storage controls**: Configurable media cache cap (`100 MB`–`Unlimited`), one-click Clear cache + SQLite vacuum, and per-workspace SQLite breakdown
 
 ---
 

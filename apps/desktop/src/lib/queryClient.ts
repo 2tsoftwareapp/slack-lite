@@ -49,4 +49,5 @@ export const queryKeys = {
     ["channelLists", workspaceId, channelId] as const,
   channelWorkflows: (workspaceId: string, channelId: string) =>
     ["channelWorkflows", workspaceId, channelId] as const,
+  storageBreakdown: () => ["storageBreakdown"] as const,
 };

@@ -8,6 +8,7 @@ import type {
   WorkspaceUser,
   ChannelBookmark,
   ChannelPin,
+  ClearCacheResult,
   Conversation,
   DeepLinkTarget,
   DetailedMetrics,
@@ -20,6 +21,7 @@ import type {
   ScheduledMessageResult,
   SlackListBoard,
   SlackListItem,
+  StorageBreakdown,
   StorageMetrics,
   UpdateCheckResult,
   UpdateProgressEvent,
@@ -219,6 +221,12 @@ export const extrasApi = {
       viewId,
       values,
     }),
+
+  getStorageBreakdown: () =>
+    invokeRust<StorageBreakdown>("get_storage_breakdown", undefined, { silent: true }),
+
+  clearLocalCache: (clearDownloads: boolean, maxCacheMb: number | null) =>
+    invokeRust<ClearCacheResult>("clear_local_cache", { clearDownloads, maxCacheMb }),
 
   listChannelWorkflows: (workspaceId: string, channelId: string) =>
     invokeRust<WorkflowShortcut[]>(

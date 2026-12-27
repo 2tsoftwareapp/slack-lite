@@ -70,3 +70,24 @@ export interface DetailedMetrics {
   network: NetworkMetrics;
   history: MetricsSample[];
 }
+
+export interface WorkspaceStorageBreakdown {
+  workspaceId: string;
+  workspaceName: string;
+  conversationCount: number;
+  messageCount: number;
+  estimatedBytes: number;
+}
+
+export interface StorageBreakdown {
+  dbBytes: number;
+  walBytes: number;
+  downloadsBytes: number;
+  workspaces: WorkspaceStorageBreakdown[];
+}
+
+export interface ClearCacheResult {
+  freedBytes: number;
+  deletedFiles: number;
+  storage: StorageMetrics;
+}

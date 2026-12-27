@@ -7,7 +7,7 @@ mod messages;
 mod outbox;
 mod search;
 mod search_text;
-mod storage;
+pub mod storage;
 mod workspaces;
 
 use std::path::{Path, PathBuf};

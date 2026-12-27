@@ -1,8 +1,11 @@
 use tauri::State;
 
+use crate::database::storage::prune_cache_dir;
 use crate::error::{AppError, AppResult};
 use crate::metrics::NETWORK_TELEMETRY;
-use crate::models::{DetailedMetrics, RuntimeMetrics, StorageMetrics};
+use crate::models::{
+    ClearCacheResult, DetailedMetrics, RuntimeMetrics, StorageBreakdown, StorageMetrics,
+};
 use crate::state::AppState;
 
 const MEMORY_TARGET_MB: f64 = 200.0;
@@ -72,4 +75,30 @@ pub async fn get_detailed_metrics(state: State<'_, AppState>) -> AppResult<Detai
 #[tauri::command]
 pub async fn optimize_local_db(state: State<'_, AppState>) -> AppResult<StorageMetrics> {
     state.db.optimize().await
+}
+
+#[tauri::command]
+pub async fn get_storage_breakdown(state: State<'_, AppState>) -> AppResult<StorageBreakdown> {
+    state.db.storage_breakdown().await
+}
+
+#[tauri::command]
+pub async fn clear_local_cache(
+    clear_downloads: bool,
+    max_cache_mb: Option<u64>,
+    state: State<'_, AppState>,
+) -> AppResult<ClearCacheResult> {
+    let (freed_bytes, deleted_files) = dirs::download_dir()
+        .map(|d| {
+            let cap_bytes = max_cache_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+            prune_cache_dir(&d.join("SlackLite"), clear_downloads, cap_bytes)
+        })
+        .unwrap_or((0, 0));
+
+    let storage = state.db.optimize().await?;
+    Ok(ClearCacheResult {
+        freed_bytes,
+        deleted_files,
+        storage,
+    })
 }

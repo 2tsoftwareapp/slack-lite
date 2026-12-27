@@ -104,6 +104,8 @@ pub fn run() {
             commands::metrics::get_runtime_metrics,
             commands::metrics::get_detailed_metrics,
             commands::metrics::optimize_local_db,
+            commands::metrics::get_storage_breakdown,
+            commands::metrics::clear_local_cache,
             commands::extras::list_pins,
             commands::extras::add_pin,
             commands::extras::remove_pin,

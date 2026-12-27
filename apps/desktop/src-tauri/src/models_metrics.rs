@@ -78,3 +78,30 @@ pub struct DetailedMetrics {
     pub network: NetworkMetrics,
     pub history: Vec<MetricsSample>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceStorageBreakdown {
+    pub workspace_id: String,
+    pub workspace_name: String,
+    pub conversation_count: i64,
+    pub message_count: i64,
+    pub estimated_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageBreakdown {
+    pub db_bytes: u64,
+    pub wal_bytes: u64,
+    pub downloads_bytes: u64,
+    pub workspaces: Vec<WorkspaceStorageBreakdown>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClearCacheResult {
+    pub freed_bytes: u64,
+    pub deleted_files: u64,
+    pub storage: StorageMetrics,
+}
