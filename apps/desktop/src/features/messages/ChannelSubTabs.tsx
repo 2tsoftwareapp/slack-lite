@@ -1,10 +1,11 @@
-import { Bookmark, FileText, MessageSquare, Pin } from "lucide-react";
+import { Bookmark, FileText, Home, MessageSquare, Pin } from "lucide-react";
 import { cn } from "@/components/ui";
 
-export type ChannelSubTab = "messages" | "files" | "pins" | "bookmarks";
+export type ChannelSubTab = "app_home" | "messages" | "files" | "pins" | "bookmarks";
 
 interface ChannelSubTabsProps {
   activeTab: ChannelSubTab;
+  showAppHome?: boolean;
   onSelect: (tab: ChannelSubTab) => void;
 }
 
@@ -15,16 +16,21 @@ const TABS: ReadonlyArray<{ id: ChannelSubTab; label: string; icon: typeof Messa
   { id: "bookmarks", label: "Bookmarks", icon: Bookmark },
 ];
 
-export function ChannelSubTabs({ activeTab, onSelect }: ChannelSubTabsProps) {
+export function ChannelSubTabs({ activeTab, showAppHome, onSelect }: ChannelSubTabsProps) {
+  const visibleTabs = showAppHome
+    ? [{ id: "app_home" as const, label: "Home", icon: Home }, ...TABS]
+    : TABS;
+
   return (
     <div className="flex h-9 shrink-0 items-center gap-1 border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-4">
-      {TABS.map((tab) => {
+      {visibleTabs.map((tab) => {
         const Icon = tab.icon;
         const active = activeTab === tab.id;
         return (
           <button
             key={tab.id}
             type="button"
+            data-channel-subtab={tab.id}
             onClick={() => onSelect(tab.id)}
             className={cn(
               "relative inline-flex h-full items-center gap-1.5 px-2.5 text-xs font-medium transition-colors",

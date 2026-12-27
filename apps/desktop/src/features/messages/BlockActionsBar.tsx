@@ -3,6 +3,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { cn } from "@/components/ui";
 import { openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
+import { useAppModalStore } from "@/features/apps/appModalStore";
 import type { BlockActionElement } from "@/types";
 import { BlockSelectMenu } from "./BlockSelectMenu";
 
@@ -43,7 +44,7 @@ export function BlockActionsBar({
   ) => {
     setState((p) => ({ ...p, pendingId: el.actionId, error: null }));
     try {
-      await tauriApi.invokeBlockAction({
+      const openedModal = await tauriApi.invokeBlockAction({
         workspaceId,
         channelId,
         messageTs,
@@ -53,6 +54,9 @@ export function BlockActionsBar({
         value: payload.value ?? null,
         values: payload.values ?? null,
       });
+      if (openedModal) {
+        useAppModalStore.getState().openModal(workspaceId, openedModal);
+      }
       setState((p) => ({ ...p, pendingId: null }));
     } catch (err) {
       setState((p) => ({

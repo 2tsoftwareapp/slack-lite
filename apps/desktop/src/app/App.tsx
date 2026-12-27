@@ -11,6 +11,7 @@ import { BrowseChannelsModal } from "@/features/sidebar-views/BrowseChannelsModa
 import { NewDmModal } from "@/features/sidebar-views/NewDmModal";
 import { UserProfileHost } from "@/features/profile/UserProfileHost";
 import { NotificationToastHost } from "@/features/layout/NotificationToastHost";
+import { AppModalHost } from "@/features/apps/AppModalHost";
 import { useAppLifecycle } from "./useAppLifecycle";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 
@@ -127,6 +128,7 @@ export function App() {
       <NewDmModal />
       <UserProfileHost />
       <NotificationToastHost />
+      <AppModalHost />
     </div>
   );
 }

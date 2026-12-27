@@ -1,3 +1,4 @@
+pub mod app_views;
 pub mod block_actions;
 pub mod bookmarks;
 pub mod channel_admin;

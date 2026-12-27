@@ -5,6 +5,7 @@ import { formatConversationName } from "@/features/channels/formatConversationNa
 import { tauriApi } from "@/services/tauri";
 import type { Message } from "@/types";
 import { MessageHeader } from "./MessageHeader";
+import { AppHomeView } from "@/features/apps/AppHomeView";
 import { ChannelSubTabs, type ChannelSubTab } from "./ChannelSubTabs";
 import { ChannelSubTabViews } from "./ChannelSubTabViews";
 import { MessageErrorBanner } from "./MessageErrorBanner";
@@ -122,6 +123,7 @@ export function MessagePane() {
 
         <ChannelSubTabs
           activeTab={paneUi.subTab}
+          showAppHome={Boolean(channel.isBot && channel.dmUserId)}
           onSelect={(subTab) => setPaneUi((p) => ({ ...p, subTab }))}
         />
 
@@ -139,7 +141,15 @@ export function MessagePane() {
           />
         )}
 
-        {paneUi.subTab !== "messages" && activeWorkspaceId && (
+        {paneUi.subTab === "app_home" && activeWorkspaceId && channel.dmUserId && (
+          <AppHomeView
+            workspaceId={activeWorkspaceId}
+            channelId={channel.id}
+            botUserId={channel.dmUserId}
+            appName={formatConversationName(channel)}
+          />
+        )}
+        {paneUi.subTab !== "messages" && paneUi.subTab !== "app_home" && activeWorkspaceId && (
           <ChannelSubTabViews
             workspaceId={activeWorkspaceId}
             channelId={channel.id}

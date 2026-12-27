@@ -1,5 +1,6 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  AppViewSurface,
   AutostartState,
   WorkspaceUser,
   ChannelBookmark,
@@ -192,10 +193,24 @@ export const extrasApi = {
     value?: string | null;
     values?: string[] | null;
   }) =>
-    invokeRust<void>("invoke_block_action", {
+    invokeRust<AppViewSurface | null>("invoke_block_action", {
       ...params,
       value: params.value ?? null,
       values: params.values ?? null,
+    }),
+
+  getAppHomeView: (workspaceId: string, botUserId: string) =>
+    invokeRust<AppViewSurface | null>("get_app_home_view", { workspaceId, botUserId }),
+
+  submitAppModal: (
+    workspaceId: string,
+    viewId: string,
+    values: Record<string, Record<string, unknown>>,
+  ) =>
+    invokeRust<AppViewSurface | null>("submit_app_modal", {
+      workspaceId,
+      viewId,
+      values,
     }),
 
   setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>

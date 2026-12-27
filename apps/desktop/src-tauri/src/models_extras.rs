@@ -247,3 +247,33 @@ pub struct UpdateProgressEvent {
     pub total: Option<u64>,
     pub percent: Option<u8>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AppViewBlock {
+    pub block_type: String,
+    pub block_id: String,
+    pub text: Option<String>,
+    pub label: Option<String>,
+    pub hint: Option<String>,
+    pub optional: bool,
+    pub multiline: bool,
+    pub placeholder: Option<String>,
+    pub input_element: Option<crate::models::BlockActionElement>,
+    #[serde(default)]
+    pub actions: Vec<crate::models::BlockActionElement>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AppViewSurface {
+    pub view_id: String,
+    pub view_type: String,
+    pub title: String,
+    pub submit_label: Option<String>,
+    pub close_label: Option<String>,
+    pub callback_id: Option<String>,
+    pub app_id: Option<String>,
+    #[serde(default)]
+    pub blocks: Vec<AppViewBlock>,
+}

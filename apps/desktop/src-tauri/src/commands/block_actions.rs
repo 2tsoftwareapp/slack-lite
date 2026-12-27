@@ -60,7 +60,7 @@ pub async fn invoke_block_action(
     value: Option<String>,
     values: Option<Vec<String>>,
     state: State<'_, AppState>,
-) -> AppResult<()> {
+) -> AppResult<Option<crate::models::AppViewSurface>> {
     if channel_id.trim().is_empty() || message_ts.trim().is_empty() || action_id.trim().is_empty() {
         return Err(AppError::Internal("Missing Block Kit action identifiers.".into()));
     }
@@ -79,7 +79,7 @@ pub async fn invoke_block_action(
     });
     let actions = Value::Array(vec![action_obj]);
 
-    client
+    let resp = client
         .call(
             "blocks.actions",
             &[
@@ -89,7 +89,9 @@ pub async fn invoke_block_action(
             ],
         )
         .await?;
-    Ok(())
+    Ok(resp
+        .get("view")
+        .and_then(crate::commands::app_views::parse_app_view_surface))
 }
 
 #[cfg(test)]

@@ -1,4 +1,6 @@
 export type {
+  AppViewBlock,
+  AppViewSurface,
   AutostartState,
   BlockActionElement,
   BlockActionOption,
