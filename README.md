@@ -147,7 +147,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Cross-platform app manifests & icons (`.icns`, `.ico`, Linux PNGs, `Info.plist`, `site.webmanifest`)
 - [x] **Click notification to jump** directly to that workspace, channel, and message (clickable in-app notification toasts + native OS & Web Notification click-to-focus/jump)
 - [x] **Custom notification keywords** (`"My Keywords"` alert trigger in any unmuted channel, case- and accent-insensitive whole-word/phrase matching persisted per workspace)
-- [ ] **System Tray / Menu Bar icon** with unread dot/count, quick status/DND toggle, and minimize-to-tray on close
+- [x] **System Tray / Menu Bar icon** with live unread dot/count, quick status & DND toggle menu, and minimize-to-tray on window close (persisted in Preferences)
 - [ ] **Dock / Taskbar unread badge count** (macOS Dock, Windows Taskbar overlay, Linux launcher)
 - [ ] **Launch at login** & start minimized in background
 - [ ] **Deep link handler (`slack://`)** to open channels/messages from external apps
@@ -186,7 +186,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | **Phase 3** | ✅ **Done** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ Interactive User Profile popover/drawer, ✅ Set/Clear custom Status UI, ✅ DND snooze & working-hours schedule, ✅ Edit own profile, ✅ clickable notification deep-jump, ✅ `"My Keywords"` triggers |
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | ✅ **Done** | **P1** | **Reminders, Later & Power Search** | ✅ Full Reminders (`/remind` + message menu), ✅ synced Later (`In Progress`/`Archived`/`Completed`), ✅ unified search across Files/Channels/People/Canvases, ✅ search modifier autocomplete & filter chips, ✅ in-channel `⌘F`, ✅ local archive export (Markdown/JSON/CSV), ✅ multi-file gallery carousel, image lightbox, file details & PDF.js search |
-| **Phase 6** | 📋 **Planned** | **P2** | **System Tray, Native OS & Distribution** | Menu bar / system tray with unread badge, Dock/Taskbar badge, minimize-to-tray, launch-at-login, `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |
+| **Phase 6** | 🚧 **In Progress** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray; remaining: Dock/Taskbar badge, launch-at-login, `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |
 | **Phase 7** | 🚧 **In Progress** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`), ✅ custom emoji management, ✅ GIF picker & `/giphy`; remaining: clickable Block Kit buttons/selects/pickers, App Modals & App Home views |
 | **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips (record + speed/transcript); remaining: Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, i18n & Accessibility |
 

@@ -132,6 +132,16 @@ export const extrasApi = {
 
   focusMainWindow: () => invokeRust<void>("focus_main_window", undefined, { silent: true }),
 
+  updateTrayState: (unreadCount: number, hasUnreads: boolean, dndActive: boolean) =>
+    invokeRust<void>(
+      "update_tray_state",
+      { unreadCount, hasUnreads, dndActive },
+      { silent: true },
+    ),
+
+  setMinimizeToTray: (enabled: boolean) =>
+    invokeRust<void>("set_minimize_to_tray", { enabled }, { silent: true }),
+
   setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>
     invokeRust<string>("set_channel_topic", { workspaceId, channelId, topic }),
 
@@ -240,4 +250,11 @@ export const extrasApi = {
 
   onNotificationClick: (cb: (target: NotificationJumpTarget) => void): Promise<UnlistenFn> =>
     listen<NotificationJumpTarget>("slack:notification-click", (event) => cb(event.payload)),
+
+  onTrayAction: (
+    cb: (action: "open_status" | "dnd_1h" | "dnd_resume") => void,
+  ): Promise<UnlistenFn> =>
+    listen<"open_status" | "dnd_1h" | "dnd_resume">("slack:tray-action", (event) =>
+      cb(event.payload),
+    ),
 };

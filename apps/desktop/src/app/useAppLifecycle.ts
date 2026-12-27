@@ -5,6 +5,7 @@ import { tauriApi } from "@/services/tauri";
 import { useNotificationPoller } from "./useNotificationPoller";
 import { useRealtimeEvents } from "./useRealtimeEvents";
 import { useOutboxFlusher } from "./useOutboxFlusher";
+import { useTraySync } from "./useTraySync";
 
 const METRICS_POLL_INTERVAL_MS = 30_000;
 
@@ -12,6 +13,7 @@ export function useAppLifecycle(): void {
   useNotificationPoller();
   useRealtimeEvents();
   useOutboxFlusher();
+  useTraySync();
 
   const {
     bootstrap,

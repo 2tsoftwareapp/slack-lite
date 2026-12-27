@@ -1,5 +1,5 @@
 import { Activity, Bell, Files, Home, MessageSquare, Plus, Smile } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/stores/useAppStore";
 import type { RailView } from "@/stores/slices/types";
@@ -35,6 +35,12 @@ export function WorkspaceRail() {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   const [statusOpen, setStatusOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpenStatus = () => setStatusOpen(true);
+    window.addEventListener("slacklite:open-status-modal", onOpenStatus);
+    return () => window.removeEventListener("slacklite:open-status-modal", onOpenStatus);
+  }, []);
   const ownUserId = activeWorkspace?.userId ?? null;
   const ownProfile = useQuery({
     queryKey: queryKeys.userProfile(activeWorkspaceId ?? "", ownUserId ?? ""),

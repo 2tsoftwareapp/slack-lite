@@ -6,6 +6,7 @@ import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { QuickReactionsSettingsCard } from "./QuickReactionsSettingsCard";
 import { SkinToneSettingsCard } from "./SkinToneSettingsCard";
 import { ThemePicker } from "./ThemePicker";
+import { TraySettingsCard } from "./TraySettingsCard";
 
 export function SettingsView() {
   const {
@@ -50,6 +51,8 @@ export function SettingsView() {
         <ThemePicker activeThemeId={themeId} onSelect={setThemeId} />
 
         <NotificationSettingsCard />
+
+        <TraySettingsCard />
 
         <ComposerSettingsCard />
 

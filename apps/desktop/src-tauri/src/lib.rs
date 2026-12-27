@@ -12,6 +12,7 @@ pub mod session;
 pub mod slack;
 pub mod state;
 pub mod sync;
+pub mod tray;
 
 use tauri::Manager;
 use tracing_subscriber::EnvFilter;
@@ -43,8 +44,12 @@ pub fn run() {
                 CredentialStore::system_keychain()
             };
             app.manage(AppState::new(db, cred_store));
+            if let Err(err) = crate::tray::setup_tray(app) {
+                tracing::warn!("System tray unavailable: {err}");
+            }
             Ok(())
         })
+        .on_window_event(crate::tray::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::session::detect_browsers,
             commands::session::list_browser_profiles,
@@ -97,6 +102,8 @@ pub fn run() {
             commands::extras::list_channel_files,
             commands::extras::send_desktop_notification,
             commands::extras::focus_main_window,
+            tray::update_tray_state,
+            tray::set_minimize_to_tray,
             commands::extras::set_channel_topic,
             commands::extras::set_channel_purpose,
             commands::extras::read_local_file_for_upload,
