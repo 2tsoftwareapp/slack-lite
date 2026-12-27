@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { closeTruncatedCodeFence, parseSlackText, splitSlackBlocks } from "./slackFormat";
-import { formatReactionLabel } from "./slackEmoji";
+import { ensureFullEmojiData, formatReactionLabel } from "./slackEmoji";
 
 describe("parseSlackText", () => {
   test("parses links, mentions, channels, inline code, bold, emojis, and entities", () => {
@@ -66,11 +66,16 @@ describe("parseSlackText", () => {
     ]);
   });
 
-  test("resolves known emoji reactions and preserves custom shortcodes", () => {
+  test("resolves known emoji reactions and preserves custom shortcodes", async () => {
     expect(formatReactionLabel("eyes")).toBe("👀");
     expect(formatReactionLabel("+1::skin-tone-3")).toBe("👍🏼");
     expect(formatReactionLabel("bow")).toBe("🙇");
     expect(formatReactionLabel("jp")).toBe("🇯🇵");
     expect(formatReactionLabel("custom_team_parrot")).toBe(":custom_team_parrot:");
+
+    await ensureFullEmojiData();
+    expect(parseSlackText(":man-gesturing-ok::skin-tone-6:")).toEqual([
+      { type: "emoji", value: "🙆🏿‍♂️" },
+    ]);
   });
 });

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SmilePlus } from "lucide-react";
 import { queryKeys } from "@/lib/queryClient";
-import { formatReactionLabel } from "@/lib/slackEmoji";
+import { formatReactionLabel, resolveSlackEmoji, useFullEmojiReady } from "@/lib/slackEmoji";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Reaction } from "@/types";
@@ -32,6 +32,8 @@ export function MessageReactionsBar({
   const customEmojis = useAppStore((s) =>
     activeWorkspaceId ? (s.customEmojisByWorkspace[activeWorkspaceId] ?? null) : null,
   );
+  const needsFullEmoji = reactions.some((r) => !customEmojis?.[r.name] && !resolveSlackEmoji(r.name));
+  useFullEmojiReady(needsFullEmoji);
 
   const usersQuery = useQuery({
     queryKey: queryKeys.workspaceUsers(activeWorkspaceId ?? ""),

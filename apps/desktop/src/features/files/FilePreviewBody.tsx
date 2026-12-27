@@ -9,6 +9,7 @@ const HtmlPreview = lazy(() => import("./HtmlPreview").then((m) => ({ default: m
 const MarkdownPreview = lazy(() =>
   import("./MarkdownPreview").then((m) => ({ default: m.MarkdownPreview })),
 );
+const PdfPreview = lazy(() => import("./PdfPreview").then((m) => ({ default: m.PdfPreview })));
 const PptxPreview = lazy(() => import("./PptxPreview").then((m) => ({ default: m.PptxPreview })));
 const SpreadsheetPreview = lazy(() =>
   import("./SpreadsheetPreview").then((m) => ({ default: m.SpreadsheetPreview })),
@@ -65,14 +66,11 @@ export function FilePreviewBody({
   if (kind === "image" && blobUrl) {
     return <ImageLightboxViewer src={blobUrl} alt={file.title || file.name} zoomed={zoomed} />;
   }
-  if (kind === "pdf" && blobUrl) {
+  if (kind === "pdf" && bytes) {
     return (
-      <iframe
-        key={reloadNonce}
-        src={blobUrl}
-        title={file.title || file.name}
-        className="h-full w-full border-0"
-      />
+      <Suspense fallback={<PreviewChunkFallback />}>
+        <PdfPreview key={reloadNonce} bytes={bytes} blobUrl={blobUrl} fileName={file.title || file.name} />
+      </Suspense>
     );
   }
   if (kind === "audio" && blobUrl) {

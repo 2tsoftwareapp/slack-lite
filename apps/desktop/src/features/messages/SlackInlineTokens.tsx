@@ -1,9 +1,12 @@
 import { useMemo } from "react";
 import { HighlightedText } from "@/features/search/HighlightedText";
 import { openExternalUrl } from "@/lib/externalLink";
+import { useFullEmojiReady } from "@/lib/slackEmoji";
 import { parseSlackText } from "@/lib/slackFormat";
 import { CodeBlockCard } from "./CodeBlockCard";
 import { SubteamPill } from "./SubteamPill";
+
+const HAS_SHORTCODE_RE = /:[a-z0-9_+-]+(?:::[a-z0-9_-]+)?:/i;
 
 interface SlackInlineTokensProps {
   text: string;
@@ -19,7 +22,8 @@ export function SlackInlineTokens({
   customEmojis,
   jumbo = false,
 }: SlackInlineTokensProps) {
-  const tokens = useMemo(() => parseSlackText(text), [text]);
+  const emojiReady = useFullEmojiReady(HAS_SHORTCODE_RE.test(text));
+  const tokens = useMemo(() => parseSlackText(text), [text, emojiReady]);
   const renderText = (value: string) =>
     highlightTokens.length > 0 ? <HighlightedText text={value} tokens={highlightTokens} /> : value;
 

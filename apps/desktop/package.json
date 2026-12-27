@@ -25,6 +25,7 @@
     "jszip": "^3.10.2",
     "lucide-react": "^0.487.0",
     "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

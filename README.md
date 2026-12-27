@@ -121,7 +121,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Multi-file gallery carousel** (Prev/Next overlay arrows, `←` / `→` keyboard navigation, position counter, and clickable thumbnail filmstrip across files in the same message, channel Files tab, or workspace Files view)
 - [x] **Image lightbox enhancements** (scroll/pinch zoom, drag pan, 90° rotation, double-click zoom, keyboard shortcuts `+`/`-`/`0`/`R`, and Copy Image to clipboard)
 - [x] **File details & actions** (slide-over File Details pane with metadata, comments/threads, share file to another channel, inline rename, and delete own files)
-- [ ] **PDF viewer enhancements** (in-PDF text search, page jump, zoom, rotation)
+- [x] **PDF viewer enhancements** (lazy-loaded PDF.js canvas viewer with in-PDF full-text search & match snippets, page jump, zoom `50%`–`300%`, and 90° rotation)
 - [ ] **Voice & Video Clips** (record mic audio or screen/camera clip from composer, 1x/1.5x/2x playback speed, transcripts)
 
 ### 8. User Profiles, Status & Do Not Disturb (DND)

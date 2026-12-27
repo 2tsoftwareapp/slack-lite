@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { isJumbomojiMessage } from "@/lib/jumbomoji";
+import { useFullEmojiReady } from "@/lib/slackEmoji";
 import { closeTruncatedCodeFence, splitSlackBlocks } from "@/lib/slackFormat";
 import { useAppStore } from "@/stores/useAppStore";
 import { SlackInlineTokens as InlineTokens } from "./SlackInlineTokens";
@@ -34,9 +35,10 @@ export function SlackMessageText({
       : text;
   const blocks = useMemo(() => splitSlackBlocks(visibleText), [visibleText]);
 
+  const emojiReady = useFullEmojiReady(/:[a-z0-9_+-]+(?:::[a-z0-9_-]+)?:/i.test(text));
   const jumbo = useMemo(
     () => !hasAttachments && highlightTokens.length === 0 && isJumbomojiMessage(text, customEmojis),
-    [hasAttachments, highlightTokens.length, text, customEmojis],
+    [hasAttachments, highlightTokens.length, text, customEmojis, emojiReady],
   );
 
   if (jumbo) {
