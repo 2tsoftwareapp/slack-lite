@@ -40,6 +40,21 @@ pub fn is_slack_host_url(url: &Url) -> bool {
     lower == "slack.com" || lower.ends_with(".slack.com")
 }
 
+/// Validates Slack RTM WebSocket URLs (`wss://*.slack.com` or `wss://*.slack-msgs.com`).
+pub fn is_slack_wss_url(url: &Url) -> bool {
+    if url.scheme() != "wss" {
+        return false;
+    }
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let lower = host.to_ascii_lowercase();
+    lower == "slack.com"
+        || lower.ends_with(".slack.com")
+        || lower == "slack-msgs.com"
+        || lower.ends_with(".slack-msgs.com")
+}
+
 impl SlackApiClient {
     async fn fetch_slack_file_bytes(
         &self,
@@ -207,6 +222,18 @@ mod tests {
         ));
         assert!(!is_slack_host_url(
             &Url::parse("https://evil-slack.com/a.png").unwrap()
+        ));
+        assert!(is_slack_wss_url(
+            &Url::parse("wss://wss-primary.slack.com/link/?ticket=abc").unwrap()
+        ));
+        assert!(is_slack_wss_url(
+            &Url::parse("wss://cerberus-123.lb.slack-msgs.com/websocket/xyz").unwrap()
+        ));
+        assert!(!is_slack_wss_url(
+            &Url::parse("ws://wss-primary.slack.com/link/").unwrap()
+        ));
+        assert!(!is_slack_wss_url(
+            &Url::parse("wss://evil-slack.com/link/").unwrap()
         ));
     }
 }

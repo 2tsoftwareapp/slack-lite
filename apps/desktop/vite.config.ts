@@ -16,7 +16,6 @@ export default defineConfig({
     // Pre-bundle lazy-loaded TipTap WYSIWYG Canvas deps at startup so first Edit click never triggers a Vite page reload.
     include: [
       "@tiptap/react",
-      "@tiptap/pm",
       "@tiptap/starter-kit",
       "@tiptap/markdown",
       "@tiptap/extension-task-list",

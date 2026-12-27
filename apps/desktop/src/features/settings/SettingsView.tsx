@@ -4,6 +4,7 @@ import { ComposerSettingsCard } from "./ComposerSettingsCard";
 import { CustomEmojiSettingsCard } from "./CustomEmojiSettingsCard";
 import { AiCatchupSettingsCard } from "@/features/ai-catchup/AiCatchupSettingsCard";
 import { A11ySettingsCard } from "@/features/a11y/A11ySettingsCard";
+import { LanguageSettingsCard } from "./LanguageSettingsCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { QuickReactionsSettingsCard } from "./QuickReactionsSettingsCard";
 import { SkinToneSettingsCard } from "./SkinToneSettingsCard";
@@ -70,6 +71,8 @@ export function SettingsView() {
         <AiCatchupSettingsCard />
 
         <A11ySettingsCard />
+
+        <LanguageSettingsCard />
 
         {/* Message display density (Cozy vs Compact IRC-style) */}
         <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-5">

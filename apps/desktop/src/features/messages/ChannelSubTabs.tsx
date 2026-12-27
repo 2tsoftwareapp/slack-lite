@@ -1,5 +1,7 @@
 import { Bookmark, FileEdit, FileText, Home, ListChecks, MessageSquare, Pin, Plus } from "lucide-react";
 import { cn } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18nStore";
+import type { TranslationKey } from "@/lib/i18n/translations";
 import type { CanvasDocument } from "@/types";
 
 export type ChannelSubTab =
@@ -20,12 +22,12 @@ interface ChannelSubTabsProps {
   onSelectCanvas?: (canvasId: string | null) => void;
 }
 
-const CORE_TABS: ReadonlyArray<{ id: ChannelSubTab; label: string; icon: typeof MessageSquare }> = [
-  { id: "messages", label: "Messages", icon: MessageSquare },
-  { id: "files", label: "Files & links", icon: FileText },
-  { id: "pins", label: "Pins", icon: Pin },
-  { id: "bookmarks", label: "Bookmarks", icon: Bookmark },
-  { id: "lists", label: "Lists", icon: ListChecks },
+const CORE_TABS: ReadonlyArray<{ id: ChannelSubTab; labelKey: TranslationKey; icon: typeof MessageSquare }> = [
+  { id: "messages", labelKey: "tabs.messages", icon: MessageSquare },
+  { id: "files", labelKey: "tabs.files", icon: FileText },
+  { id: "pins", labelKey: "tabs.pins", icon: Pin },
+  { id: "bookmarks", labelKey: "tabs.bookmarks", icon: Bookmark },
+  { id: "lists", labelKey: "tabs.lists", icon: ListChecks },
 ];
 
 export function ChannelSubTabs({
@@ -36,8 +38,9 @@ export function ChannelSubTabs({
   onSelect,
   onSelectCanvas,
 }: ChannelSubTabsProps) {
+  const { t } = useI18n();
   const visibleTabs = showAppHome
-    ? [{ id: "app_home" as const, label: "Home", icon: Home }, ...CORE_TABS]
+    ? [{ id: "app_home" as const, labelKey: "tabs.home" as const, icon: Home }, ...CORE_TABS]
     : CORE_TABS;
 
   return (
@@ -59,7 +62,7 @@ export function ChannelSubTabs({
             )}
           >
             <Icon className="h-3.5 w-3.5" />
-            <span>{tab.label}</span>
+            <span>{t(tab.labelKey)}</span>
             {active && (
               <span className="absolute inset-x-1 bottom-0 h-0.5 rounded-t bg-[var(--sl-link)]" />
             )}

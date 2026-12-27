@@ -1,5 +1,6 @@
 import { Bookmark, BookUser, ListFilter, MessageSquareText, SendHorizontal } from "lucide-react";
 import { cn } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/i18nStore";
 import type { HomeSubView } from "@/stores/slices/types";
 
 interface SidebarTopShortcutsProps {
@@ -17,6 +18,7 @@ export function SidebarTopShortcuts({
   savedCount,
   onSelect,
 }: SidebarTopShortcutsProps) {
+  const { t } = useI18n();
   const item = (
     id: HomeSubView,
     label: string,
@@ -53,11 +55,11 @@ export function SidebarTopShortcuts({
 
   return (
     <div className="mb-3 space-y-0.5 border-b border-[var(--sl-sidebar-border)]/70 pb-2.5">
-      {item("unreads", "Unreads", ListFilter, unreadCount, unreadCount > 0)}
-      {item("threads", "Threads", MessageSquareText)}
-      {item("drafts", "Drafts & sent", SendHorizontal, draftCount)}
-      {item("saved", "Saved", Bookmark, savedCount)}
-      {item("directories", "Directories", BookUser)}
+      {item("unreads", t("sidebar.unreads"), ListFilter, unreadCount, unreadCount > 0)}
+      {item("threads", t("sidebar.threads"), MessageSquareText)}
+      {item("drafts", t("sidebar.drafts"), SendHorizontal, draftCount)}
+      {item("saved", t("sidebar.saved"), Bookmark, savedCount)}
+      {item("directories", t("sidebar.directories"), BookUser)}
     </div>
   );
 }

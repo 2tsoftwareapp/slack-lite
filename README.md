@@ -170,7 +170,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Power-user keyboard shortcuts**: `Esc` mark channel read, `Shift+Esc` mark all read, `Option+↑/↓` cycle unreads, `⌘⇧D` toggle sidebar, `⌘[`/`⌘]` history, `⌘1..9` switch workspace, `↑` in empty composer to edit last message, `⌘F` in-channel find
 - [ ] **Theme & display controls**: Auto OS Light/Dark sync, custom Slack sidebar theme hex import, UI zoom (`⌘+`/`⌘-`/`⌘0`), 12h/24h clock format
 - [x] **Accessibility**: Reduce motion / pause animated GIFs, high-contrast mode, full ARIA roles & screen-reader announcements
-- [ ] **Internationalization (i18n)**: UI translations (English, Vietnamese, Japanese, etc.)
+- [x] **Internationalization (i18n)**: UI translations (English, Vietnamese, Japanese) with OS locale auto-detection & live language switcher in Settings
 - [ ] **Cache & storage controls**: Configurable media cache cap, clear cache button, per-workspace SQLite breakdown
 
 ---
@@ -188,7 +188,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | **Phase 5** | ✅ **Done** | **P1** | **Reminders, Later & Power Search** | ✅ Full Reminders (`/remind` + message menu), ✅ synced Later (`In Progress`/`Archived`/`Completed`), ✅ unified search across Files/Channels/People/Canvases, ✅ search modifier autocomplete & filter chips, ✅ in-channel `⌘F`, ✅ local archive export (Markdown/JSON/CSV), ✅ multi-file gallery carousel, image lightbox, file details & PDF.js search |
 | **Phase 6** | ✅ **Done** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray, ✅ Dock / Taskbar unread badge count, ✅ launch-at-login & start minimized, ✅ `slack://` deep link handler, ✅ auto-updater & signed `.dmg`/`.msi`/`.AppImage` CI release workflow |
 | **Phase 7** | ✅ **Done** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`), ✅ interactive Block Kit actions (buttons/selects/pickers/checkboxes/overflow), ✅ App Modals & App Home tabs, ✅ custom emoji management, ✅ GIF picker & `/giphy` |
-| **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips, ✅ Huddles, ✅ Slack Canvas (named tabs + TipTap WYSIWYG), ✅ Slack Lists (Table + Kanban Board), ✅ Workflow Builder triggers, ✅ Optional Local / BYOK AI Catch-up, ✅ Power-user keyboard shortcuts, ✅ Accessibility (reduce motion, pause GIFs, high-contrast, ARIA live regions); remaining: Theme/display polish & i18n |
+| **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips, ✅ Huddles, ✅ Slack Canvas (named tabs + TipTap WYSIWYG), ✅ Slack Lists (Table + Kanban Board), ✅ Workflow Builder triggers, ✅ Optional Local / BYOK AI Catch-up, ✅ Power-user keyboard shortcuts, ✅ Accessibility, ✅ Internationalization (`en` / `vi` / `ja`); remaining: Theme/display polish |
 
 ---
 

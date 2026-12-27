@@ -16,7 +16,7 @@ use crate::error::{AppError, AppResult};
 use crate::realtime::events::{parse_rtm_frame, RealtimeEvent, RealtimeStatus};
 use crate::session::storage::CredentialStore;
 use crate::slack::client::{SlackApiClient, DEFAULT_USER_AGENT};
-use crate::slack::files::is_slack_host_url;
+use crate::slack::files::is_slack_wss_url;
 
 pub const REALTIME_EVENT_NAME: &str = "slack:rtm";
 const PING_INTERVAL_SECS: u64 = 25;
@@ -137,7 +137,7 @@ async fn fetch_rtm_wss_url(
         code: format!("invalid_url: {e}"),
         hint: None,
     })?;
-    if parsed.scheme() != "wss" || !is_slack_host_url(&parsed) {
+    if !is_slack_wss_url(&parsed) {
         return Err(AppError::SlackApi {
             method: "rtm.connect".into(),
             code: "untrusted_ws_host".into(),

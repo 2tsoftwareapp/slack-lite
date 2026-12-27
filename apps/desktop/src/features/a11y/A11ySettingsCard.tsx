@@ -1,8 +1,10 @@
 import { Accessibility, Contrast, PauseCircle, Sparkles, Volume2 } from "lucide-react";
 import { useAccessibilityStore } from "@/lib/accessibilityStore";
+import { useI18n } from "@/lib/i18n/i18nStore";
 
 /** Accessibility settings card: Reduce motion, Pause GIFs, High contrast, and Screen-reader announcements. */
 export function A11ySettingsCard() {
+  const { t } = useI18n();
   const {
     reduceMotion,
     pauseAnimatedGifs,
@@ -63,10 +65,10 @@ export function A11ySettingsCard() {
           <Accessibility className="h-4 w-4 text-[var(--sl-link)]" />
           <div>
             <h2 id="a11y-settings-heading" className="text-sm font-semibold text-[var(--sl-text-primary)]">
-              Accessibility
+              {t("settings.a11y.title")}
             </h2>
             <p className="text-xs text-[var(--sl-text-muted)]">
-              Motion, visual contrast, GIF playback, and screen-reader preferences.
+              {t("settings.a11y.desc")}
             </p>
           </div>
         </div>
