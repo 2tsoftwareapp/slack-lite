@@ -7,6 +7,7 @@ import type { Message } from "@/types";
 import { MessageHeader } from "./MessageHeader";
 import { AppHomeView } from "@/features/apps/AppHomeView";
 import { ChannelCanvasTab } from "@/features/canvas/ChannelCanvasTab";
+import { useChannelCanvases } from "@/features/canvas/useChannelCanvases";
 import { ChannelSubTabs, type ChannelSubTab } from "./ChannelSubTabs";
 import { ChannelSubTabViews } from "./ChannelSubTabViews";
 import { MessageErrorBanner } from "./MessageErrorBanner";
@@ -40,12 +41,14 @@ export function MessagePane() {
     detailsOpen: boolean;
     exportOpen: boolean;
     subTab: ChannelSubTab;
+    activeCanvasId: string | null;
     showScrollBottom: boolean;
     forwardingMsg: Message | null;
   }>({
     detailsOpen: false,
     exportOpen: false,
     subTab: "messages",
+    activeCanvasId: null,
     showScrollBottom: false,
     forwardingMsg: null,
   });
@@ -54,6 +57,8 @@ export function MessagePane() {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   const channel = conversations.find((c) => c.id === activeChannelId) ?? null;
+  const canvasesQuery = useChannelCanvases(activeWorkspaceId, channel?.id ?? null);
+  const channelCanvases = canvasesQuery.data ?? [];
   const channelFind = useChannelFind(activeChannelId, messages, () =>
     setPaneUi((p) => ({ ...p, subTab: "messages" })),
   );
@@ -81,6 +86,7 @@ export function MessagePane() {
       detailsOpen: false,
       exportOpen: false,
       subTab: "messages",
+      activeCanvasId: null,
       showScrollBottom: false,
     }));
   }, [activeChannelId]);
@@ -125,7 +131,10 @@ export function MessagePane() {
         <ChannelSubTabs
           activeTab={paneUi.subTab}
           showAppHome={Boolean(channel.isBot && channel.dmUserId)}
+          canvases={channelCanvases}
+          activeCanvasId={paneUi.activeCanvasId}
           onSelect={(subTab) => setPaneUi((p) => ({ ...p, subTab }))}
+          onSelectCanvas={(activeCanvasId) => setPaneUi((p) => ({ ...p, activeCanvasId }))}
         />
 
         {messagesReq.status === "loading" && (
@@ -155,6 +164,12 @@ export function MessagePane() {
             workspaceId={activeWorkspaceId}
             channelId={channel.id}
             channelLabel={formatConversationName(channel)}
+            canvases={channelCanvases}
+            selectedCanvasId={paneUi.activeCanvasId}
+            isLoading={canvasesQuery.isLoading}
+            isFetching={canvasesQuery.isFetching}
+            onSelectCanvasId={(activeCanvasId) => setPaneUi((p) => ({ ...p, activeCanvasId }))}
+            onRefresh={() => void canvasesQuery.refetch()}
           />
         )}
         {paneUi.subTab !== "messages" &&

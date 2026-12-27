@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use base64::Engine;
-use reqwest::header::{ACCEPT, CONTENT_TYPE, COOKIE, LOCATION, USER_AGENT};
+use reqwest::header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE, COOKIE, LOCATION, USER_AGENT};
 use reqwest::redirect::Policy;
 use tokio::fs;
 use url::Url;
@@ -62,6 +62,9 @@ impl SlackApiClient {
                 .get(target.clone())
                 .header(USER_AGENT, self.user_agent())
                 .header(ACCEPT, "*/*");
+            if !self.token_str().is_empty() {
+                req = req.header(AUTHORIZATION, format!("Bearer {}", self.token_str()));
+            }
             if !self.cookie_header().is_empty() {
                 req = req.header(COOKIE, self.cookie_header());
             }
@@ -163,6 +166,13 @@ impl SlackApiClient {
             bytes: bytes.len() as u64,
             url: final_url,
         })
+    }
+
+    /// Fetches authenticated Slack text content (e.g., Canvas HTML/Markdown) from `*.slack.com`.
+    pub async fn fetch_slack_text(&self, file_url: &str, max_bytes: usize) -> AppResult<String> {
+        let (bytes, _content_type, _final_url) =
+            self.fetch_slack_file_bytes(file_url, Some(max_bytes)).await?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
 
     /// Fetches authenticated Slack file bytes in memory (capped at 25 MB) for in-app preview.

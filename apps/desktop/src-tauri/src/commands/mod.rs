@@ -1,6 +1,8 @@
 pub mod app_views;
 pub mod block_actions;
 pub mod bookmarks;
+pub mod canvas_html;
+pub mod canvas_resolve;
 pub mod canvases;
 pub mod channel_admin;
 pub mod channel_members;

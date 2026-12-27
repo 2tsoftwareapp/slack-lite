@@ -1,11 +1,22 @@
+use std::collections::HashSet;
+
 use chrono::Utc;
 use serde_json::{json, Value};
 use tauri::State;
 
+use crate::commands::canvas_html::canvas_html_to_markdown;
+use crate::commands::canvas_resolve::{
+    extract_canvases_from_bookmarks, extract_canvases_from_channel_info,
+    extract_canvases_from_list, CanvasCandidate,
+};
 use crate::commands::channel_admin::build_client;
 use crate::error::AppResult;
 use crate::models::CanvasDocument;
+use crate::slack::client::SlackApiClient;
 use crate::state::AppState;
+
+const MAX_CANVAS_BYTES: usize = 4 * 1024 * 1024;
+const MAX_CANVASES_PER_CHANNEL: usize = 12;
 
 pub fn build_canvas_create_content(markdown: &str) -> Value {
     json!({
@@ -26,62 +37,198 @@ pub fn build_canvas_edit_changes(markdown: &str) -> Value {
     ])
 }
 
+async fn resolve_channel_canvases(
+    client: &SlackApiClient,
+    channel_id: &str,
+) -> Vec<CanvasCandidate> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+
+    // 1. Channel properties (`tabs`/`tabz`, `canvas`, `meeting_notes`).
+    if let Ok(info) = client
+        .call("conversations.info", &[("channel", channel_id.to_string())])
+        .await
+    {
+        extract_canvases_from_channel_info(&info, &mut out, &mut seen);
+    }
+
+    // 2. Channel bookmarks (pinned Canvas tabs / `/docs/T.../F...` links).
+    if let Ok(resp) = client
+        .call("bookmarks.list", &[("channel_id", channel_id.to_string())])
+        .await
+    {
+        extract_canvases_from_bookmarks(&resp, &mut out, &mut seen);
+    }
+
+    // 3. `files.list` with `types=spaces` & hidden files included.
+    if let Ok(resp) = client
+        .call(
+            "files.list",
+            &[
+                ("channel", channel_id.to_string()),
+                ("types", "spaces".to_string()),
+                ("show_files_hidden_by_limit", "true".to_string()),
+                ("count", "20".to_string()),
+            ],
+        )
+        .await
+    {
+        extract_canvases_from_list(&resp, &mut out, &mut seen);
+    }
+
+    // 4. Unfiltered `files.list` for recent channel files if we still have few results.
+    if out.iter().all(|c| c.is_empty_hint) {
+        if let Ok(resp) = client
+            .call(
+                "files.list",
+                &[
+                    ("channel", channel_id.to_string()),
+                    ("show_files_hidden_by_limit", "true".to_string()),
+                    ("count", "50".to_string()),
+                ],
+            )
+            .await
+        {
+            extract_canvases_from_list(&resp, &mut out, &mut seen);
+        }
+    }
+
+    // 5. `search.files` fallback (finds canvases in DMs & channels omitted by `files.list`).
+    if out.iter().all(|c| c.is_empty_hint) {
+        for query in [
+            format!("in:{channel_id} type:canvases"),
+            format!("in:{channel_id} is:canvas"),
+        ] {
+            if let Ok(resp) = client
+                .call(
+                    "search.files",
+                    &[
+                        ("query", query),
+                        ("sort", "timestamp".to_string()),
+                        ("sort_dir", "desc".to_string()),
+                        ("count", "10".to_string()),
+                    ],
+                )
+                .await
+            {
+                extract_canvases_from_list(&resp, &mut out, &mut seen);
+                if !out.iter().all(|c| c.is_empty_hint) {
+                    break;
+                }
+            }
+        }
+    }
+
+    out.truncate(MAX_CANVASES_PER_CHANNEL);
+    out
+}
+
+async fn load_canvas_document(
+    client: &SlackApiClient,
+    channel_id: &str,
+    cand: &CanvasCandidate,
+) -> Option<CanvasDocument> {
+    let file_resp = client
+        .call("files.info", &[("file", cand.file_id.clone())])
+        .await
+        .ok();
+
+    let file_obj = file_resp
+        .as_ref()
+        .and_then(|r| r.get("file"))
+        .or(cand.fallback_file.as_ref())?;
+
+    let title = cand
+        .label
+        .clone()
+        .or_else(|| {
+            file_obj
+                .get("title")
+                .or_else(|| file_obj.get("name"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "Canvas".to_string());
+
+    let mut markdown = String::new();
+    for url_key in ["url_private_download", "url_private"] {
+        if let Some(url) = file_obj
+            .get(url_key)
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty())
+        {
+            match client.fetch_slack_text(url, MAX_CANVAS_BYTES).await {
+                Ok(raw) => {
+                    let converted = canvas_html_to_markdown(&raw);
+                    if !converted.trim().is_empty() {
+                        markdown = converted;
+                        break;
+                    }
+                }
+                Err(err) => {
+                    tracing::warn!("Canvas {} download via {url_key} failed: {err}", cand.file_id);
+                }
+            }
+        }
+    }
+
+    if markdown.trim().is_empty() {
+        let fallback_raw = file_resp
+            .as_ref()
+            .and_then(|r| r.get("content").and_then(Value::as_str))
+            .or_else(|| file_obj.get("preview").and_then(Value::as_str))
+            .unwrap_or("");
+        markdown = canvas_html_to_markdown(fallback_raw);
+    }
+
+    if cand.is_empty_hint && markdown.trim().is_empty() {
+        return None;
+    }
+
+    let updated_at = file_obj
+        .get("updated")
+        .or_else(|| file_obj.get("timestamp"))
+        .and_then(Value::as_i64)
+        .unwrap_or_else(|| Utc::now().timestamp());
+
+    Some(CanvasDocument {
+        id: cand.file_id.clone(),
+        channel_id: Some(channel_id.to_string()),
+        title,
+        markdown,
+        updated_at,
+        remote_synced: true,
+    })
+}
+
+/// Lists all canvases attached to a channel or DM (including custom named canvas tabs).
+#[tauri::command]
+pub async fn list_channel_canvases(
+    workspace_id: String,
+    channel_id: String,
+    state: State<'_, AppState>,
+) -> AppResult<Vec<CanvasDocument>> {
+    let client = build_client(&state, &workspace_id)?;
+    let candidates = resolve_channel_canvases(&client, &channel_id).await;
+    let mut docs = Vec::new();
+    for cand in &candidates {
+        if let Some(doc) = load_canvas_document(&client, &channel_id, cand).await {
+            docs.push(doc);
+        }
+    }
+    Ok(docs)
+}
+
 #[tauri::command]
 pub async fn get_channel_canvas(
     workspace_id: String,
     channel_id: String,
     state: State<'_, AppState>,
 ) -> AppResult<Option<CanvasDocument>> {
-    let client = build_client(&state, &workspace_id)?;
-    let info = match client
-        .call("conversations.info", &[("channel", channel_id.clone())])
-        .await
-    {
-        Ok(v) => v,
-        Err(_) => return Ok(None),
-    };
-
-    let canvas_id = info
-        .pointer("/channel/properties/canvas/file_id")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty());
-
-    let Some(file_id) = canvas_id else {
-        return Ok(None);
-    };
-
-    let file_resp = match client
-        .call("files.info", &[("file", file_id.to_string())])
-        .await
-    {
-        Ok(v) => v,
-        Err(_) => return Ok(None),
-    };
-
-    let title = file_resp
-        .pointer("/file/title")
-        .and_then(Value::as_str)
-        .unwrap_or("Channel Canvas")
-        .to_string();
-    let markdown = file_resp
-        .get("content")
-        .and_then(Value::as_str)
-        .or_else(|| file_resp.pointer("/file/preview").and_then(Value::as_str))
-        .unwrap_or("")
-        .to_string();
-    let updated_at = file_resp
-        .pointer("/file/updated")
-        .and_then(Value::as_i64)
-        .unwrap_or_else(|| Utc::now().timestamp());
-
-    Ok(Some(CanvasDocument {
-        id: file_id.to_string(),
-        channel_id: Some(channel_id),
-        title,
-        markdown,
-        updated_at,
-        remote_synced: true,
-    }))
+    let docs = list_channel_canvases(workspace_id, channel_id, state).await?;
+    Ok(docs.into_iter().next())
 }
 
 #[tauri::command]
@@ -104,7 +251,7 @@ pub async fn save_channel_canvas(
         Ok(c) => c,
         Err(_) => {
             return Ok(CanvasDocument {
-                id: canvas_id.unwrap_or_else(|| format!("local_canvas_{channel_id}")),
+                id: canvas_id.unwrap_or_else(|| format!("local_canvas_{channel_id}_{now}")),
                 channel_id: Some(channel_id),
                 title: clean_title,
                 markdown,
@@ -156,7 +303,7 @@ pub async fn save_channel_canvas(
     Ok(CanvasDocument {
         id: remote_id
             .or(canvas_id)
-            .unwrap_or_else(|| format!("local_canvas_{channel_id}")),
+            .unwrap_or_else(|| format!("local_canvas_{channel_id}_{now}")),
         channel_id: Some(channel_id),
         title: clean_title,
         markdown,

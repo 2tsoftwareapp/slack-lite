@@ -214,6 +214,13 @@ export const extrasApi = {
       values,
     }),
 
+  listChannelCanvases: (workspaceId: string, channelId: string) =>
+    invokeRust<CanvasDocument[]>(
+      "list_channel_canvases",
+      { workspaceId, channelId },
+      { silent: true },
+    ),
+
   getChannelCanvas: (workspaceId: string, channelId: string) =>
     invokeRust<CanvasDocument | null>("get_channel_canvas", { workspaceId, channelId }),
 
