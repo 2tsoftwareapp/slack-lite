@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useKeyListener } from "@/hooks/useKeyListener";
+import { useKeyBindings } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { tauriApi } from "@/services/tauri";
 import type { MessageFile } from "@/types";
+import { resolveGalleryItems, stepGalleryIndex } from "./fileGallery";
+import { GalleryEdgeArrows, GalleryFilmstrip } from "./FileGalleryControls";
 import {
   classifyFileKind,
   decodeBase64ToBytes,
@@ -22,6 +24,8 @@ function errMsg(err: unknown, fallback: string): string {
 interface FilePreviewModalProps {
   workspaceId: string;
   file: MessageFile;
+  /** Optional ordered sibling files for multi-file gallery carousel navigation. */
+  files?: MessageFile[];
   onClose: () => void;
 }
 
@@ -40,8 +44,15 @@ const INITIAL_PREVIEW: PreviewState = {
   zoomed: false, fullscreen: false, reloadNonce: 0,
 };
 
-export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModalProps) {
-  const kind = useMemo(() => classifyFileKind(file), [file]);
+export function FilePreviewModal({ workspaceId, file, files, onClose }: FilePreviewModalProps) {
+  const gallery = useMemo(() => resolveGalleryItems(file, files), [file, files]);
+  const [activeIndex, setActiveIndex] = useState(gallery.initialIndex);
+  useEffect(() => {
+    setActiveIndex(gallery.initialIndex);
+  }, [gallery.initialIndex, file.id]);
+
+  const activeFile = gallery.items[activeIndex] ?? file;
+  const kind = useMemo(() => classifyFileKind(activeFile), [activeFile]);
   const [preview, setPreview] = useState<PreviewState>(INITIAL_PREVIEW);
   const [download, setDownload] = useState<{
     downloading: boolean;
@@ -49,7 +60,23 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
     error: string | null;
   }>({ downloading: false, savedPath: null, error: null });
 
-  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: onClose });
+  const goPrev = () => setActiveIndex((i) => stepGalleryIndex(i, -1, gallery.items.length));
+  const goNext = () => setActiveIndex((i) => stepGalleryIndex(i, 1, gallery.items.length));
+
+  useKeyBindings([
+    { key: KEYS.ESCAPE, allowInInput: true, handler: onClose },
+    ...(gallery.items.length > 1
+      ? [
+          { key: KEYS.ARROW_LEFT, allowInInput: false, handler: goPrev },
+          { key: KEYS.ARROW_RIGHT, allowInInput: false, handler: goNext },
+        ]
+      : []),
+  ]);
+
+  useEffect(() => {
+    setDownload({ downloading: false, savedPath: null, error: null });
+    setPreview((p) => ({ ...p, zoomed: false, bytes: null, blobUrl: null, error: null }));
+  }, [activeFile.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,23 +87,23 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
         setPreview((p) => ({ ...p, loading: false }));
         return;
       }
-      if (!file.urlPrivate) {
+      if (!activeFile.urlPrivate) {
         setPreview((p) => ({
           ...p,
           loading: false,
-          bytes: file.textPreview ? new TextEncoder().encode(file.textPreview) : null,
-          error: file.textPreview ? null : "No preview URL available for this file.",
+          bytes: activeFile.textPreview ? new TextEncoder().encode(activeFile.textPreview) : null,
+          error: activeFile.textPreview ? null : "No preview URL available for this file.",
         }));
         return;
       }
 
       setPreview((p) => ({ ...p, loading: true, error: null }));
       try {
-        const res = await tauriApi.fetchFilePreview(workspaceId, file.urlPrivate);
+        const res = await tauriApi.fetchFilePreview(workspaceId, activeFile.urlPrivate);
         if (cancelled) return;
         const decoded = decodeBase64ToBytes(res.bytesBase64);
         if (kind === "image" || kind === "pdf" || kind === "audio" || kind === "video") {
-          const mime = resolvePreviewMime(file, res.contentType);
+          const mime = resolvePreviewMime(activeFile, res.contentType);
           objectUrl = URL.createObjectURL(new Blob([decoded.buffer as ArrayBuffer], { type: mime }));
         }
         setPreview((p) => ({ ...p, loading: false, bytes: decoded, blobUrl: objectUrl }));
@@ -92,25 +119,25 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file, kind, preview.reloadNonce, workspaceId]);
+  }, [activeFile, kind, preview.reloadNonce, workspaceId]);
 
   const textContent = useMemo(() => {
-    if (!preview.bytes) return file.textPreview ?? "";
+    if (!preview.bytes) return activeFile.textPreview ?? "";
     if (kind === "markdown" || kind === "html" || kind === "text") {
       return decodeBytesToText(preview.bytes);
     }
     return "";
-  }, [preview.bytes, file.textPreview, kind]);
+  }, [preview.bytes, activeFile.textPreview, kind]);
 
   const handleDownload = async () => {
-    if (!file.urlPrivate || download.downloading) return;
+    if (!activeFile.urlPrivate || download.downloading) return;
     if (download.savedPath) {
       void tauriApi.revealInFileManager(download.savedPath);
       return;
     }
     setDownload((d) => ({ ...d, downloading: true, error: null }));
     try {
-      const saved = await tauriApi.downloadFile(workspaceId, file.urlPrivate, file.name);
+      const saved = await tauriApi.downloadFile(workspaceId, activeFile.urlPrivate, activeFile.name);
       setDownload({ downloading: false, savedPath: saved.path, error: null });
       void tauriApi.revealInFileManager(saved.path);
     } catch (err) {
@@ -120,6 +147,7 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
 
   const modal = (
     <div
+      data-file-preview-modal="true"
       className={`fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-[2px] ${
         preview.fullscreen ? "p-0" : "p-3"
       }`}
@@ -135,8 +163,11 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
         }`}
       >
         <FilePreviewHeader
-          file={file}
+          file={activeFile}
           kind={kind}
+          galleryLabel={
+            gallery.items.length > 1 ? `${activeIndex + 1} of ${gallery.items.length}` : null
+          }
           hasBlobUrl={Boolean(preview.blobUrl)}
           loading={preview.loading}
           zoomed={preview.zoomed}
@@ -152,8 +183,9 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
         />
 
         <div className="relative flex-1 overflow-hidden bg-[var(--sl-canvas-bg)]">
+          <GalleryEdgeArrows total={gallery.items.length} onPrev={goPrev} onNext={goNext} />
           <FilePreviewBody
-            file={file}
+            file={activeFile}
             kind={kind}
             loading={preview.loading}
             error={preview.error}
@@ -164,6 +196,13 @@ export function FilePreviewModal({ workspaceId, file, onClose }: FilePreviewModa
             reloadNonce={preview.reloadNonce}
           />
         </div>
+
+        <GalleryFilmstrip
+          workspaceId={workspaceId}
+          items={gallery.items}
+          activeIndex={activeIndex}
+          onSelect={setActiveIndex}
+        />
       </div>
     </div>
   );

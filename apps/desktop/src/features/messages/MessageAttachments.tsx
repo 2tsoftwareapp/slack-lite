@@ -230,6 +230,7 @@ export function MessageAttachments({
         <FilePreviewModal
           workspaceId={workspaceId}
           file={previewFile}
+          files={files}
           onClose={() => setPreviewFile(null)}
         />
       )}

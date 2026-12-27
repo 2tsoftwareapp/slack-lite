@@ -18,6 +18,7 @@ import type { MessageFile } from "@/types";
 interface FilePreviewHeaderProps {
   file: MessageFile;
   kind: string;
+  galleryLabel?: string | null;
   hasBlobUrl: boolean;
   loading: boolean;
   zoomed: boolean;
@@ -36,6 +37,7 @@ interface FilePreviewHeaderProps {
 export function FilePreviewHeader({
   file,
   kind,
+  galleryLabel,
   hasBlobUrl,
   loading,
   zoomed,
@@ -53,9 +55,19 @@ export function FilePreviewHeader({
     <>
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-2.5">
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-bold text-[var(--sl-text-primary)]">
-            {file.title || file.name}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2
+              data-preview-filename="true"
+              className="truncate text-sm font-bold text-[var(--sl-text-primary)]"
+            >
+              {file.title || file.name}
+            </h2>
+            {galleryLabel && (
+              <span className="shrink-0 rounded-full bg-[var(--sl-badge-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--sl-text-secondary)]">
+                {galleryLabel}
+              </span>
+            )}
+          </div>
           <p className="truncate text-[11px] text-[var(--sl-text-muted)]">
             {[file.filetype?.toUpperCase(), file.mimetype, formatFileSize(file.size)]
               .filter(Boolean)

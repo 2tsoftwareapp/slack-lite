@@ -209,6 +209,7 @@ export function ChannelSubTabViews({
         <FilePreviewModal
           workspaceId={workspaceId}
           file={previewFile}
+          files={files.map((item) => item.file)}
           onClose={() => setPreviewFile(null)}
         />
       )}

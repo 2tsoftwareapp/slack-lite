@@ -158,6 +158,7 @@ export function FilesView() {
         <FilePreviewModal
           workspaceId={activeWorkspaceId}
           file={previewFile}
+          files={items.map((item) => item.file)}
           onClose={() => setPreviewFile(null)}
         />
       )}
