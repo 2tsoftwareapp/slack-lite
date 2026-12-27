@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Download, Eye, Loader2 } from "lucide-react";
 import { runAsyncAction, type AsyncState } from "@/lib/asyncState";
+import { extractDirectGifUrl } from "@/lib/gifSearch";
 import { tauriApi } from "@/services/tauri";
 import { formatFileSize } from "@/components/ui";
 import { classifyFileKind } from "@/features/files/fileKind";
@@ -34,6 +35,19 @@ export function MessageAttachments({
   const [previewFile, setPreviewFile] = useState<MessageFile | null>(null);
   const mountedRef = useRef(true);
   const permalinks = useMemo(() => extractSlackPermalinks(messageText), [messageText]);
+  const inlineGifUrl = useMemo(
+    () => (files.length === 0 ? extractDirectGifUrl(messageText) : null),
+    [files.length, messageText],
+  );
+  const visibleAttachments = useMemo(
+    () =>
+      inlineGifUrl
+        ? attachments.filter(
+            (att) => att.imageUrl !== inlineGifUrl && att.titleLink !== inlineGifUrl,
+          )
+        : attachments,
+    [attachments, inlineGifUrl],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -42,7 +56,14 @@ export function MessageAttachments({
     };
   }, []);
 
-  if (files.length === 0 && attachments.length === 0 && permalinks.length === 0) return null;
+  if (
+    files.length === 0 &&
+    visibleAttachments.length === 0 &&
+    permalinks.length === 0 &&
+    !inlineGifUrl
+  ) {
+    return null;
+  }
 
   const handleDownload = async (file: MessageFile) => {
     if (!file.urlPrivate) return;
@@ -68,6 +89,19 @@ export function MessageAttachments({
 
   return (
     <div className="mt-2 space-y-2">
+      {inlineGifUrl && (
+        <div
+          data-inline-gif="true"
+          className="inline-block overflow-hidden rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]"
+        >
+          <img
+            src={inlineGifUrl}
+            alt="GIF"
+            loading="lazy"
+            className="max-h-60 max-w-xs object-contain"
+          />
+        </div>
+      )}
       {files.length > 0 && (
         <div className="flex flex-wrap items-start gap-2">
           {files.map((file) => {
@@ -174,7 +208,7 @@ export function MessageAttachments({
         </div>
       )}
 
-      {attachments.map((att, idx) => (
+      {visibleAttachments.map((att, idx) => (
         <LinkUnfurlCard
           key={`${messageTs}-att-${idx}`}
           dismissKey={`att:${workspaceId}:${messageTs}:${idx}`}

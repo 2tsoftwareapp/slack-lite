@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
+import { extractDirectGifUrl, stripDirectGifUrl } from "@/lib/gifSearch";
 import type { Message } from "@/types";
 import { MessageAttachments } from "./MessageAttachments";
 import { SlackMessageText } from "./SlackMessageText";
@@ -41,6 +42,8 @@ export function SplitMessageFeed({
       ) : (
         messages.map((msg) => {
           const author = msg.userName || msg.userId || "Unknown";
+          const hasInlineGif = msg.files.length === 0 && Boolean(extractDirectGifUrl(msg.text));
+          const displayText = hasInlineGif ? stripDirectGifUrl(msg.text) : msg.text;
           return (
             <div key={msg.ts} className="flex items-start gap-2 text-xs">
               {msg.avatarUrl ? (
@@ -61,12 +64,16 @@ export function SplitMessageFeed({
                     {formatSlackTs(msg.ts)}
                   </span>
                 </div>
-                <SlackMessageText
-                  text={msg.text}
-                  hasAttachments={msg.files.length > 0 || msg.attachments.length > 0}
-                />
+                {(!hasInlineGif || displayText) && (
+                  <SlackMessageText
+                    text={displayText}
+                    hasAttachments={msg.files.length > 0 || msg.attachments.length > 0}
+                  />
+                )}
                 <MessageAttachments
                   workspaceId={workspaceId}
+                  messageTs={msg.ts}
+                  messageText={msg.text}
                   files={msg.files}
                   attachments={msg.attachments}
                 />

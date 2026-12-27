@@ -192,6 +192,11 @@ export function applySuggestionAtCaret(
     insertChipAtRange(range, token, `#${item.label}`, "channel");
     return;
   }
+  if (trigger.kind === "slash") {
+    const cmd = token.split(/\s+/)[0] || item.label.trim().split(/\s+/)[0];
+    insertChipAtRange(range, cmd, cmd, "slash");
+    return;
+  }
   if (trigger.kind === "emoji") {
     if (item.emoji) {
       insertNodesAtRange(range, [document.createTextNode(`${item.emoji} `)]);

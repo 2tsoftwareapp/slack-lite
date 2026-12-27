@@ -11,7 +11,7 @@ function escapeHtml(text: string): string {
 export function buildChipHtml(
   token: string,
   label: string,
-  variant: "mention" | "channel" | "broadcast",
+  variant: "mention" | "channel" | "broadcast" | "slash",
 ): string {
   return `<span contenteditable="false" data-slack-token="${escapeHtml(token)}" class="sl-chip sl-chip-${variant}">${escapeHtml(label)}</span>`;
 }

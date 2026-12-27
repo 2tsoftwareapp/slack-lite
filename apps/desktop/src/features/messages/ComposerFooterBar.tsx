@@ -4,6 +4,7 @@ import { formatShortcut, KEYS } from "@/lib/keyboard";
 import type { ComposerEnterBehavior } from "@/stores/slices/types";
 import { ComposerPlusMenu } from "./ComposerPlusMenu";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
+import { GifPickerPopover } from "./GifPickerPopover";
 import { MentionPopover } from "./MentionPopover";
 import { ScheduleSendPopover } from "./ScheduleSendPopover";
 
@@ -19,6 +20,7 @@ interface ComposerFooterBarProps {
   onOpenPoll: () => void;
   onToggleToolbar: () => void;
   onInsert: (snippet: string) => void;
+  onSendGif?: (url: string) => void;
   onSend: () => void;
   onSchedule: (postAtSecs: number) => void;
 }
@@ -35,19 +37,23 @@ export function ComposerFooterBar({
   onOpenPoll,
   onToggleToolbar,
   onInsert,
+  onSendGif,
   onSend,
   onSchedule,
 }: ComposerFooterBarProps) {
   const [plusOpen, setPlusOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [gifOpen, setGifOpen] = useState(false);
   const [mentionOpen, setMentionOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
   const emojiBtnRef = useRef<HTMLButtonElement>(null);
+  const gifBtnRef = useRef<HTMLButtonElement>(null);
 
   const closeAll = () => {
     setPlusOpen(false);
     setEmojiOpen(false);
+    setGifOpen(false);
     setMentionOpen(false);
     setScheduleOpen(false);
   };
@@ -104,6 +110,34 @@ export function ComposerFooterBar({
               position="top"
               onSelect={(name, unicode) => onInsert(unicode ?? `:${name}: `)}
               onClose={() => setEmojiOpen(false)}
+            />
+          )}
+        </div>
+
+        <div className="relative">
+          <button
+            ref={gifBtnRef}
+            type="button"
+            title="Search GIFs"
+            data-open-gif-btn="true"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const next = !gifOpen;
+              closeAll();
+              setGifOpen(next);
+            }}
+            className="rounded px-1.5 py-1 font-mono text-[10px] font-bold tracking-tight text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+          >
+            GIF
+          </button>
+          {gifOpen && (
+            <GifPickerPopover
+              anchorRef={gifBtnRef}
+              onSelect={(gif) => {
+                if (onSendGif) onSendGif(gif.url);
+                else onInsert(`${gif.url} `);
+              }}
+              onClose={() => setGifOpen(false)}
             />
           )}
         </div>

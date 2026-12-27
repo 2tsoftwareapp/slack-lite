@@ -69,7 +69,7 @@ export function insertChipAtRange(
   range: Range,
   token: string,
   label: string,
-  variant: "mention" | "channel" | "broadcast",
+  variant: "mention" | "channel" | "broadcast" | "slash",
 ): void {
   const nodes = [
     ...htmlToFragmentNodes(buildChipHtml(token, label, variant)),

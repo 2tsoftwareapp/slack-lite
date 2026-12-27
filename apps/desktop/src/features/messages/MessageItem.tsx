@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
 import { useAppStore } from "@/stores/useAppStore";
+import { extractDirectGifUrl, stripDirectGifUrl } from "@/lib/gifSearch";
 import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { SlackMessageText } from "./SlackMessageText";
@@ -75,11 +76,11 @@ export const MessageItem = memo(function MessageItem({
   const isCompactMode = density === "compact";
   const isSending = message.optimisticStatus === "sending";
   const isFailed = message.optimisticStatus === "failed";
-  const systemEventKind =
-    !hasAttachments && message.replyCount === 0 && !editing
-      ? classifySystemEvent(message.text)
-      : null;
+  const systemEventKind = !hasAttachments && message.replyCount === 0 && !editing ? classifySystemEvent(message.text) : null;
   const quickPoll = !hasAttachments && !editing && !systemEventKind ? parseQuickPoll(message.text) : null;
+  const hasInlineGif = message.files.length === 0 && Boolean(extractDirectGifUrl(message.text));
+  const displayText = hasInlineGif ? stripDirectGifUrl(message.text) : message.text;
+  const standaloneGif = hasInlineGif && !editing && !systemEventKind && !quickPoll && displayText === "";
   const pollEmojis = quickPoll ? new Set<string>(quickPoll.options.map((o) => o.emojiName)) : null;
   const visibleReactions = pollEmojis ? message.reactions.filter((r) => !pollEmojis.has(r.name)) : message.reactions;
 
@@ -207,9 +208,9 @@ export const MessageItem = memo(function MessageItem({
               )}
               {quickPoll ? (
                 <QuickPollCard poll={quickPoll} authorName={displayName} reactions={message.reactions} ownUserId={ownUserId} onVote={(emoji) => onAddReaction(message.ts, emoji)} />
-              ) : (
+              ) : standaloneGif ? null : (
                 <div className={isCompactMode ? "inline" : undefined}>
-                  <SlackMessageText text={message.text} hasAttachments={hasAttachments} highlightTokens={highlightTokens} />
+                  <SlackMessageText text={displayText} hasAttachments={hasAttachments} highlightTokens={highlightTokens} />
                 </div>
               )}
               {message.editedTs && <EditedBadgeTooltip editedTs={message.editedTs} />}

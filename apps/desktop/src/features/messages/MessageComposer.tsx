@@ -1,14 +1,17 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
 import { BellOff } from "lucide-react";
+import { parseGiphyCommand } from "@/lib/gifSearch";
 import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
 import { useAppStore } from "@/stores/useAppStore";
 import { ComposerAttachmentTray } from "./ComposerAttachmentTray";
 import { ComposerFooterBar } from "./ComposerFooterBar";
 import { ComposerLinkPopover } from "./ComposerLinkPopover";
+import { ComposerSlashHint } from "./ComposerSlashHint";
 import { ComposerSnippetModal } from "./ComposerSnippetModal";
 import { ComposerSuggestPopover } from "./ComposerSuggestPopover";
 import { ComposerToolbar } from "./ComposerToolbar";
+import { GifShuffleCard } from "./GifShuffleCard";
 import { QuickPollModal } from "./QuickPollModal";
 import { useComposerEditor } from "./useComposerEditor";
 import { useComposerKeyBindings } from "./useComposerKeyBindings";
@@ -50,6 +53,7 @@ export function MessageComposer({
   const [dragging, setDragging] = useState(false);
   const [snippetOpen, setSnippetOpen] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
+  const [giphyQuery, setGiphyQuery] = useState<string | null>(null);
 
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -105,24 +109,25 @@ export function MessageComposer({
 
   const submitLatest = () => {
     const latest = editorRef.current ? editorDomToSlackMrkdwn(editorRef.current) : editor.draft;
+    const giphy = parseGiphyCommand(latest);
+    if (giphy !== null && actions.attachments.length === 0) {
+      setGiphyQuery(giphy);
+      editor.resetEditor();
+      return;
+    }
     void actions.submit(latest);
   };
 
   useComposerKeyBindings({
-    editorRef,
-    workspaceId,
-    threadTs,
-    enterBehavior,
+    editorRef, workspaceId, threadTs, enterBehavior,
     hasAttachments: actions.attachments.length > 0,
     hasModalOpen: snippetOpen || pollOpen || Boolean(editor.linkDialog),
     hasSuggest: Boolean(activeSuggest.trigger && activeSuggest.items.length > 0),
-    onMoveSuggestUp: activeSuggest.moveUp,
-    onMoveSuggestDown: activeSuggest.moveDown,
+    onMoveSuggestUp: activeSuggest.moveUp, onMoveSuggestDown: activeSuggest.moveDown,
     onSelectSuggest: () => editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]),
     onDismissSuggest: activeSuggest.dismiss,
     onOpenSnippet: () => setSnippetOpen(true),
-    onFormat: editor.handleFormat,
-    onSubmit: submitLatest,
+    onFormat: editor.handleFormat, onSubmit: submitLatest,
   });
 
   return (
@@ -136,6 +141,13 @@ export function MessageComposer({
         <div className="mb-1.5 rounded bg-[var(--sl-canvas-surface)] px-2.5 py-1 text-xs text-[var(--sl-link)]">
           {actions.statusNotice}
         </div>
+      )}
+      {giphyQuery !== null && (
+        <GifShuffleCard
+          query={giphyQuery}
+          onSend={(url) => { setGiphyQuery(null); void onSend(url); }}
+          onCancel={() => setGiphyQuery(null)}
+        />
       )}
 
       {dndNotice && (
@@ -178,6 +190,7 @@ export function MessageComposer({
         {showToolbar && (
           <ComposerToolbar onFormat={editor.handleFormat} activeFormats={editor.activeFormats} />
         )}
+        <ComposerSlashHint draft={editor.draft} onOpenPoll={() => { editor.resetEditor(); setPollOpen(true); }} />
 
         <div
           ref={editorRef}
@@ -217,6 +230,7 @@ export function MessageComposer({
           onOpenPoll={() => setPollOpen(true)}
           onToggleToolbar={() => setShowToolbar((v) => !v)}
           onInsert={editor.insertSnippet}
+          onSendGif={(url) => void onSend(url)}
           onSend={submitLatest}
           onSchedule={(ts) => void actions.schedule(editor.draft, ts)}
         />

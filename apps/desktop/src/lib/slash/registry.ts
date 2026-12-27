@@ -45,7 +45,7 @@ export const SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
     command: "/poll",
     usage: '/poll "Question?" "Opt 1" "Opt 2"',
     description: "Create a reaction-backed quick poll",
-    insert: '/poll "',
+    insert: "/poll ",
     execute: (args) => {
       const poll = parseSlashPollArgs(args);
       if (!poll) {
@@ -53,6 +53,13 @@ export const SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
       }
       return transform(formatQuickPoll(poll.question, poll.options));
     },
+  },
+  {
+    command: "/giphy",
+    usage: "/giphy [search]",
+    description: "Preview and shuffle a GIF before sending",
+    insert: "/giphy ",
+    execute: () => handled(),
   },
   {
     command: "/shrug",
