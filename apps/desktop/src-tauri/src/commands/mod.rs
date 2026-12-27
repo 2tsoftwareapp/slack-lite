@@ -1,6 +1,7 @@
 pub mod app_views;
 pub mod block_actions;
 pub mod bookmarks;
+pub mod canvases;
 pub mod channel_admin;
 pub mod channel_members;
 pub mod custom_emoji;

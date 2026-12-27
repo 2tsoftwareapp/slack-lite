@@ -6,6 +6,7 @@ import { tauriApi } from "@/services/tauri";
 import type { Message } from "@/types";
 import { MessageHeader } from "./MessageHeader";
 import { AppHomeView } from "@/features/apps/AppHomeView";
+import { ChannelCanvasTab } from "@/features/canvas/ChannelCanvasTab";
 import { ChannelSubTabs, type ChannelSubTab } from "./ChannelSubTabs";
 import { ChannelSubTabViews } from "./ChannelSubTabViews";
 import { MessageErrorBanner } from "./MessageErrorBanner";
@@ -149,7 +150,17 @@ export function MessagePane() {
             appName={formatConversationName(channel)}
           />
         )}
-        {paneUi.subTab !== "messages" && paneUi.subTab !== "app_home" && activeWorkspaceId && (
+        {paneUi.subTab === "canvas" && activeWorkspaceId && (
+          <ChannelCanvasTab
+            workspaceId={activeWorkspaceId}
+            channelId={channel.id}
+            channelLabel={formatConversationName(channel)}
+          />
+        )}
+        {paneUi.subTab !== "messages" &&
+          paneUi.subTab !== "app_home" &&
+          paneUi.subTab !== "canvas" &&
+          activeWorkspaceId && (
           <ChannelSubTabViews
             workspaceId={activeWorkspaceId}
             channelId={channel.id}

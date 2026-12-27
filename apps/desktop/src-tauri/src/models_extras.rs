@@ -277,3 +277,14 @@ pub struct AppViewSurface {
     #[serde(default)]
     pub blocks: Vec<AppViewBlock>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CanvasDocument {
+    pub id: String,
+    pub channel_id: Option<String>,
+    pub title: String,
+    pub markdown: String,
+    pub updated_at: i64,
+    pub remote_synced: bool,
+}

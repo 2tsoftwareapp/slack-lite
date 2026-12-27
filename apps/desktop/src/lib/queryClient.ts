@@ -41,4 +41,6 @@ export const queryKeys = {
   workspaceFiles: (workspaceId: string) => ["workspaceFiles", workspaceId] as const,
   autostartState: () => ["autostartState"] as const,
   appHome: (workspaceId: string, botUserId: string) => ["appHome", workspaceId, botUserId] as const,
+  channelCanvas: (workspaceId: string, channelId: string) =>
+    ["channelCanvas", workspaceId, channelId] as const,
 };

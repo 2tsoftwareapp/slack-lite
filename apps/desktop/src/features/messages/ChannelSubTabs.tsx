@@ -1,7 +1,7 @@
-import { Bookmark, FileText, Home, MessageSquare, Pin } from "lucide-react";
+import { Bookmark, FileEdit, FileText, Home, MessageSquare, Pin } from "lucide-react";
 import { cn } from "@/components/ui";
 
-export type ChannelSubTab = "app_home" | "messages" | "files" | "pins" | "bookmarks";
+export type ChannelSubTab = "app_home" | "messages" | "canvas" | "files" | "pins" | "bookmarks";
 
 interface ChannelSubTabsProps {
   activeTab: ChannelSubTab;
@@ -11,6 +11,7 @@ interface ChannelSubTabsProps {
 
 const TABS: ReadonlyArray<{ id: ChannelSubTab; label: string; icon: typeof MessageSquare }> = [
   { id: "messages", label: "Messages", icon: MessageSquare },
+  { id: "canvas", label: "Canvas", icon: FileEdit },
   { id: "files", label: "Files & links", icon: FileText },
   { id: "pins", label: "Pins", icon: Pin },
   { id: "bookmarks", label: "Bookmarks", icon: Bookmark },

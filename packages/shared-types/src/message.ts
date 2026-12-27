@@ -74,6 +74,15 @@ export interface AppViewSurface {
   blocks: AppViewBlock[];
 }
 
+export interface CanvasDocument {
+  id: string;
+  channelId: string | null;
+  title: string;
+  markdown: string;
+  updatedAt: number;
+  remoteSynced: boolean;
+}
+
 export interface Message {
   workspaceId: string;
   channelId: string;

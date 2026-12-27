@@ -2,6 +2,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   AppViewSurface,
   AutostartState,
+  CanvasDocument,
   WorkspaceUser,
   ChannelBookmark,
   ChannelPin,
@@ -211,6 +212,21 @@ export const extrasApi = {
       workspaceId,
       viewId,
       values,
+    }),
+
+  getChannelCanvas: (workspaceId: string, channelId: string) =>
+    invokeRust<CanvasDocument | null>("get_channel_canvas", { workspaceId, channelId }),
+
+  saveChannelCanvas: (params: {
+    workspaceId: string;
+    channelId: string;
+    canvasId?: string | null;
+    title: string;
+    markdown: string;
+  }) =>
+    invokeRust<CanvasDocument>("save_channel_canvas", {
+      ...params,
+      canvasId: params.canvasId ?? null,
     }),
 
   setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>

@@ -149,6 +149,8 @@ pub fn run() {
             commands::block_actions::invoke_block_action,
             commands::app_views::get_app_home_view,
             commands::app_views::submit_app_modal,
+            commands::canvases::get_channel_canvas,
+            commands::canvases::save_channel_canvas,
             commands::bookmarks::edit_bookmark,
             commands::bookmarks::remove_bookmark,
             commands::sections::list_sidebar_sections,

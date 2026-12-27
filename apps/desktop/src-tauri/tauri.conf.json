@@ -61,5 +61,13 @@
         "release": "1"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/2tsoftwareapp/slack-lite/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

@@ -6,6 +6,7 @@ export type {
   BlockActionOption,
   BrowserId,
   BrowserProfile,
+  CanvasDocument,
   ChannelBookmark,
   ChannelPin,
   CommandError,
