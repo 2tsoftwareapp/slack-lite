@@ -3,6 +3,7 @@ import {
   Check,
   Download,
   FolderOpen,
+  Info,
   Loader2,
   Maximize2,
   Minimize2,
@@ -19,6 +20,7 @@ interface FilePreviewHeaderProps {
   file: MessageFile;
   kind: string;
   galleryLabel?: string | null;
+  detailsOpen?: boolean;
   hasBlobUrl: boolean;
   loading: boolean;
   zoomed: boolean;
@@ -27,6 +29,7 @@ interface FilePreviewHeaderProps {
   savedPath: string | null;
   downloadError: string | null;
   onToggleZoom: () => void;
+  onToggleDetails?: () => void;
   onReload: () => void;
   onToggleFullscreen: () => void;
   onDownload: () => void;
@@ -38,6 +41,7 @@ export function FilePreviewHeader({
   file,
   kind,
   galleryLabel,
+  detailsOpen = false,
   hasBlobUrl,
   loading,
   zoomed,
@@ -46,6 +50,7 @@ export function FilePreviewHeader({
   savedPath,
   downloadError,
   onToggleZoom,
+  onToggleDetails,
   onReload,
   onToggleFullscreen,
   onDownload,
@@ -83,6 +88,21 @@ export function FilePreviewHeader({
               className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)]"
             >
               {zoomed ? <ZoomOut className="h-4 w-4" /> : <ZoomIn className="h-4 w-4" />}
+            </button>
+          )}
+          {onToggleDetails && (
+            <button
+              type="button"
+              data-toggle-file-details="true"
+              title={detailsOpen ? "Hide file details" : "File details & actions"}
+              onClick={onToggleDetails}
+              className={`rounded-md border border-[var(--sl-canvas-border)] p-1.5 transition-colors ${
+                detailsOpen
+                  ? "bg-[var(--sl-canvas-hover)] text-[var(--sl-link)]"
+                  : "bg-[var(--sl-canvas-bg)] text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)]"
+              }`}
+            >
+              <Info className="h-4 w-4" />
             </button>
           )}
           <button

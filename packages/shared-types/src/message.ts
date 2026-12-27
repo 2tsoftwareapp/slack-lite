@@ -108,6 +108,29 @@ export interface CustomEmojiEntry {
   aliasFor: string | null;
 }
 
+export interface FileCommentItem {
+  id: string;
+  userId: string | null;
+  userName: string | null;
+  comment: string;
+  timestamp: number;
+}
+
+export interface FileDetailsInfo {
+  id: string;
+  name: string;
+  title: string;
+  mimetype: string | null;
+  filetype: string | null;
+  size: number | null;
+  created: number;
+  userId: string | null;
+  userName: string | null;
+  permalink: string | null;
+  channels: string[];
+  comments: FileCommentItem[];
+}
+
 export interface WorkspaceFileItem {
   channelId: string;
   messageTs: string;

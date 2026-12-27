@@ -1,5 +1,6 @@
 import { customEmojiApi } from "./tauri/customEmojiApi";
 import { extrasApi } from "./tauri/extrasApi";
+import { fileActionsApi } from "./tauri/fileActionsApi";
 import { sectionsApi } from "./tauri/sectionsApi";
 import { sessionApi } from "./tauri/sessionApi";
 import { slackApi } from "./tauri/slackApi";
@@ -13,4 +14,5 @@ export const tauriApi = {
   ...extrasApi,
   ...sectionsApi,
   ...customEmojiApi,
+  ...fileActionsApi,
 };

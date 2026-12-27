@@ -3,6 +3,7 @@ pub mod channel_admin;
 pub mod channel_members;
 pub mod custom_emoji;
 pub mod extras;
+pub mod file_actions;
 pub mod later;
 pub mod metrics;
 pub mod realtime;
