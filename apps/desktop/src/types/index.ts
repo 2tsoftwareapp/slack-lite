@@ -12,6 +12,8 @@ export type {
   DetectedBrowser,
   DownloadedFile,
   DraftItem,
+  ExportArchiveFormat,
+  ExportArchiveResult,
   FileCommentItem,
   FileDetailsInfo,
   FilePreviewData,

@@ -69,6 +69,7 @@ pub fn run() {
             commands::slack::search_local_messages,
             commands::slack::download_file,
             commands::slack::reveal_in_file_manager,
+            commands::export::export_channel_archive,
             commands::slack::fetch_file_preview,
             commands::slack::set_channel_starred,
             commands::sidebar::mark_channel_read,

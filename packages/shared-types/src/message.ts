@@ -167,3 +167,12 @@ export interface OutboxItem {
   queuedAt: number;
   lastError: string | null;
 }
+
+export type ExportArchiveFormat = "markdown" | "json" | "csv";
+
+export interface ExportArchiveResult {
+  path: string;
+  bytes: number;
+  messageCount: number;
+  format: ExportArchiveFormat;
+}

@@ -11,12 +11,14 @@ import { MessageErrorBanner } from "./MessageErrorBanner";
 import { MessageList } from "./MessageList";
 import { MessageComposer } from "./MessageComposer";
 import { MessageSkeleton } from "./MessageSkeleton";
-import { ChannelDetailsPanel } from "./ChannelDetailsPanel";
-import { ForwardMessageDialog } from "./ForwardMessageDialog";
 import { OutboxQueueBar } from "./OutboxQueueBar";
 import { TypingIndicatorBar } from "./TypingIndicatorBar";
 import { FileDropOverlay } from "./ComposerAttachmentTray";
-import { MessageEmptyState, MessageJumpButton } from "./MessagePaneOverlays";
+import {
+  MessageEmptyState,
+  MessageJumpButton,
+  MessagePaneSidePanels,
+} from "./MessagePaneOverlays";
 import { ChannelFindBar } from "./ChannelFindBar";
 import { useChannelFind } from "./useChannelFind";
 import { useChannelDndNotice } from "./useChannelDndNotice";
@@ -32,16 +34,27 @@ export function MessagePane() {
     openSearchHit, typeSearch, setSearchInlineOpen, setActivePanel, loadCustomEmojis,
   } = useAppStore();
 
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [subTab, setSubTab] = useState<ChannelSubTab>("messages");
-  const [showScrollBottom, setShowScrollBottom] = useState(false);
-  const [forwardingMsg, setForwardingMsg] = useState<Message | null>(null);
+  const [paneUi, setPaneUi] = useState<{
+    detailsOpen: boolean;
+    exportOpen: boolean;
+    subTab: ChannelSubTab;
+    showScrollBottom: boolean;
+    forwardingMsg: Message | null;
+  }>({
+    detailsOpen: false,
+    exportOpen: false,
+    subTab: "messages",
+    showScrollBottom: false,
+    forwardingMsg: null,
+  });
   const scrollToBottomRef = useRef<(() => void) | null>(null);
   const attachFilesRef = useRef<((files: File[]) => void) | null>(null);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   const channel = conversations.find((c) => c.id === activeChannelId) ?? null;
-  const channelFind = useChannelFind(activeChannelId, messages, () => setSubTab("messages"));
+  const channelFind = useChannelFind(activeChannelId, messages, () =>
+    setPaneUi((p) => ({ ...p, subTab: "messages" })),
+  );
   const storeHighlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
   const effectiveHighlightTokens =
     channelFind.open && channelFind.findTokens.length > 0
@@ -52,7 +65,7 @@ export function MessagePane() {
   const effectiveFocusTs = channelFind.open ? channelFind.focusTs : focusMessageTs;
   const dndNotice = useChannelDndNotice(activeWorkspaceId, channel);
   const { draggingFiles, dragHandlers } = useFileDropZone(Boolean(channel && activeWorkspaceId), (files) => {
-    setSubTab("messages");
+    setPaneUi((p) => ({ ...p, subTab: "messages" }));
     attachFilesRef.current?.(files);
   });
 
@@ -61,9 +74,13 @@ export function MessagePane() {
   }, [activeWorkspaceId, loadCustomEmojis]);
 
   useEffect(() => {
-    setDetailsOpen(false);
-    setSubTab("messages");
-    setShowScrollBottom(false);
+    setPaneUi((p) => ({
+      ...p,
+      detailsOpen: false,
+      exportOpen: false,
+      subTab: "messages",
+      showScrollBottom: false,
+    }));
   }, [activeChannelId]);
 
   if (!channel) {
@@ -89,8 +106,8 @@ export function MessagePane() {
         <MessageHeader
           channel={channel}
           status={messagesReq.status}
-          detailsOpen={detailsOpen}
-          onToggleDetails={() => setDetailsOpen((v) => !v)}
+          detailsOpen={paneUi.detailsOpen}
+          onToggleDetails={() => setPaneUi((p) => ({ ...p, detailsOpen: !p.detailsOpen }))}
           onSync={() => void selectChannel(channel.id, true)}
           onSearchInChannel={() => {
             const prefix =
@@ -100,9 +117,13 @@ export function MessagePane() {
             typeSearch(prefix);
             setSearchInlineOpen(true);
           }}
+          onExportArchive={() => setPaneUi((p) => ({ ...p, exportOpen: true }))}
         />
 
-        <ChannelSubTabs activeTab={subTab} onSelect={setSubTab} />
+        <ChannelSubTabs
+          activeTab={paneUi.subTab}
+          onSelect={(subTab) => setPaneUi((p) => ({ ...p, subTab }))}
+        />
 
         {messagesReq.status === "loading" && (
           <div className="h-0.5 w-full overflow-hidden bg-[var(--sl-canvas-border)]">
@@ -118,18 +139,18 @@ export function MessagePane() {
           />
         )}
 
-        {subTab !== "messages" && activeWorkspaceId && (
+        {paneUi.subTab !== "messages" && activeWorkspaceId && (
           <ChannelSubTabViews
             workspaceId={activeWorkspaceId}
             channelId={channel.id}
-            activeTab={subTab}
+            activeTab={paneUi.subTab}
             onJumpToMessage={(ts) => {
-              setSubTab("messages");
+              setPaneUi((p) => ({ ...p, subTab: "messages" }));
               void openSearchHit(channel.id, ts);
             }}
           />
         )}
-        <Activity mode={subTab === "messages" ? "visible" : "hidden"}>
+        <Activity mode={paneUi.subTab === "messages" ? "visible" : "hidden"}>
           <div className="relative flex min-h-0 flex-1 flex-col">
             {channelFind.open && (
               <ChannelFindBar
@@ -176,10 +197,12 @@ export function MessagePane() {
                 highlightTokens={effectiveHighlightTokens}
                 onClearFocus={channelFind.open ? channelFind.clearFocus : clearFocusMessage}
                 onLoadMore={() => void loadMoreMessages()}
-                onDistanceFromBottomChange={setShowScrollBottom}
+                onDistanceFromBottomChange={(showScrollBottom) =>
+                  setPaneUi((p) => ({ ...p, showScrollBottom }))
+                }
                 onAddReaction={(ts, name) => void addReaction(ts, name)}
                 onOpenThread={(ts) => void openThread(ts)}
-                onForward={(msg) => setForwardingMsg(msg)}
+                onForward={(forwardingMsg) => setPaneUi((p) => ({ ...p, forwardingMsg }))}
                 onPin={(ts) => void handlePin(ts)}
                 onEdit={(ts, text) => editMessage(ts, text)}
                 onDelete={(ts) => void deleteMessage(ts)}
@@ -189,7 +212,7 @@ export function MessagePane() {
 
             <MessageJumpButton
               hasNewer={messagesHasNewer}
-              showScrollBottom={showScrollBottom}
+              showScrollBottom={paneUi.showScrollBottom}
               onReloadLatest={() => void selectChannel(channel.id, true)}
               onScrollBottom={() => scrollToBottomRef.current?.()}
             />
@@ -217,22 +240,19 @@ export function MessagePane() {
         </Activity>
       </main>
 
-      <Activity mode={detailsOpen ? "visible" : "hidden"}>
-        <ChannelDetailsPanel
-          channel={channel}
-          messageCount={messages.length}
-          onSync={() => void selectChannel(channel.id, true)}
-          onClose={() => setDetailsOpen(false)}
-        />
-      </Activity>
-
-      {forwardingMsg && (
-        <ForwardMessageDialog
-          message={forwardingMsg}
-          sourceChannelName={formatConversationName(channel)}
-          onClose={() => setForwardingMsg(null)}
-        />
-      )}
+      <MessagePaneSidePanels
+        workspaceId={activeWorkspaceId}
+        channel={channel}
+        channelLabel={formatConversationName(channel)}
+        messageCount={messages.length}
+        detailsOpen={paneUi.detailsOpen}
+        exportOpen={paneUi.exportOpen}
+        forwardingMsg={paneUi.forwardingMsg}
+        onSync={() => void selectChannel(channel.id, true)}
+        onCloseDetails={() => setPaneUi((p) => ({ ...p, detailsOpen: false }))}
+        onCloseExport={() => setPaneUi((p) => ({ ...p, exportOpen: false }))}
+        onCloseForward={() => setPaneUi((p) => ({ ...p, forwardingMsg: null }))}
+      />
     </div>
   );
 }

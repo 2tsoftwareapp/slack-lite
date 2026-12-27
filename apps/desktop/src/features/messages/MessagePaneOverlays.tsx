@@ -1,5 +1,9 @@
+import { Activity } from "react";
 import { ArrowDown, History, MessageSquare } from "lucide-react";
-import type { CommandError } from "@/types";
+import type { CommandError, Conversation, Message } from "@/types";
+import { ChannelDetailsPanel } from "./ChannelDetailsPanel";
+import { ExportArchiveModal } from "./ExportArchiveModal";
+import { ForwardMessageDialog } from "./ForwardMessageDialog";
 import { MessageErrorBanner } from "./MessageErrorBanner";
 
 export function MessageEmptyState({
@@ -61,5 +65,59 @@ export function MessageJumpButton({
       <ArrowDown className="h-3.5 w-3.5" />
       Jump to latest
     </button>
+  );
+}
+
+export function MessagePaneSidePanels({
+  workspaceId,
+  channel,
+  channelLabel,
+  messageCount,
+  detailsOpen,
+  exportOpen,
+  forwardingMsg,
+  onSync,
+  onCloseDetails,
+  onCloseExport,
+  onCloseForward,
+}: {
+  workspaceId: string | null;
+  channel: Conversation;
+  channelLabel: string;
+  messageCount: number;
+  detailsOpen: boolean;
+  exportOpen: boolean;
+  forwardingMsg: Message | null;
+  onSync: () => void;
+  onCloseDetails: () => void;
+  onCloseExport: () => void;
+  onCloseForward: () => void;
+}) {
+  return (
+    <>
+      <Activity mode={detailsOpen ? "visible" : "hidden"}>
+        <ChannelDetailsPanel
+          channel={channel}
+          messageCount={messageCount}
+          onSync={onSync}
+          onClose={onCloseDetails}
+        />
+      </Activity>
+      {exportOpen && workspaceId && (
+        <ExportArchiveModal
+          workspaceId={workspaceId}
+          channelId={channel.id}
+          channelLabel={channelLabel}
+          onClose={onCloseExport}
+        />
+      )}
+      {forwardingMsg && (
+        <ForwardMessageDialog
+          message={forwardingMsg}
+          sourceChannelName={channelLabel}
+          onClose={onCloseForward}
+        />
+      )}
+    </>
   );
 }

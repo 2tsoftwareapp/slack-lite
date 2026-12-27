@@ -190,3 +190,12 @@ pub struct OutboxItem {
     pub queued_at: i64,
     pub last_error: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportArchiveResult {
+    pub path: String,
+    pub bytes: u64,
+    pub message_count: usize,
+    pub format: String,
+}

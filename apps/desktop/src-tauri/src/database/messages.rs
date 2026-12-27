@@ -166,4 +166,37 @@ impl LocalDatabase {
         combined.extend(after_rows.iter().map(row_to_message));
         Ok(combined)
     }
+
+    /// Reads the full local SQLite archive for a channel/DM in chronological order for export.
+    pub async fn list_messages_for_export(
+        &self,
+        workspace_id: &str,
+        channel_id: &str,
+        include_threads: bool,
+        after_sec: Option<i64>,
+        before_sec: Option<i64>,
+    ) -> AppResult<Vec<Message>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT workspace_id, channel_id, ts, user_id, user_name, avatar_url,
+                   text, thread_ts, reply_count, edited_ts, deleted,
+                   reactions_json, files_json, attachments_json, created_at
+            FROM messages
+            WHERE workspace_id = ?1 AND channel_id = ?2 AND deleted = 0
+              AND (?3 = 1 OR thread_ts IS NULL OR thread_ts = ts)
+              AND (?4 IS NULL OR created_at >= ?4)
+              AND (?5 IS NULL OR created_at <= ?5)
+            ORDER BY CAST(ts AS REAL) ASC
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(channel_id)
+        .bind(if include_threads { 1_i64 } else { 0_i64 })
+        .bind(after_sec)
+        .bind(before_sec)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows.iter().map(row_to_message).collect())
+    }
 }

@@ -27,6 +27,7 @@ interface MessageHeaderProps {
   onToggleDetails: () => void;
   onSync: () => void;
   onSearchInChannel: () => void;
+  onExportArchive: () => void;
 }
 
 export function MessageHeader({
@@ -36,6 +37,7 @@ export function MessageHeader({
   onToggleDetails,
   onSync,
   onSearchInChannel,
+  onExportArchive,
 }: MessageHeaderProps) {
   const {
     activeWorkspaceId,
@@ -219,6 +221,7 @@ export function MessageHeader({
           }
           onCopyLink={handleCopyLink}
           onToggleDetails={onToggleDetails}
+          onExportArchive={onExportArchive}
           onLeave={() => void leaveChannel(channel.id, isIm)}
         />
       </div>

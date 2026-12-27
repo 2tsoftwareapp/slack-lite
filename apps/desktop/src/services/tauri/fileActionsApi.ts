@@ -1,4 +1,4 @@
-import type { FileDetailsInfo } from "@/types";
+import type { ExportArchiveFormat, ExportArchiveResult, FileDetailsInfo } from "@/types";
 import { invokeRust } from "./invoke";
 
 export const fileActionsApi = {
@@ -25,4 +25,14 @@ export const fileActionsApi = {
 
   deleteFile: (workspaceId: string, fileId: string) =>
     invokeRust<void>("delete_file", { workspaceId, fileId }),
+
+  exportChannelArchive: (params: {
+    workspaceId: string;
+    channelId: string;
+    channelName: string;
+    format: ExportArchiveFormat;
+    includeThreads: boolean;
+    afterSec: number | null;
+    beforeSec: number | null;
+  }) => invokeRust<ExportArchiveResult>("export_channel_archive", params),
 };
