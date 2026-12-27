@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { AlertTriangle, FileAudio, FileText, Loader2 } from "lucide-react";
 import type { MessageFile } from "@/types";
 import type { PreviewFileKind } from "./fileKind";
+import { ImageLightboxViewer } from "./ImageLightboxViewer";
 
 const DocxPreview = lazy(() => import("./DocxPreview").then((m) => ({ default: m.DocxPreview })));
 const HtmlPreview = lazy(() => import("./HtmlPreview").then((m) => ({ default: m.HtmlPreview })));
@@ -62,15 +63,7 @@ export function FilePreviewBody({
     );
   }
   if (kind === "image" && blobUrl) {
-    return (
-      <div className="flex h-full items-center justify-center overflow-auto p-4">
-        <img
-          src={blobUrl}
-          alt={file.title || file.name}
-          className={zoomed ? "max-w-none" : "max-h-full max-w-full rounded object-contain"}
-        />
-      </div>
-    );
+    return <ImageLightboxViewer src={blobUrl} alt={file.title || file.name} zoomed={zoomed} />;
   }
   if (kind === "pdf" && blobUrl) {
     return (

@@ -119,7 +119,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
   - [x] **TXT / JSON / Code** line-numbered viewer with JSON pretty-print & Copy
 - [x] Unicode-safe downloads to `~/Downloads/SlackLite/` with automatic Finder / File Manager reveal
 - [x] **Multi-file gallery carousel** (Prev/Next overlay arrows, `←` / `→` keyboard navigation, position counter, and clickable thumbnail filmstrip across files in the same message, channel Files tab, or workspace Files view)
-- [ ] **Image lightbox enhancements** (scroll/pinch zoom, drag pan, rotate, Copy Image to clipboard)
+- [x] **Image lightbox enhancements** (scroll/pinch zoom, drag pan, 90° rotation, double-click zoom, keyboard shortcuts `+`/`-`/`0`/`R`, and Copy Image to clipboard)
 - [ ] **File details & actions** (file comments/threads, share file to another channel, rename/delete own files)
 - [ ] **PDF viewer enhancements** (in-PDF text search, page jump, zoom, rotation)
 - [ ] **Voice & Video Clips** (record mic audio or screen/camera clip from composer, 1x/1.5x/2x playback speed, transcripts)
