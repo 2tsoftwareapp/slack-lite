@@ -4,6 +4,7 @@ import { parseGiphyCommand } from "@/lib/gifSearch";
 import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
 import { useAppStore } from "@/stores/useAppStore";
+import { ClipRecorderModal } from "./ClipRecorderModal";
 import { ComposerAttachmentTray } from "./ComposerAttachmentTray";
 import { ComposerFooterBar } from "./ComposerFooterBar";
 import { ComposerLinkPopover } from "./ComposerLinkPopover";
@@ -51,8 +52,7 @@ export function MessageComposer({
 }: MessageComposerProps) {
   const [showToolbar, setShowToolbar] = useState(!compact);
   const [dragging, setDragging] = useState(false);
-  const [snippetOpen, setSnippetOpen] = useState(false);
-  const [pollOpen, setPollOpen] = useState(false);
+  const [activeModal, setActiveModal] = useState<"snippet" | "poll" | "audio" | "video" | null>(null);
   const [giphyQuery, setGiphyQuery] = useState<string | null>(null);
 
   const editorRef = useRef<HTMLDivElement>(null);
@@ -121,12 +121,12 @@ export function MessageComposer({
   useComposerKeyBindings({
     editorRef, workspaceId, threadTs, enterBehavior,
     hasAttachments: actions.attachments.length > 0,
-    hasModalOpen: snippetOpen || pollOpen || Boolean(editor.linkDialog),
+    hasModalOpen: Boolean(activeModal) || Boolean(editor.linkDialog),
     hasSuggest: Boolean(activeSuggest.trigger && activeSuggest.items.length > 0),
     onMoveSuggestUp: activeSuggest.moveUp, onMoveSuggestDown: activeSuggest.moveDown,
     onSelectSuggest: () => editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]),
     onDismissSuggest: activeSuggest.dismiss,
-    onOpenSnippet: () => setSnippetOpen(true),
+    onOpenSnippet: () => setActiveModal("snippet"),
     onFormat: editor.handleFormat, onSubmit: submitLatest,
   });
 
@@ -190,7 +190,7 @@ export function MessageComposer({
         {showToolbar && (
           <ComposerToolbar onFormat={editor.handleFormat} activeFormats={editor.activeFormats} />
         )}
-        <ComposerSlashHint draft={editor.draft} onOpenPoll={() => { editor.resetEditor(); setPollOpen(true); }} />
+        <ComposerSlashHint draft={editor.draft} onOpenPoll={() => { editor.resetEditor(); setActiveModal("poll"); }} />
 
         <div
           ref={editorRef}
@@ -226,8 +226,9 @@ export function MessageComposer({
           canSchedule={Boolean(editor.draft.trim() && workspaceId && actions.attachments.length === 0)}
           busy={actions.uploading || (sending && actions.attachments.length > 0)}
           onPickFile={() => fileInputRef.current?.click()}
-          onOpenSnippet={() => setSnippetOpen(true)}
-          onOpenPoll={() => setPollOpen(true)}
+          onOpenSnippet={() => setActiveModal("snippet")}
+          onOpenPoll={() => setActiveModal("poll")}
+          onRecordClip={(kind) => setActiveModal(kind)}
           onToggleToolbar={() => setShowToolbar((v) => !v)}
           onInsert={editor.insertSnippet}
           onSendGif={(url) => void onSend(url)}
@@ -236,15 +237,11 @@ export function MessageComposer({
         />
       </div>
 
-      {snippetOpen && (
-        <ComposerSnippetModal
-          onCreate={(fileName, content, comment) =>
-            actions.uploadSnippet(fileName, content, comment)
-          }
-          onClose={() => setSnippetOpen(false)}
-        />
+      {activeModal === "snippet" && <ComposerSnippetModal onCreate={(f, c, n) => actions.uploadSnippet(f, c, n)} onClose={() => setActiveModal(null)} />}
+      {activeModal === "poll" && <QuickPollModal onCreate={onSend} onClose={() => setActiveModal(null)} />}
+      {(activeModal === "audio" || activeModal === "video") && (
+        <ClipRecorderModal initialKind={activeModal} onAttachClip={(file, caption) => { actions.addFiles([file]); if (caption) editor.insertSnippet(caption); }} onClose={() => setActiveModal(null)} />
       )}
-      {pollOpen && <QuickPollModal onCreate={onSend} onClose={() => setPollOpen(false)} />}
     </div>
   );
 }

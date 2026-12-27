@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AtSign, ChevronDown, Loader2, SendHorizontal, Slash, Smile } from "lucide-react";
+import { AtSign, ChevronDown, Loader2, Mic, SendHorizontal, Slash, Smile, Video } from "lucide-react";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
 import type { ComposerEnterBehavior } from "@/stores/slices/types";
 import { ComposerPlusMenu } from "./ComposerPlusMenu";
@@ -18,6 +18,7 @@ interface ComposerFooterBarProps {
   onPickFile: () => void;
   onOpenSnippet: () => void;
   onOpenPoll: () => void;
+  onRecordClip?: (kind: "audio" | "video") => void;
   onToggleToolbar: () => void;
   onInsert: (snippet: string) => void;
   onSendGif?: (url: string) => void;
@@ -35,6 +36,7 @@ export function ComposerFooterBar({
   onPickFile,
   onOpenSnippet,
   onOpenPoll,
+  onRecordClip,
   onToggleToolbar,
   onInsert,
   onSendGif,
@@ -180,6 +182,16 @@ export function ComposerFooterBar({
             <Slash className="h-2.5 w-2.5" />
           </span>
         </button>
+        {onRecordClip && (
+          <>
+            <button type="button" data-record-audio-btn="true" title="Record voice clip" onMouseDown={(e) => e.preventDefault()} onClick={() => onRecordClip("audio")} className="rounded p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]">
+              <Mic className="h-4 w-4" />
+            </button>
+            <button type="button" data-record-video-btn="true" title="Record video clip" onMouseDown={(e) => e.preventDefault()} onClick={() => onRecordClip("video")} className="rounded p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]">
+              <Video className="h-4 w-4" />
+            </button>
+          </>
+        )}
       </div>
 
       <div className="relative inline-flex items-center">

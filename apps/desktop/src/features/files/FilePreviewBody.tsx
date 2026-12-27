@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { AlertTriangle, FileAudio, FileText, Loader2 } from "lucide-react";
+import { AlertTriangle, FileText, Loader2 } from "lucide-react";
 import type { MessageFile } from "@/types";
 import type { PreviewFileKind } from "./fileKind";
+import { MediaClipPlayer } from "./MediaClipPlayer";
 import { ImageLightboxViewer } from "./ImageLightboxViewer";
 
 const DocxPreview = lazy(() => import("./DocxPreview").then((m) => ({ default: m.DocxPreview })));
@@ -73,20 +74,14 @@ export function FilePreviewBody({
       </Suspense>
     );
   }
-  if (kind === "audio" && blobUrl) {
+  if ((kind === "audio" || kind === "video") && blobUrl) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
-        <FileAudio className="h-12 w-12 text-[var(--sl-link)]" />
-        <p className="text-sm font-medium text-[var(--sl-text-primary)]">{file.title || file.name}</p>
-        <audio controls autoPlay={false} src={blobUrl} className="w-full max-w-md" />
-      </div>
-    );
-  }
-  if (kind === "video" && blobUrl) {
-    return (
-      <div className="flex h-full items-center justify-center bg-black p-4">
-        <video controls src={blobUrl} className="max-h-full max-w-full rounded" />
-      </div>
+      <MediaClipPlayer
+        kind={kind}
+        src={blobUrl}
+        title={file.title || file.name}
+        transcript={file.textPreview}
+      />
     );
   }
   if (kind === "word" && bytes) {

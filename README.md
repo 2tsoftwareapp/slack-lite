@@ -122,7 +122,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Image lightbox enhancements** (scroll/pinch zoom, drag pan, 90° rotation, double-click zoom, keyboard shortcuts `+`/`-`/`0`/`R`, and Copy Image to clipboard)
 - [x] **File details & actions** (slide-over File Details pane with metadata, comments/threads, share file to another channel, inline rename, and delete own files)
 - [x] **PDF viewer enhancements** (lazy-loaded PDF.js canvas viewer with in-PDF full-text search & match snippets, page jump, zoom `50%`–`300%`, and 90° rotation)
-- [ ] **Voice & Video Clips** (record mic audio or screen/camera clip from composer, 1x/1.5x/2x playback speed, transcripts)
+- [x] **Voice & Video Clips** (record mic audio, camera, or screen clip from composer with optional live speech-to-text transcript, plus `1x` / `1.5x` / `2x` playback speed & transcript viewer)
 
 ### 8. User Profiles, Status & Do Not Disturb (DND)
 - [x] Workspace user directory (`DirectoriesView`) & `@mention` user lookup
