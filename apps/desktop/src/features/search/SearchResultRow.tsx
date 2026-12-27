@@ -65,10 +65,7 @@ export function SearchResultRow({
       <p className="line-clamp-4 break-words whitespace-pre-wrap text-[var(--sl-text-secondary)]">
         {segments.map((seg, i) =>
           seg.match ? (
-            <mark
-              key={i}
-              className="rounded bg-[var(--sl-badge-bg)] px-0.5 text-[var(--sl-text-primary)]"
-            >
+            <mark key={i} className="sl-mark">
               {seg.text}
             </mark>
           ) : (

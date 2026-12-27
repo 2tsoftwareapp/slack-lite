@@ -137,7 +137,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Jump-to-message windowing (`get_messages_around`) with highlight flash
 - [x] Recent searches & scope tabs
 - [ ] **Full search modifier autocomplete & filter chips** (`from:@user`, `in:#channel`, `has:link`, `has:reaction`, `has:star`, `has:pin`, `before:`, `after:`, `on:`, `is:thread`, `is:saved`, `-exclude`)
-- [ ] **Unified search across Files, Channels, People & Canvases** + sort by Most relevant / Most recent
+- [x] **Unified search across Files, Channels, People & Canvases** + sort by Most relevant / Most recent
 - [ ] **In-channel Find (`⌘F`)** with match counter & Next/Prev jump
 - [ ] **Local archive export** (export channel or DM history to Markdown / JSON / CSV)
 

@@ -45,6 +45,8 @@ const TOKEN_VAR_MAP: Record<keyof ThemeTokens, string> = {
   dangerBorder: "--sl-danger-border",
   dangerText: "--sl-danger-text",
   dangerMuted: "--sl-danger-muted",
+  markBg: "--sl-mark-bg",
+  markText: "--sl-mark-text",
 };
 
 export function loadSavedThemeId(): ThemeId {

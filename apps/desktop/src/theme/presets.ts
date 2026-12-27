@@ -46,6 +46,8 @@ export interface ThemeTokens {
   dangerBorder: string;
   dangerText: string;
   dangerMuted: string;
+  markBg: string;
+  markText: string;
 }
 
 export interface ThemePreset {

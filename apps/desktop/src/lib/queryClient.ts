@@ -38,4 +38,5 @@ export const queryKeys = {
   userProfile: (workspaceId: string, userId: string) =>
     ["userProfile", workspaceId, userId] as const,
   userDnd: (workspaceId: string, userId: string) => ["userDnd", workspaceId, userId] as const,
+  workspaceFiles: (workspaceId: string) => ["workspaceFiles", workspaceId] as const,
 };

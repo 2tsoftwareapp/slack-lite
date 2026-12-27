@@ -49,6 +49,8 @@ export const LIGHT_THEME_PRESETS: readonly ThemePreset[] = [
       dangerBorder: "#E9A5B8",
       dangerText: "#9E1642",
       dangerMuted: "#7E324B",
+      markBg: "#FCE277",
+      markText: "#1D1C1D",
     },
   },
   {
@@ -99,6 +101,8 @@ export const LIGHT_THEME_PRESETS: readonly ThemePreset[] = [
       dangerBorder: "#E9A5B8",
       dangerText: "#9E1642",
       dangerMuted: "#7E324B",
+      markBg: "#FCE277",
+      markText: "#1D1C1D",
     },
   },
 ];
