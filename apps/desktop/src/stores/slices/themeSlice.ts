@@ -9,7 +9,24 @@ import {
 } from "@/lib/quickReactionsPrefs";
 import { getSavedSkinTone, saveSkinTone } from "@/lib/slackEmoji";
 import { tauriApi } from "@/services/tauri";
-import { applyTheme, loadSavedThemeId, type ThemeId } from "@/theme";
+import {
+  applyTheme,
+  applyUiZoom,
+  type ClockFormat,
+  getOsPrefersDark,
+  loadSavedClockFormat,
+  loadSavedCustomSidebarTheme,
+  loadSavedThemeId,
+  loadSavedThemeSyncMode,
+  loadSavedUiZoom,
+  resolveThemeForOs,
+  saveClockFormat,
+  saveCustomSidebarTheme,
+  saveThemeSyncMode,
+  type ThemeId,
+  type ThemeSyncMode,
+  UI_ZOOM_DEFAULT,
+} from "@/theme";
 import type { AppSliceCreator, ComposerEnterBehavior, MessageDensity, ThemeSlice } from "./types";
 
 const DENSITY_KEY = "slacklite:message-density";
@@ -25,8 +42,15 @@ function loadSavedEnterBehavior(): ComposerEnterBehavior {
   return window.localStorage.getItem(ENTER_BEHAVIOR_KEY) === "newline" ? "newline" : "send";
 }
 
+const initialSyncMode = loadSavedThemeSyncMode();
+const initialThemeId = resolveThemeForOs(initialSyncMode, loadSavedThemeId(), getOsPrefersDark());
+
 export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
-  themeId: loadSavedThemeId(),
+  themeId: initialThemeId,
+  themeSyncMode: initialSyncMode,
+  customSidebarTheme: loadSavedCustomSidebarTheme(),
+  uiZoom: loadSavedUiZoom(),
+  clockFormat: loadSavedClockFormat(),
   messageDensity: loadSavedDensity(),
   composerEnterBehavior: loadSavedEnterBehavior(),
   quickReactions: loadQuickReactions(),
@@ -35,8 +59,55 @@ export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
   customEmojisByWorkspace: {},
 
   setThemeId: (themeId: ThemeId) => {
-    const applied = applyTheme(themeId);
+    const applied = applyTheme(themeId, get().customSidebarTheme);
     set({ themeId: applied });
+  },
+
+  setThemeSyncMode: (themeSyncMode: ThemeSyncMode) => {
+    saveThemeSyncMode(themeSyncMode);
+    const nextTheme = resolveThemeForOs(themeSyncMode, get().themeId, getOsPrefersDark());
+    const applied = applyTheme(nextTheme, get().customSidebarTheme);
+    set({ themeSyncMode, themeId: applied });
+  },
+
+  syncThemeWithOs: (prefersDark: boolean) => {
+    if (get().themeSyncMode !== "system") return;
+    const nextTheme = resolveThemeForOs("system", get().themeId, prefersDark);
+    const applied = applyTheme(nextTheme, get().customSidebarTheme);
+    set({ themeId: applied });
+  },
+
+  setCustomSidebarTheme: (raw: string) => {
+    const trimmed = raw.trim();
+    saveCustomSidebarTheme(trimmed);
+    applyTheme(get().themeId, trimmed);
+    set({ customSidebarTheme: trimmed });
+  },
+
+  resetCustomSidebarTheme: () => {
+    saveCustomSidebarTheme("");
+    applyTheme(get().themeId, "");
+    set({ customSidebarTheme: "" });
+  },
+
+  setUiZoom: (pct: number) => {
+    const applied = applyUiZoom(pct);
+    set({ uiZoom: applied });
+  },
+
+  stepUiZoom: (delta: number) => {
+    const applied = applyUiZoom(get().uiZoom + delta);
+    set({ uiZoom: applied });
+  },
+
+  resetUiZoom: () => {
+    const applied = applyUiZoom(UI_ZOOM_DEFAULT);
+    set({ uiZoom: applied });
+  },
+
+  setClockFormat: (clockFormat: ClockFormat) => {
+    saveClockFormat(clockFormat);
+    set({ clockFormat });
   },
 
   setMessageDensity: (messageDensity: MessageDensity) => {

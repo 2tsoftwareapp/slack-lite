@@ -1,15 +1,21 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { type ClockFormat, loadSavedClockFormat } from "@/theme/displayPrefs";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatSlackTs(ts: string): string {
+export function formatSlackTs(ts: string, clockFormat?: ClockFormat): string {
   const sec = Number.parseFloat(ts);
   if (!Number.isFinite(sec)) return "";
   const date = new Date(sec * 1000);
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const format = clockFormat ?? loadSavedClockFormat();
+  return date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: format === "12h",
+  });
 }
 
 export function formatSlackDate(ts: string): string {

@@ -2,8 +2,25 @@ export const settingsSections = [
   {
     id: "appearance",
     title: "Appearance & Display",
-    description: "Personalize your theme, message layout, language, and accessibility.",
-    keywords: ["color", "dark mode", "density", "cozy", "compact", "contrast", "motion"],
+    description:
+      "Personalize your theme, zoom, clock format, message layout, language, and accessibility.",
+    keywords: [
+      "color",
+      "dark mode",
+      "os sync",
+      "auto",
+      "zoom",
+      "clock",
+      "12h",
+      "24h",
+      "hex",
+      "sidebar",
+      "density",
+      "cozy",
+      "compact",
+      "contrast",
+      "motion",
+    ],
   },
   {
     id: "notifications",

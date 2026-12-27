@@ -3,6 +3,7 @@ import { useKeyBindings } from "@/hooks/useKeyListener";
 import { createNumberShortcutBindings, KEYS, type KeyBinding } from "@/lib/keyboard";
 import { findNextUnreadChannelId } from "@/lib/keyboard/powerShortcuts";
 import { useAppStore } from "@/stores/useAppStore";
+import { UI_ZOOM_STEP } from "@/theme";
 
 export function useGlobalShortcuts(): void {
   const {
@@ -28,6 +29,8 @@ export function useGlobalShortcuts(): void {
     selectWorkspace,
     selectChannel,
     loadConversations,
+    stepUiZoom,
+    resetUiZoom,
   } = useAppStore();
 
   const bindings = useMemo<KeyBinding[]>(() => {
@@ -179,6 +182,31 @@ export function useGlobalShortcuts(): void {
           else if (activeWorkspaceId) void loadConversations(activeWorkspaceId, true);
         },
       },
+      // UI zoom controls: Cmd/Ctrl + '+', '=', '-', '0'
+      {
+        key: "=",
+        mod: true,
+        allowInInput: true,
+        handler: () => stepUiZoom(UI_ZOOM_STEP),
+      },
+      {
+        key: "+",
+        mod: true,
+        allowInInput: true,
+        handler: () => stepUiZoom(UI_ZOOM_STEP),
+      },
+      {
+        key: "-",
+        mod: true,
+        allowInInput: true,
+        handler: () => stepUiZoom(-UI_ZOOM_STEP),
+      },
+      {
+        key: "0",
+        mod: true,
+        allowInInput: true,
+        handler: () => resetUiZoom(),
+      },
       ...workspaceHotkeys,
     ];
   }, [
@@ -193,6 +221,7 @@ export function useGlobalShortcuts(): void {
     markChannelRead,
     navBack,
     navForward,
+    resetUiZoom,
     searchInlineOpen,
     searchOpen,
     selectChannel,
@@ -202,6 +231,7 @@ export function useGlobalShortcuts(): void {
     setRailView,
     setSearchInlineOpen,
     setSearchOpen,
+    stepUiZoom,
     toggleSidebar,
     workspaces,
   ]);

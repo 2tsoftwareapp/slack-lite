@@ -3,7 +3,7 @@ import type {} from "zustand/middleware/immer";
 import type { AsyncState } from "@/lib/asyncState";
 import type { QuickReactionSlotIndex, QuickReactionTuple } from "@/lib/quickReactionsPrefs";
 import type { SearchScope } from "@/lib/searchHits";
-import type { ThemeId } from "@/theme";
+import type { ClockFormat, ThemeId, ThemeSyncMode } from "@/theme";
 import type {
   BrowserId,
   BrowserProfile,
@@ -145,6 +145,10 @@ export type ComposerEnterBehavior = "send" | "newline";
 
 export interface ThemeSlice {
   themeId: ThemeId;
+  themeSyncMode: ThemeSyncMode;
+  customSidebarTheme: string;
+  uiZoom: number;
+  clockFormat: ClockFormat;
   messageDensity: MessageDensity;
   composerEnterBehavior: ComposerEnterBehavior;
   quickReactions: QuickReactionTuple;
@@ -152,6 +156,14 @@ export interface ThemeSlice {
   defaultSkinTone: number;
   customEmojisByWorkspace: Record<string, Record<string, string>>;
   setThemeId: (themeId: ThemeId) => void;
+  setThemeSyncMode: (mode: ThemeSyncMode) => void;
+  syncThemeWithOs: (prefersDark: boolean) => void;
+  setCustomSidebarTheme: (raw: string) => void;
+  resetCustomSidebarTheme: () => void;
+  setUiZoom: (pct: number) => void;
+  stepUiZoom: (delta: number) => void;
+  resetUiZoom: () => void;
+  setClockFormat: (format: ClockFormat) => void;
   setMessageDensity: (density: MessageDensity) => void;
   setComposerEnterBehavior: (behavior: ComposerEnterBehavior) => void;
   setQuickReactionSlot: (index: QuickReactionSlotIndex, shortcode: string) => void;

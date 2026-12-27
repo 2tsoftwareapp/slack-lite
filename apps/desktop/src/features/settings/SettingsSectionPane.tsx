@@ -5,6 +5,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { ComposerSettingsCard } from "./ComposerSettingsCard";
 import { ConnectedWorkspacesCard } from "./ConnectedWorkspacesCard";
 import { CustomEmojiSettingsCard } from "./CustomEmojiSettingsCard";
+import { DisplayControlsCard } from "./DisplayControlsCard";
 import { LanguageSettingsCard } from "./LanguageSettingsCard";
 import { MessageDisplayCard } from "./MessageDisplayCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
@@ -24,7 +25,13 @@ function AppearanceThemePicker() {
 }
 
 const cardsBySection = {
-  appearance: [AppearanceThemePicker, MessageDisplayCard, LanguageSettingsCard, A11ySettingsCard],
+  appearance: [
+    AppearanceThemePicker,
+    DisplayControlsCard,
+    MessageDisplayCard,
+    LanguageSettingsCard,
+    A11ySettingsCard,
+  ],
   notifications: [NotificationSettingsCard, TraySettingsCard],
   messages: [
     ComposerSettingsCard,

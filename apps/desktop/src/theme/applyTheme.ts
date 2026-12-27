@@ -1,3 +1,4 @@
+import { loadSavedCustomSidebarTheme, parseSlackSidebarTheme } from "./displayPrefs";
 import { DEFAULT_THEME_ID, getThemePreset, type ThemeId, type ThemeTokens } from "./presets";
 
 const THEME_STORAGE_KEY = "slacklite:theme";
@@ -66,8 +67,14 @@ export function loadSavedThemeId(): ThemeId {
   }
 }
 
-export function applyTheme(themeId: ThemeId): ThemeId {
+export function applyTheme(themeId: ThemeId, customSidebarRaw?: string): ThemeId {
   const preset = getThemePreset(themeId);
+  const sidebarOverrides = parseSlackSidebarTheme(
+    customSidebarRaw !== undefined ? customSidebarRaw : loadSavedCustomSidebarTheme(),
+  );
+  const mergedTokens: ThemeTokens = sidebarOverrides
+    ? { ...preset.tokens, ...sidebarOverrides }
+    : preset.tokens;
   if (typeof document !== "undefined") {
     const root = document.documentElement;
     root.dataset.theme = preset.id;
@@ -75,7 +82,7 @@ export function applyTheme(themeId: ThemeId): ThemeId {
     for (const [key, cssVar] of Object.entries(TOKEN_VAR_MAP) as Array<
       [keyof ThemeTokens, string]
     >) {
-      root.style.setProperty(cssVar, preset.tokens[key]);
+      root.style.setProperty(cssVar, mergedTokens[key]);
     }
   }
   if (typeof window !== "undefined") {

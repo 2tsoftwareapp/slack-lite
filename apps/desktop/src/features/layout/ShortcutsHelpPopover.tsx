@@ -18,6 +18,7 @@ const SHORTCUT_ITEMS = [
   { label: "Edit last message (empty box)", combo: { key: KEYS.ARROW_UP } },
   { label: "Switch workspace 1–9", combo: { key: "1", mod: true } },
   { label: "Preferences & themes", combo: { key: KEYS.COMMA, mod: true } },
+  { label: "UI zoom in / out / reset", combo: { key: "+", mod: true }, suffix: " / - / 0" },
   { label: "Resource monitor", combo: { key: KEYS.M, mod: true, shift: true } },
   { label: "Refresh current channel", combo: { key: KEYS.R, mod: true, shift: true } },
 ];
