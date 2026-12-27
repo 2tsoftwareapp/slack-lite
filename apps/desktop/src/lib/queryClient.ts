@@ -35,4 +35,6 @@ export const queryKeys = {
   customEmojis: (workspaceId: string) => ["customEmojis", workspaceId] as const,
   fileDetails: (workspaceId: string, fileId: string) =>
     ["fileDetails", workspaceId, fileId] as const,
+  userProfile: (workspaceId: string, userId: string) =>
+    ["userProfile", workspaceId, userId] as const,
 };

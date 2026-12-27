@@ -58,6 +58,31 @@ export interface WorkspaceUser {
   isBot: boolean;
 }
 
+export interface UserProfileField {
+  label: string;
+  value: string;
+}
+
+export interface UserProfileDetails {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  realName: string | null;
+  title: string | null;
+  pronouns: string | null;
+  statusText: string | null;
+  statusEmoji: string | null;
+  email: string | null;
+  phone: string | null;
+  tz: string | null;
+  tzLabel: string | null;
+  tzOffset: number | null;
+  avatarUrl: string | null;
+  isBot: boolean;
+  isAdmin: boolean;
+  customFields: UserProfileField[];
+}
+
 export type CommandErrorCode =
   | "consent_required"
   | "browser_not_found"

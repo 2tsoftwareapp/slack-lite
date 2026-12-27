@@ -43,6 +43,8 @@ export type {
   UploadedFileResult,
   UserDndInfo,
   UserGroup,
+  UserProfileDetails,
+  UserProfileField,
   Workspace,
   WorkspaceFileItem,
   WorkspaceUser,

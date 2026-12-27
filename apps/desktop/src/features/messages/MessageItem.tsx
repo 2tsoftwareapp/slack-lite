@@ -2,6 +2,7 @@ import { memo, useState } from "react";
 import { useAppStore } from "@/stores/useAppStore";
 import { extractDirectGifUrl, stripDirectGifUrl } from "@/lib/gifSearch";
 import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
+import { openProfileFromElement } from "@/lib/userProfileStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { SlackMessageText } from "./SlackMessageText";
 import { MessageAttachments } from "./MessageAttachments";
@@ -84,6 +85,8 @@ export const MessageItem = memo(function MessageItem({
   const pollEmojis = quickPoll ? new Set<string>(quickPoll.options.map((o) => o.emojiName)) : null;
   const visibleReactions = pollEmojis ? message.reactions.filter((r) => !pollEmojis.has(r.name)) : message.reactions;
 
+  const openProfile = (el: HTMLElement) => openProfileFromElement(message.workspaceId, message.userId, el, displayName, message.avatarUrl);
+
   const handleCopy = () => {
     void navigator.clipboard?.writeText(message.text).then(() => {
       setCopied(true);
@@ -162,31 +165,23 @@ export const MessageItem = memo(function MessageItem({
               {formatSlackTs(message.ts)}
             </span>
           </div>
-        ) : message.avatarUrl ? (
-          <img
-            src={message.avatarUrl}
-            alt={displayName}
-            loading="lazy"
-            className="mt-0.5 h-9 w-9 shrink-0 rounded-lg object-cover"
-          />
         ) : (
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">
-            {initialsFrom(displayName)}
-          </div>
+          <button type="button" disabled={!message.userId} data-msg-avatar-btn={message.userId ?? undefined} onClick={(e) => { e.stopPropagation(); openProfile(e.currentTarget); }} className="mt-0.5 shrink-0 rounded-lg hover:opacity-90 disabled:cursor-default disabled:hover:opacity-100">
+            {message.avatarUrl ? (
+              <img src={message.avatarUrl} alt={displayName} loading="lazy" className="h-9 w-9 rounded-lg object-cover" />
+            ) : (
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">{initialsFrom(displayName)}</div>
+            )}
+          </button>
         )}
 
         <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
           {!isCompactMode && !compact && (
             <div className="flex items-baseline gap-2">
-              <span className="text-[15px] font-bold leading-snug text-[var(--sl-text-primary)]">
+              <button type="button" disabled={!message.userId} data-msg-author-btn={message.userId ?? undefined} onClick={(e) => { e.stopPropagation(); openProfile(e.currentTarget); }} className="text-left text-[15px] font-bold leading-snug text-[var(--sl-text-primary)] hover:underline disabled:cursor-default disabled:no-underline">
                 {displayName}
-              </span>
-              <time
-                title={fullTimestamp}
-                className="text-[12px] text-[var(--sl-text-muted)] hover:underline"
-              >
-                {formatSlackTs(message.ts)}
-              </time>
+              </button>
+              <time title={fullTimestamp} className="text-[12px] text-[var(--sl-text-muted)] hover:underline">{formatSlackTs(message.ts)}</time>
             </div>
           )}
 
@@ -199,12 +194,9 @@ export const MessageItem = memo(function MessageItem({
           ) : (
             <div>
               {isCompactMode && (
-                <span
-                  className="mr-1.5 text-[14px] font-bold"
-                  style={{ color: isOwn ? "var(--sl-presence-warn)" : "var(--sl-link)" }}
-                >
+                <button type="button" disabled={!message.userId} data-msg-author-btn={message.userId ?? undefined} onClick={(e) => { e.stopPropagation(); openProfile(e.currentTarget); }} className="mr-1.5 text-[14px] font-bold hover:underline disabled:cursor-default disabled:no-underline" style={{ color: isOwn ? "var(--sl-presence-warn)" : "var(--sl-link)" }}>
                   {displayName}
-                </span>
+                </button>
               )}
               {quickPoll ? (
                 <QuickPollCard poll={quickPoll} authorName={displayName} reactions={message.reactions} ownUserId={ownUserId} onVote={(emoji) => onAddReaction(message.ts, emoji)} />

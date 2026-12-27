@@ -4,6 +4,7 @@ import { fileActionsApi } from "./tauri/fileActionsApi";
 import { sectionsApi } from "./tauri/sectionsApi";
 import { sessionApi } from "./tauri/sessionApi";
 import { slackApi } from "./tauri/slackApi";
+import { userProfileApi } from "./tauri/userProfileApi";
 
 export { normalizeCommandError } from "./tauri/invoke";
 
@@ -15,4 +16,5 @@ export const tauriApi = {
   ...sectionsApi,
   ...customEmojiApi,
   ...fileActionsApi,
+  ...userProfileApi,
 };

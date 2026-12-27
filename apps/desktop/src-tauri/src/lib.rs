@@ -146,6 +146,7 @@ pub fn run() {
             commands::file_actions::share_file_to_channel,
             commands::file_actions::rename_file,
             commands::file_actions::delete_file,
+            commands::user_profile::get_user_profile,
             commands::reminders::snooze_reminder,
             commands::slash::execute_slash_command,
             commands::scheduled::list_scheduled_messages,

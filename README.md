@@ -127,7 +127,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 ### 8. User Profiles, Status & Do Not Disturb (DND)
 - [x] Workspace user directory (`DirectoriesView`) & `@mention` user lookup
 - [x] DND indicator when messaging paused users (`get_user_dnd`)
-- [ ] **Interactive User Profile Popover & Drawer** (click any avatar/name → title, local time/timezone, status, email/phone, custom fields, quick DM / Copy member ID)
+- [x] **Interactive User Profile Popover & Drawer** (click any avatar/name → title, pronouns, live local time/timezone, status, email/phone, custom fields, quick DM & Copy member ID)
 - [ ] **Set & clear custom Status** (emoji + text + auto-expiration presets: 30m, 1h, 4h, Today, This week, Custom)
 - [ ] **Do Not Disturb (DND) controls** (Pause notifications for 30m / 1h / 2h / Until tomorrow + recurring working-hours schedule)
 - [ ] **Edit own profile** (display name, title, pronouns, timezone, avatar upload)

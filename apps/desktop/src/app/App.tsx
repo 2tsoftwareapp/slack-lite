@@ -9,6 +9,7 @@ import { SplitChannelPane } from "@/features/messages/SplitChannelPane";
 import { ThreadPanel } from "@/features/threads/ThreadPanel";
 import { BrowseChannelsModal } from "@/features/sidebar-views/BrowseChannelsModal";
 import { NewDmModal } from "@/features/sidebar-views/NewDmModal";
+import { UserProfileHost } from "@/features/profile/UserProfileHost";
 import { useAppLifecycle } from "./useAppLifecycle";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 
@@ -123,6 +124,7 @@ export function App() {
 
       <BrowseChannelsModal />
       <NewDmModal />
+      <UserProfileHost />
     </div>
   );
 }
