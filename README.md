@@ -146,7 +146,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Global notification modes (`All messages` / `DMs & mentions` / `Off`) and sound toggle
 - [x] Cross-platform app manifests & icons (`.icns`, `.ico`, Linux PNGs, `Info.plist`, `site.webmanifest`)
 - [x] **Click notification to jump** directly to that workspace, channel, and message (clickable in-app notification toasts + native OS & Web Notification click-to-focus/jump)
-- [ ] **Custom notification keywords** (`"My Keywords"` alert trigger in any channel)
+- [x] **Custom notification keywords** (`"My Keywords"` alert trigger in any unmuted channel, case- and accent-insensitive whole-word/phrase matching persisted per workspace)
 - [ ] **System Tray / Menu Bar icon** with unread dot/count, quick status/DND toggle, and minimize-to-tray on close
 - [ ] **Dock / Taskbar unread badge count** (macOS Dock, Windows Taskbar overlay, Linux launcher)
 - [ ] **Launch at login** & start minimized in background
@@ -183,7 +183,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | --- | --- | --- | --- | --- |
 | **Phase 1** | ✅ **Done** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, SQLite offline outbox queue |
 | **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + window drag-and-drop, ✅ Optimistic delivery, ✅ Jump to date, ✅ Rich link unfurls, ✅ Edit tooltip & system banners, ✅ Composer Enter behavior, ✅ Quick Polls, ✅ Thread broadcast (`reply_broadcast`), ✅ Follow/Unfollow thread notifications, ✅ Who-reacted tooltip & modal; remaining: `↑` edit-last-message |
-| **Phase 3** | 🚧 **In Progress** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ Interactive User Profile popover/drawer, ✅ Set/Clear custom Status UI, ✅ DND snooze & working-hours schedule, ✅ Edit own profile, ✅ clickable notification deep-jump; remaining: `"My Keywords"` triggers |
+| **Phase 3** | ✅ **Done** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ Interactive User Profile popover/drawer, ✅ Set/Clear custom Status UI, ✅ DND snooze & working-hours schedule, ✅ Edit own profile, ✅ clickable notification deep-jump, ✅ `"My Keywords"` triggers |
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | ✅ **Done** | **P1** | **Reminders, Later & Power Search** | ✅ Full Reminders (`/remind` + message menu), ✅ synced Later (`In Progress`/`Archived`/`Completed`), ✅ unified search across Files/Channels/People/Canvases, ✅ search modifier autocomplete & filter chips, ✅ in-channel `⌘F`, ✅ local archive export (Markdown/JSON/CSV), ✅ multi-file gallery carousel, image lightbox, file details & PDF.js search |
 | **Phase 6** | 📋 **Planned** | **P2** | **System Tray, Native OS & Distribution** | Menu bar / system tray with unread badge, Dock/Taskbar badge, minimize-to-tray, launch-at-login, `slack://` protocol handler, signed `.dmg`/`.msi`/`.AppImage` CI releases + `tauri-plugin-updater` |

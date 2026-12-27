@@ -85,16 +85,18 @@ export function shouldDeliverChannelNotification(params: {
   isMuted: boolean;
   isDm: boolean;
   mentionsSelf: boolean;
+  matchesKeyword?: boolean;
   threadFollow?: "following" | "unfollowed" | null;
   dndQuiet?: boolean;
 }): boolean {
-  const { globalMode, override, isMuted, isDm, mentionsSelf, threadFollow } = params;
+  const { globalMode, override, isMuted, isDm, mentionsSelf, matchesKeyword = false, threadFollow } =
+    params;
   const dndQuiet = params.dndQuiet ?? isDndScheduleQuietNow(loadDndSchedule());
   if (globalMode === "off" || isMuted || dndQuiet) return false;
   if (threadFollow === "unfollowed") return false;
   if (threadFollow === "following") return true;
   if (override === "nothing") return false;
   if (override === "all") return true;
-  if (override === "mentions") return isDm || mentionsSelf;
-  return globalMode === "all" ? true : isDm || mentionsSelf;
+  if (override === "mentions") return isDm || mentionsSelf || matchesKeyword;
+  return globalMode === "all" ? true : isDm || mentionsSelf || matchesKeyword;
 }

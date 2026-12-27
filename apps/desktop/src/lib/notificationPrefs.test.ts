@@ -61,4 +61,29 @@ describe("shouldDeliverChannelNotification", () => {
       }),
     ).toBe(false);
   });
+
+  it("delivers keyword alerts in mentions_and_dms mode while respecting mute and nothing overrides", () => {
+    expect(
+      shouldDeliverChannelNotification({
+        globalMode: "mentions_and_dms",
+        override: "default",
+        isMuted: false,
+        isDm: false,
+        mentionsSelf: false,
+        matchesKeyword: true,
+        dndQuiet: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldDeliverChannelNotification({
+        globalMode: "mentions_and_dms",
+        override: "nothing",
+        isMuted: false,
+        isDm: false,
+        mentionsSelf: false,
+        matchesKeyword: true,
+        dndQuiet: false,
+      }),
+    ).toBe(false);
+  });
 });

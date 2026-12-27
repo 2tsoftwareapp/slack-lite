@@ -10,6 +10,10 @@ import {
   dispatchClickableNotification,
   jumpToNotificationTarget,
 } from "@/lib/notificationJump";
+import {
+  loadNotificationKeywords,
+  matchNotificationKeyword,
+} from "@/lib/notificationKeywords";
 import { useThreadFollowStore } from "@/lib/threadFollowStore";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { mergeWithPendingOptimistic } from "@/stores/slices/optimisticMessage";
@@ -174,6 +178,7 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
       const conv = state.conversations.find((c) => c.id === event.channelId);
       const isDm = conv?.conversationType === "im" || conv?.conversationType === "mpim";
       const mentionsSelf = Boolean(ws?.userId && event.text.includes(`<@${ws.userId}`));
+      const matchedKeyword = matchNotificationKeyword(event.text, loadNotificationKeywords(wsId));
       const threadFollow = event.threadTs
         ? useThreadFollowStore.getState().getOverride(wsId, event.channelId, event.threadTs)
         : null;
@@ -184,6 +189,7 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
           isMuted: muted.has(event.channelId),
           isDm,
           mentionsSelf,
+          matchesKeyword: Boolean(matchedKeyword),
           threadFollow,
         })
       ) {
@@ -191,10 +197,13 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
       }
 
       const channelLabel = conv ? formatConversationName(conv) : "Slack Lite";
+      const subtitle = matchedKeyword
+        ? `Keyword "${matchedKeyword}"${ws?.name ? ` · ${ws.name}` : ""}`
+        : (ws?.name ?? null);
       dispatchClickableNotification({
         title: channelLabel,
         body: summarizeRealtimeText(event.text),
-        subtitle: ws?.name ?? null,
+        subtitle,
         sound: prefs.sound,
         target: {
           workspaceId: wsId,

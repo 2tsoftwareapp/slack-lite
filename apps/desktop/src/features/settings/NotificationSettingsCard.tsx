@@ -9,6 +9,7 @@ import { useNotificationToastStore } from "@/lib/notificationJump";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { DndSettingsCard } from "./DndSettingsCard";
+import { NotificationKeywordsCard } from "./NotificationKeywordsCard";
 
 const MODES: ReadonlyArray<{ id: NotificationMode; label: string }> = [
   { id: "all", label: "All messages" },
@@ -136,6 +137,7 @@ export function NotificationSettingsCard() {
         <p className="mt-2 text-[11px] text-[var(--sl-link)]">{testStatus}</p>
       )}
 
+      <NotificationKeywordsCard />
       <DndSettingsCard />
     </section>
   );

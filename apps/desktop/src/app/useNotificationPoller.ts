@@ -12,6 +12,10 @@ import {
   dispatchClickableNotification,
   jumpToNotificationTarget,
 } from "@/lib/notificationJump";
+import {
+  loadNotificationKeywords,
+  matchNotificationKeyword,
+} from "@/lib/notificationKeywords";
 import type { Conversation } from "@/types";
 
 const POLL_INTERVAL_MS = 15_000;
@@ -120,19 +124,29 @@ export function useNotificationPoller(): void {
             if (isFocused) continue;
           }
 
-          if (!shouldNotifyConversation(conv, prev, wsId, prefs.mode, muted.has(conv.id))) continue;
+          const keywords = loadNotificationKeywords(wsId);
+          const baseShouldNotify = shouldNotifyConversation(
+            conv,
+            prev,
+            wsId,
+            prefs.mode,
+            muted.has(conv.id),
+          );
+          if (!baseShouldNotify && (keywords.length === 0 || muted.has(conv.id))) continue;
 
           // Fetch the latest message to get sender + body preview
           let sender = formatConversationName(conv);
           let body = "New message";
           let latestTs: string | null = conv.lastMessageTs;
           let latestThreadTs: string | null = null;
+          let rawText = "";
           try {
             const page = await tauriApi.getMessages(wsId, conv.id, { limit: 1 });
             const latest = page.messages[page.messages.length - 1];
             if (latest) {
               if (ownUserId && latest.userId === ownUserId) continue;
               sender = latest.userName || sender;
+              rawText = latest.text;
               body = summarizeText(latest.text);
               latestTs = latest.ts;
               latestThreadTs = latest.threadTs;
@@ -141,10 +155,27 @@ export function useNotificationPoller(): void {
             // Fall back to channel title if preview fetch fails
           }
 
+          const matchedKeyword = matchNotificationKeyword(rawText, keywords);
           const isDm = conv.conversationType === "im" || conv.conversationType === "mpim";
+          if (
+            !baseShouldNotify &&
+            !shouldDeliverChannelNotification({
+              globalMode: prefs.mode,
+              override: getChannelNotificationOverride(wsId, conv.id),
+              isMuted: muted.has(conv.id),
+              isDm,
+              mentionsSelf: false,
+              matchesKeyword: Boolean(matchedKeyword),
+            })
+          ) {
+            continue;
+          }
+
           const title = isDm ? sender : `#${conv.name}`;
           const formattedBody = isDm ? body : `${sender}: ${body}`;
-          const subtitle = ws?.name ?? "SlackLite";
+          const subtitle = matchedKeyword
+            ? `Keyword "${matchedKeyword}"${ws?.name ? ` · ${ws.name}` : ""}`
+            : (ws?.name ?? "SlackLite");
 
           const latestPrefs = getNotificationPrefs();
           if (latestPrefs.mode === "off") continue;
