@@ -153,6 +153,7 @@ pub async fn update_tray_state(
     unread_count: u32,
     has_unreads: bool,
     dnd_active: bool,
+    show_dock_badge: Option<bool>,
 ) -> AppResult<()> {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let tooltip = format_tray_tooltip(unread_count, has_unreads, dnd_active);
@@ -163,6 +164,7 @@ pub async fn update_tray_state(
             let _ = tray.set_title(if title.is_empty() { None } else { Some(title) });
         }
     }
+    crate::badge::apply_dock_badge(&app, unread_count, has_unreads, show_dock_badge.unwrap_or(true));
     Ok(())
 }
 

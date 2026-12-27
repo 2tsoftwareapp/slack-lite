@@ -2,10 +2,11 @@ import type { Conversation } from "@/types";
 
 export interface TrayPrefs {
   minimizeToTray: boolean;
+  showDockBadge: boolean;
 }
 
 const TRAY_PREFS_KEY = "slacklite:tray-prefs";
-const DEFAULT_TRAY_PREFS: TrayPrefs = { minimizeToTray: true };
+const DEFAULT_TRAY_PREFS: TrayPrefs = { minimizeToTray: true, showDockBadge: true };
 
 export function loadTrayPrefs(): TrayPrefs {
   if (typeof window === "undefined") return DEFAULT_TRAY_PREFS;
@@ -18,6 +19,10 @@ export function loadTrayPrefs(): TrayPrefs {
         typeof parsed.minimizeToTray === "boolean"
           ? parsed.minimizeToTray
           : DEFAULT_TRAY_PREFS.minimizeToTray,
+      showDockBadge:
+        typeof parsed.showDockBadge === "boolean"
+          ? parsed.showDockBadge
+          : DEFAULT_TRAY_PREFS.showDockBadge,
     };
   } catch {
     return DEFAULT_TRAY_PREFS;
@@ -31,6 +36,17 @@ export function saveTrayPrefs(prefs: TrayPrefs): void {
   } catch {
     // Ignore storage errors.
   }
+}
+
+export function formatWindowBadgeTitle(
+  unreadCount: number,
+  hasUnreads: boolean,
+  showDockBadge: boolean,
+): string {
+  if (!showDockBadge) return "Slack Lite";
+  if (unreadCount > 0) return `(${unreadCount > 99 ? "99+" : unreadCount}) Slack Lite`;
+  if (hasUnreads) return "• Slack Lite";
+  return "Slack Lite";
 }
 
 export function computeTrayUnreadSummary(

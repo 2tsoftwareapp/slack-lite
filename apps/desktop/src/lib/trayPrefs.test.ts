@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Conversation } from "@/types";
-import { computeTrayUnreadSummary } from "./trayPrefs";
+import { computeTrayUnreadSummary, formatWindowBadgeTitle } from "./trayPrefs";
 
 const makeConv = (id: string, overrides: Partial<Conversation> = {}): Conversation => ({
   id,
@@ -41,5 +41,12 @@ describe("trayPrefs", () => {
       unreadCount: 0,
       hasUnreads: false,
     });
+  });
+
+  test("formats document window title badge with 99+ cap and toggle suppression", () => {
+    expect(formatWindowBadgeTitle(3, true, true)).toBe("(3) Slack Lite");
+    expect(formatWindowBadgeTitle(140, true, true)).toBe("(99+) Slack Lite");
+    expect(formatWindowBadgeTitle(0, true, true)).toBe("• Slack Lite");
+    expect(formatWindowBadgeTitle(5, true, false)).toBe("Slack Lite");
   });
 });

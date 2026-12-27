@@ -132,10 +132,15 @@ export const extrasApi = {
 
   focusMainWindow: () => invokeRust<void>("focus_main_window", undefined, { silent: true }),
 
-  updateTrayState: (unreadCount: number, hasUnreads: boolean, dndActive: boolean) =>
+  updateTrayState: (
+    unreadCount: number,
+    hasUnreads: boolean,
+    dndActive: boolean,
+    showDockBadge = true,
+  ) =>
     invokeRust<void>(
       "update_tray_state",
-      { unreadCount, hasUnreads, dndActive },
+      { unreadCount, hasUnreads, dndActive, showDockBadge },
       { silent: true },
     ),
 
