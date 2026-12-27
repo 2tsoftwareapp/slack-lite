@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Clock, Copy, Loader2, Mail, MessageSquare, Phone, Shield, X } from "lucide-react";
+import { Check, Clock, Copy, Loader2, Mail, MessageSquare, Pencil, Phone, Shield, X } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
@@ -11,6 +11,7 @@ import { useFullEmojiReady } from "@/lib/slackEmoji";
 import { useUserProfileStore } from "@/lib/userProfileStore";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
+import { EditProfileModal } from "./EditProfileModal";
 import {
   formatProfileStatus,
   formatUserLocalTime,
@@ -33,10 +34,15 @@ export function UserProfileDrawer({
 }: UserProfileDrawerProps) {
   const close = useUserProfileStore((s) => s.close);
   const openDmWithUser = useAppStore((s) => s.openDmWithUser);
+  const ownUserId = useAppStore(
+    (s) => s.workspaces.find((w) => w.id === workspaceId)?.userId ?? null,
+  );
   const presence = useRealtimeStore((s) => s.presenceByUser[userId] ?? "away");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const isOwnProfile = Boolean(ownUserId && ownUserId === userId);
 
-  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: close });
+  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, enabled: !editing, handler: close });
 
   const profileQuery = useQuery({
     queryKey: queryKeys.userProfile(workspaceId, userId),
@@ -121,18 +127,30 @@ export function UserProfileDrawer({
           </div>
 
           <div className="flex gap-2">
-            <button
-              type="button"
-              data-profile-drawer-dm="true"
-              onClick={() => {
-                close();
-                void openDmWithUser(userId);
-              }}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-3 py-1.5 font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              Message
-            </button>
+            {isOwnProfile ? (
+              <button
+                type="button"
+                data-profile-edit-btn="true"
+                onClick={() => setEditing(true)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-3 py-1.5 font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit profile
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-profile-drawer-dm="true"
+                onClick={() => {
+                  close();
+                  void openDmWithUser(userId);
+                }}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-3 py-1.5 font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                Message
+              </button>
+            )}
             <button
               type="button"
               data-profile-drawer-copy-id="true"
@@ -210,6 +228,15 @@ export function UserProfileDrawer({
           )}
         </div>
       </aside>
+      {editing && (
+        <EditProfileModal
+          workspaceId={workspaceId}
+          userId={userId}
+          profile={profile}
+          fallbackName={fallbackName}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 

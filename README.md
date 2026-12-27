@@ -130,7 +130,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] **Interactive User Profile Popover & Drawer** (click any avatar/name → title, pronouns, live local time/timezone, status, email/phone, custom fields, quick DM & Copy member ID)
 - [x] **Set & clear custom Status** (rail Status button + dialog with emoji picker, text, suggestions, auto-expiration presets: 30m, 1h, 4h, Today, This week, Custom, and Clear status)
 - [x] **Do Not Disturb (DND) controls** (Pause notifications for 30m / 1h / 2h / Until tomorrow + Resume + recurring working-hours notification schedule)
-- [ ] **Edit own profile** (display name, title, pronouns, timezone, avatar upload)
+- [x] **Edit own profile** (edit display name, title, pronouns, searchable timezone dropdown, and avatar photo upload via `users.profile.set` & `users.setPhoto`)
 
 ### 9. Search & Local Archive
 - [x] Instant local SQLite FTS5 accent-insensitive search (>90-day history) merged with live Slack `search.messages`

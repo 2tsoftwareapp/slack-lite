@@ -1,10 +1,35 @@
-use serde_json::Value;
+use serde_json::{json, Value};
 use tauri::State;
 
 use crate::commands::channel_admin::build_client;
 use crate::error::{AppError, AppResult};
 use crate::models_extras::{UserProfileDetails, UserProfileField};
+use crate::slack::multipart::MultipartFile;
 use crate::state::AppState;
+
+const MAX_AVATAR_BYTES: usize = 5 * 1024 * 1024;
+
+pub fn validate_profile_update(
+    display_name: &str,
+    title: &str,
+    pronouns: &str,
+) -> AppResult<(String, String, String)> {
+    let dn = display_name.trim();
+    let t = title.trim();
+    let p = pronouns.trim();
+    if dn.is_empty() || dn.len() > 80 {
+        return Err(AppError::Internal(
+            "Display name must be between 1 and 80 characters.".into(),
+        ));
+    }
+    if t.len() > 120 {
+        return Err(AppError::Internal("Title must be 120 characters or fewer.".into()));
+    }
+    if p.len() > 50 {
+        return Err(AppError::Internal("Pronouns must be 50 characters or fewer.".into()));
+    }
+    Ok((dn.to_string(), t.to_string(), p.to_string()))
+}
 
 fn opt_str(val: Option<&Value>) -> Option<String> {
     val.and_then(Value::as_str)
@@ -73,6 +98,66 @@ pub async fn get_user_profile(
     parse_user_profile(&data)
 }
 
+#[tauri::command]
+pub async fn update_user_profile(
+    workspace_id: String,
+    display_name: String,
+    title: String,
+    pronouns: String,
+    tz: Option<String>,
+    state: State<'_, AppState>,
+) -> AppResult<()> {
+    let (dn, t, p) = validate_profile_update(&display_name, &title, &pronouns)?;
+    let client = build_client(&state, &workspace_id)?;
+    let mut profile_obj = json!({
+        "display_name": dn,
+        "title": t,
+        "pronouns": p,
+    });
+    if let Some(tz_val) = tz.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(map) = profile_obj.as_object_mut() {
+            map.insert("tz".to_string(), Value::String(tz_val.to_string()));
+        }
+    }
+    client
+        .call("users.profile.set", &[("profile", profile_obj.to_string())])
+        .await?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn upload_user_avatar(
+    workspace_id: String,
+    file_name: String,
+    mime_type: String,
+    bytes: Vec<u8>,
+    state: State<'_, AppState>,
+) -> AppResult<()> {
+    if bytes.is_empty() {
+        return Err(AppError::Internal("Avatar image file is empty.".into()));
+    }
+    if bytes.len() > MAX_AVATAR_BYTES {
+        return Err(AppError::Internal("Avatar image must be smaller than 5 MB.".into()));
+    }
+    let safe_mime = match mime_type.as_str() {
+        "image/png" | "image/jpeg" | "image/gif" | "image/webp" => mime_type.as_str(),
+        _ => "image/png",
+    };
+    let client = build_client(&state, &workspace_id)?;
+    let file = MultipartFile {
+        field_name: "image",
+        file_name: if file_name.trim().is_empty() {
+            "avatar.png"
+        } else {
+            file_name.trim()
+        },
+        mime_type: safe_mime,
+        bytes: &bytes,
+    };
+    client.call_multipart("users.setPhoto", &[], Some(&file)).await?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,5 +197,12 @@ mod tests {
         assert_eq!(p.custom_fields.len(), 1);
         assert_eq!(p.custom_fields[0].label, "Team");
         assert_eq!(p.custom_fields[0].value, "Core Infrastructure");
+    }
+
+    #[test]
+    fn validates_profile_update_fields() {
+        let (dn, t, p) = validate_profile_update("  Alice ", " Staff Eng ", " she/her ").unwrap();
+        assert_eq!((dn.as_str(), t.as_str(), p.as_str()), ("Alice", "Staff Eng", "she/her"));
+        assert!(validate_profile_update("   ", "Eng", "").is_err());
     }
 }

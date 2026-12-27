@@ -147,6 +147,8 @@ pub fn run() {
             commands::file_actions::rename_file,
             commands::file_actions::delete_file,
             commands::user_profile::get_user_profile,
+            commands::user_profile::update_user_profile,
+            commands::user_profile::upload_user_avatar,
             commands::reminders::snooze_reminder,
             commands::slash::execute_slash_command,
             commands::scheduled::list_scheduled_messages,
