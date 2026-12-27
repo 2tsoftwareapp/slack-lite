@@ -17,6 +17,8 @@ import { OutboxQueueBar } from "./OutboxQueueBar";
 import { TypingIndicatorBar } from "./TypingIndicatorBar";
 import { FileDropOverlay } from "./ComposerAttachmentTray";
 import { MessageEmptyState, MessageJumpButton } from "./MessagePaneOverlays";
+import { ChannelFindBar } from "./ChannelFindBar";
+import { useChannelFind } from "./useChannelFind";
 import { useChannelDndNotice } from "./useChannelDndNotice";
 import { useFileDropZone } from "./useFileDropZone";
 
@@ -39,7 +41,15 @@ export function MessagePane() {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
   const channel = conversations.find((c) => c.id === activeChannelId) ?? null;
-  const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
+  const channelFind = useChannelFind(activeChannelId, messages, () => setSubTab("messages"));
+  const storeHighlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
+  const effectiveHighlightTokens =
+    channelFind.open && channelFind.findTokens.length > 0
+      ? channelFind.findTokens
+      : storeHighlightTokens;
+  const effectiveHighlightedTs =
+    channelFind.open && channelFind.query.trim() ? channelFind.activeMatchTs : highlightedMessageTs;
+  const effectiveFocusTs = channelFind.open ? channelFind.focusTs : focusMessageTs;
   const dndNotice = useChannelDndNotice(activeWorkspaceId, channel);
   const { draggingFiles, dragHandlers } = useFileDropZone(Boolean(channel && activeWorkspaceId), (files) => {
     setSubTab("messages");
@@ -121,6 +131,28 @@ export function MessagePane() {
         )}
         <Activity mode={subTab === "messages" ? "visible" : "hidden"}>
           <div className="relative flex min-h-0 flex-1 flex-col">
+            {channelFind.open && (
+              <ChannelFindBar
+                channelLabel={formatConversationName(channel)}
+                query={channelFind.query}
+                matchIndex={channelFind.matchIndex}
+                totalMatches={channelFind.totalMatches}
+                focusNonce={channelFind.focusNonce}
+                onQueryChange={channelFind.setQuery}
+                onStep={channelFind.step}
+                onPromoteGlobal={() => {
+                  const prefix =
+                    channel.conversationType === "im"
+                      ? `in:@${formatConversationName(channel)}`
+                      : `in:#${channel.name}`;
+                  const q = `${prefix} ${channelFind.query.trim()}`.trim();
+                  channelFind.close();
+                  typeSearch(q);
+                  useAppStore.getState().showSearchResults();
+                }}
+                onClose={channelFind.close}
+              />
+            )}
             {messagesReq.status === "loading" && messages.length === 0 ? (
               <div className="flex-1 overflow-y-auto py-3">
                 <MessageSkeleton channelName={formatConversationName(channel)} />
@@ -139,10 +171,10 @@ export function MessagePane() {
                 messagesCursor={messagesCursor}
                 loadingMore={loadMoreReq.status === "loading"}
                 ownUserId={activeWorkspace?.userId ?? null}
-                focusMessageTs={focusMessageTs}
-                highlightedMessageTs={highlightedMessageTs}
-                highlightTokens={highlightTokens}
-                onClearFocus={clearFocusMessage}
+                focusMessageTs={effectiveFocusTs}
+                highlightedMessageTs={effectiveHighlightedTs}
+                highlightTokens={effectiveHighlightTokens}
+                onClearFocus={channelFind.open ? channelFind.clearFocus : clearFocusMessage}
                 onLoadMore={() => void loadMoreMessages()}
                 onDistanceFromBottomChange={setShowScrollBottom}
                 onAddReaction={(ts, name) => void addReaction(ts, name)}
