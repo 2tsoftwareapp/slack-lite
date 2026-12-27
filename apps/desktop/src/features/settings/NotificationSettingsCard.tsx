@@ -6,6 +6,7 @@ import {
   type NotificationMode,
 } from "@/lib/notificationPrefs";
 import { tauriApi } from "@/services/tauri";
+import { DndSettingsCard } from "./DndSettingsCard";
 
 const MODES: ReadonlyArray<{ id: NotificationMode; label: string }> = [
   { id: "all", label: "All messages" },
@@ -112,6 +113,8 @@ export function NotificationSettingsCard() {
       {testStatus && (
         <p className="mt-2 text-[11px] text-[var(--sl-link)]">{testStatus}</p>
       )}
+
+      <DndSettingsCard />
     </section>
   );
 }

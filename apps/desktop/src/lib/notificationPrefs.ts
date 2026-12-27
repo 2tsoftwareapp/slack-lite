@@ -1,3 +1,5 @@
+import { isDndScheduleQuietNow, loadDndSchedule } from "./dndSchedule";
+
 export type NotificationMode = "all" | "mentions_and_dms" | "off";
 export type ChannelNotificationOverride = "default" | "all" | "mentions" | "nothing";
 
@@ -84,9 +86,11 @@ export function shouldDeliverChannelNotification(params: {
   isDm: boolean;
   mentionsSelf: boolean;
   threadFollow?: "following" | "unfollowed" | null;
+  dndQuiet?: boolean;
 }): boolean {
   const { globalMode, override, isMuted, isDm, mentionsSelf, threadFollow } = params;
-  if (globalMode === "off" || isMuted) return false;
+  const dndQuiet = params.dndQuiet ?? isDndScheduleQuietNow(loadDndSchedule());
+  if (globalMode === "off" || isMuted || dndQuiet) return false;
   if (threadFollow === "unfollowed") return false;
   if (threadFollow === "following") return true;
   if (override === "nothing") return false;
