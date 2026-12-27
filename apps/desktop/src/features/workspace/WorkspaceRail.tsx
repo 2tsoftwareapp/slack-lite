@@ -1,8 +1,15 @@
-import { Activity, Bell, Files, Home, MessageSquare, Plus } from "lucide-react";
+import { Activity, Bell, Files, Home, MessageSquare, Plus, Smile } from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/stores/useAppStore";
 import type { RailView } from "@/stores/slices/types";
 import { cn, initialsFrom } from "@/components/ui";
+import { StatusModal } from "@/features/profile/StatusModal";
+import { formatProfileStatus } from "@/features/profile/userProfileUtils";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
+import { queryKeys } from "@/lib/queryClient";
+import { resolveSlackEmoji, useFullEmojiReady } from "@/lib/slackEmoji";
+import { tauriApi } from "@/services/tauri";
 
 const RAIL_TABS: { id: RailView; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Home", icon: Home },
@@ -27,6 +34,20 @@ export function WorkspaceRail() {
   } = useAppStore();
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
+  const [statusOpen, setStatusOpen] = useState(false);
+  const ownUserId = activeWorkspace?.userId ?? null;
+  const ownProfile = useQuery({
+    queryKey: queryKeys.userProfile(activeWorkspaceId ?? "", ownUserId ?? ""),
+    queryFn: () => tauriApi.getUserProfile(activeWorkspaceId!, ownUserId!),
+    enabled: Boolean(activeWorkspaceId && ownUserId),
+    staleTime: 60_000,
+    retry: false,
+  });
+  useFullEmojiReady(Boolean(ownProfile.data?.statusEmoji));
+  const ownStatusEmoji = ownProfile.data?.statusEmoji
+    ? (resolveSlackEmoji(ownProfile.data.statusEmoji) ?? null)
+    : null;
+  const ownStatusLabel = formatProfileStatus(ownProfile.data?.statusEmoji, ownProfile.data?.statusText);
   const totalMentions = conversations.reduce((acc, c) => acc + c.mentionCount, 0);
   const unreadDmCount = conversations.filter(
     (c) =>
@@ -194,6 +215,16 @@ export function WorkspaceRail() {
 
             <button
               type="button"
+              data-rail-status-btn="true"
+              title={ownStatusLabel ? `Status: ${ownStatusLabel}` : "Set a status"}
+              onClick={() => setStatusOpen(true)}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--sl-rail-item-bg)] text-base text-[var(--sl-topbar-text)] transition-colors hover:bg-[var(--sl-rail-item-hover)]"
+            >
+              {ownStatusEmoji ?? <Smile className="h-4 w-4" />}
+            </button>
+
+            <button
+              type="button"
               title={`${activeWorkspace.userName ? `@${activeWorkspace.userName}` : activeWorkspace.name} · ${sessionStatus?.health ?? "active"}`}
               onClick={() => setActivePanel(activePanel === "settings" ? "messages" : "settings")}
               className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--sl-rail-item-bg)] text-xs font-bold text-[var(--sl-topbar-text)] hover:ring-2 hover:ring-[var(--sl-rail-active-ring)]"
@@ -207,6 +238,9 @@ export function WorkspaceRail() {
           </>
         )}
       </div>
+      {statusOpen && activeWorkspaceId && (
+        <StatusModal workspaceId={activeWorkspaceId} userId={ownUserId} onClose={() => setStatusOpen(false)} />
+      )}
     </aside>
   );
 }
