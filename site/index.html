@@ -3,35 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Slack Lite — Ultra-Lightweight (~35 MB RAM) Local-First Desktop Slack</title>
+    <title>Slack Lite — 35 MB RAM Local-First Desktop Slack Client</title>
     <meta
       name="description"
-      content="Local-first desktop Slack client built with Tauri 2, Rust, React 19 & SQLite. ~35 MB RAM, offline >90-day FTS5 archive, styled Excel/PDF/Docx/HTML previews, WYSIWYG composer & native OS notifications."
+      content="Local-first desktop Slack client built with Tauri 2, Rust, React 19, and SQLite FTS5. ~35 MB RAM, real-time WebSocket RTM, offline >90-day search, Canvas, Lists, Huddles, and native macOS, Windows, and Linux installers."
     />
     <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="nav">
-      <div class="container nav-inner">
+    <header class="topbar">
+      <div class="container topbar-inner">
         <a href="#top" class="brand">
-          <img src="assets/icon.svg" alt="Slack Lite" class="brand-icon" />
+          <img src="assets/icon.svg" alt="Slack Lite logo" class="brand-icon" />
           <span class="brand-name">Slack Lite</span>
-          <span class="brand-pill">~35 MB RAM</span>
+          <span class="brand-tag">v0.1 · ~35 MB RAM</span>
         </a>
-        <nav class="nav-links">
-          <a href="#demo">Demo</a>
-          <a href="#screens">Real UI</a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#downloads">Downloads</a>
+          <a href="#screens">Screens</a>
           <a href="#benchmark">Benchmark</a>
-          <a href="#features">Features</a>
-          <a href="#roadmap">Roadmap</a>
-          <a href="#quickstart" class="btn btn-sm btn-primary">Quick Start</a>
+          <a href="#features">Capabilities</a>
+          <a href="#roadmap">8/8 Phases</a>
+          <a href="#quickstart" class="nav-cta">Quick start</a>
         </nav>
       </div>
     </header>
@@ -39,63 +39,65 @@
     <main id="top">
       <!-- Hero -->
       <section class="hero">
-        <div class="container">
-          <div class="hero-badge">
-            <span class="dot-live"></span>
-            Tauri 2 · Rust · React 19 · SQLite FTS5 · macOS / Windows / Linux
-          </div>
-          <h1 class="hero-title">
-            Your Slack workspaces.<br />
-            <span class="accent">34.5 MB of RAM.</span>
-          </h1>
-          <p class="hero-sub">
-            An ultra-lightweight, local-first desktop Slack client with zero cloud backend,
-            unlimited offline &gt;90-day FTS5 search, styled Excel/Word/PPTX/PDF/HTML previews,
-            and native OS notifications.
-          </p>
-
-          <div class="hero-actions">
-            <a
-              href="https://github.com/2tsoftwareapp/slack-lite"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn-primary"
-            >
-              Star on GitHub
-            </a>
-            <a href="#quickstart" class="btn btn-secondary">$ bun run dev</a>
-            <a href="#roadmap" class="btn btn-ghost">View 8-Phase Roadmap →</a>
-          </div>
-
-          <div class="hero-stats">
-            <div class="stat">
-              <div class="stat-val accent">34.5 MB</div>
-              <div class="stat-label">Physical RAM (ri_phys_footprint)</div>
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="kicker">
+              <span class="live-dot" aria-hidden="true"></span>
+              Tauri 2 · Rust · React 19 · SQLite FTS5 · Zero cloud backend
+            </p>
+            <h1>
+              Every Slack workspace.<br />
+              <span class="emerald">35 MB of RAM.</span>
+            </h1>
+            <p class="lead">
+              A local-first desktop Slack client engineered to replace multi-gigabyte Electron
+              bloat. Real-time WebSocket sync, unlimited offline &gt;90-day FTS5 archive, styled
+              Excel/Word/PPTX/PDF previews, Canvas, Lists, Huddles, and native macOS, Windows, and
+              Linux installers.
+            </p>
+            <div class="hero-actions">
+              <a id="primary-download-btn" href="#downloads" class="btn btn-primary">
+                Download for desktop
+              </a>
+              <a
+                href="https://github.com/2tsoftwareapp/slack-lite"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-outline"
+              >
+                View on GitHub
+              </a>
+              <a href="#quickstart" class="btn btn-ghost">Build from source →</a>
             </div>
-            <div class="stat">
-              <div class="stat-val">0.3%</div>
-              <div class="stat-label">Idle CPU · 1 Native Process</div>
-            </div>
-            <div class="stat">
-              <div class="stat-val">566 kB</div>
-              <div class="stat-label">Initial JS Bundle (160 kB gzip)</div>
-            </div>
-            <div class="stat">
-              <div class="stat-val">&gt;90 Days</div>
-              <div class="stat-label">Offline Accent-Insensitive FTS5</div>
-            </div>
-          </div>
-
-          <!-- Launch Video -->
-          <div id="demo" class="macos-frame video-frame">
-            <div class="macos-bar">
-              <div class="macos-lights">
-                <span class="light red"></span>
-                <span class="light yellow"></span>
-                <span class="light green"></span>
+            <dl class="hero-proof">
+              <div>
+                <dt>Physical RAM</dt>
+                <dd>~35 MB</dd>
               </div>
-              <div class="macos-title">Slack Lite — Official Launch Film (1080p)</div>
-              <div class="macos-meta">32s · Real UI Capture</div>
+              <div>
+                <dt>Idle CPU</dt>
+                <dd>0.3%</dd>
+              </div>
+              <div>
+                <dt>Roadmap parity</dt>
+                <dd>8 / 8 phases</dd>
+              </div>
+              <div>
+                <dt>Cloud servers</dt>
+                <dd>0</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="window-frame hero-media" id="demo">
+            <div class="window-bar">
+              <div class="traffic" aria-hidden="true">
+                <span class="t-red"></span>
+                <span class="t-amber"></span>
+                <span class="t-green"></span>
+              </div>
+              <span class="window-title">Slack Lite — Launch Film (1080p)</span>
+              <span class="window-meta">32s · Real UI</span>
             </div>
             <video
               class="hero-video"
@@ -112,255 +114,613 @@
         </div>
       </section>
 
+      <!-- Multi-platform Downloads -->
+      <section id="downloads" class="section section-alt">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">Cross-platform native artifacts</p>
+              <h2>Installers for macOS, Windows, and Linux.</h2>
+            </div>
+            <a
+              href="https://github.com/2tsoftwareapp/slack-lite/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-link"
+            >
+              All GitHub Releases →
+            </a>
+          </div>
+
+          <div class="downloads-list">
+            <a
+              class="download-row"
+              data-os="macos-arm64"
+              href="https://github.com/2tsoftwareapp/slack-lite/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="dl-os">
+                <strong>macOS · Apple Silicon</strong>
+                <span>M1 / M2 / M3 / M4 (aarch64) · macOS 12+</span>
+              </div>
+              <div class="dl-meta">
+                <code>.dmg / .app</code>
+                <span class="dl-badge">Download</span>
+              </div>
+            </a>
+
+            <a
+              class="download-row"
+              data-os="macos-x64"
+              href="https://github.com/2tsoftwareapp/slack-lite/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="dl-os">
+                <strong>macOS · Intel</strong>
+                <span>x86_64 · macOS 12+</span>
+              </div>
+              <div class="dl-meta">
+                <code>.dmg / .app</code>
+                <span class="dl-badge">Download</span>
+              </div>
+            </a>
+
+            <a
+              class="download-row"
+              data-os="windows"
+              href="https://github.com/2tsoftwareapp/slack-lite/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="dl-os">
+                <strong>Windows</strong>
+                <span>x64 · WebView2 + Credential Manager</span>
+              </div>
+              <div class="dl-meta">
+                <code>.msi / .exe</code>
+                <span class="dl-badge">Download</span>
+              </div>
+            </a>
+
+            <a
+              class="download-row"
+              data-os="linux"
+              href="https://github.com/2tsoftwareapp/slack-lite/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="dl-os">
+                <strong>Linux</strong>
+                <span>x86_64 · WebKitGTK + libsecret</span>
+              </div>
+              <div class="dl-meta">
+                <code>.AppImage / .deb / .rpm</code>
+                <span class="dl-badge">Download</span>
+              </div>
+            </a>
+          </div>
+          <p class="note-line">
+            Built automatically via GitHub Actions (<code>.github/workflows/release.yml</code>) with
+            built-in in-app auto-updater and <code>slack://</code> deep link support.
+          </p>
+        </div>
+      </section>
+
       <!-- Real UI Showcase -->
       <section id="screens" class="section">
         <div class="container">
-          <div class="section-head">
-            <div class="eyebrow">100% REAL APP CAPTURES</div>
-            <h2>Built for daily speed, not Chromium bloat.</h2>
-            <p class="section-sub">
-              Click any tab below to inspect real Retina captures directly from Slack Lite.
-            </p>
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">Real desktop captures</p>
+              <h2>Native speed without losing Slack muscle memory.</h2>
+            </div>
+            <div class="screen-tabs" role="tablist" aria-label="App screenshots">
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="screen-tab is-active"
+                data-screen="assets/screens/01-workspace.png"
+                data-caption="Multi-workspace rail, drag-and-drop sidebar sections, WYSIWYG composer, reactions & right-hand threads."
+              >
+                Workspace &amp; Chat
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="screen-tab"
+                data-screen="assets/screens/02-search.png"
+                data-caption="Unified local SQLite FTS5 (>90-day offline) + live Slack search with modifier chips & accent-insensitive matching."
+              >
+                Offline FTS5 Search
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="screen-tab"
+                data-screen="assets/screens/03-excel.png"
+                data-caption="Full styled Excel (.xlsx/.xls), Word (.docx), PowerPoint (.pptx), PDF.js search, Markdown & sandboxed HTML previews."
+              >
+                Styled File Previews
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="screen-tab"
+                data-screen="assets/screens/04-monitor.png"
+                data-caption="Built-in Resource Monitor (⌘⇧M) reporting Activity Monitor-accurate ri_phys_footprint RAM, CPU, and SQLite storage breakdown."
+              >
+                Resource Monitor
+              </button>
+            </div>
           </div>
 
-          <div class="screen-tabs" role="tablist">
-            <button class="screen-tab active" data-screen="workspace" role="tab" aria-selected="true">
-              Workspace &amp; WYSIWYG
-            </button>
-            <button class="screen-tab" data-screen="excel" role="tab" aria-selected="false">
-              Styled Excel Preview
-            </button>
-            <button class="screen-tab" data-screen="search" role="tab" aria-selected="false">
-              &gt;90-Day FTS5 Search
-            </button>
-            <button class="screen-tab" data-screen="monitor" role="tab" aria-selected="false">
-              Resource Monitor (⌘⇧M)
-            </button>
-          </div>
-
-          <div class="macos-frame screen-frame">
-            <div class="macos-bar">
-              <div class="macos-lights">
-                <span class="light red"></span>
-                <span class="light yellow"></span>
-                <span class="light green"></span>
+          <div class="window-frame screen-stage">
+            <div class="window-bar">
+              <div class="traffic" aria-hidden="true">
+                <span class="t-red"></span>
+                <span class="t-amber"></span>
+                <span class="t-green"></span>
               </div>
-              <div id="screen-title" class="macos-title">Slack Lite — #slack-lite Workspace</div>
-              <div id="screen-badge" class="macos-meta">34.5 MB · 0.3% CPU</div>
+              <span id="screen-caption" class="window-title">
+                Multi-workspace rail, drag-and-drop sidebar sections, WYSIWYG composer, reactions
+                &amp; right-hand threads.
+              </span>
             </div>
             <img
-              id="screen-img"
+              id="screen-image"
               src="assets/screens/01-workspace.png"
-              alt="Real Slack Lite UI screenshot"
+              alt="Slack Lite desktop screenshot"
               class="screen-img"
             />
           </div>
-          <p id="screen-desc" class="screen-desc">
-            WYSIWYG rich-text composer with @/# /:/ / autocomplete, 1,870+ emojis, optimistic reactions, resizable sidebars, and live resource pill.
-          </p>
         </div>
       </section>
 
       <!-- Benchmark -->
       <section id="benchmark" class="section section-alt">
-        <div class="container">
-          <div class="section-head">
-            <div class="eyebrow">MACOS ARM64 BENCHMARK</div>
-            <h2>Slack Lite vs Official Slack Desktop</h2>
-            <p class="section-sub">
-              Measured via macOS <code>vmmap</code> / <code>proc_pid_rusage</code> (<code>ri_phys_footprint</code>, matching Activity Monitor).
+        <div class="container bench-grid">
+          <div>
+            <p class="eyebrow">Measured on macOS ARM64</p>
+            <h2>25× lighter than Electron.</h2>
+            <p class="section-copy">
+              Measured via macOS <code>proc_pid_rusage</code> (<code>ri_phys_footprint</code>,
+              identical to Activity Monitor) during active multi-workspace browsing. Heavy viewers
+              (PDF.js, ExcelJS, Mammoth, TipTap) lazy-load on demand.
             </p>
-          </div>
-
-          <div class="bench-cards">
-            <div class="bench-card">
-              <div class="bench-label">Physical RAM Footprint</div>
-              <div class="bar-row">
-                <div class="bar-meta">
+            <div class="bar-compare">
+              <div class="bar-item">
+                <div class="bar-label">
                   <span>Slack Lite (Tauri 2 + Rust)</span>
-                  <strong class="accent">34.5 MB</strong>
+                  <strong class="emerald">~35 MB</strong>
                 </div>
-                <div class="bar-track"><div class="bar-fill fill-green" style="width: 3.5%"></div></div>
+                <div class="bar-track">
+                  <div class="bar-fill bar-lite" style="width: 4%"></div>
+                </div>
               </div>
-              <div class="bar-row">
-                <div class="bar-meta">
+              <div class="bar-item">
+                <div class="bar-label">
                   <span>Official Slack Desktop (Electron)</span>
-                  <strong class="red-text">700 MB – 1,400+ MB</strong>
+                  <strong>700 MB – 1.4 GB+</strong>
                 </div>
-                <div class="bar-track"><div class="bar-fill fill-red" style="width: 100%"></div></div>
-              </div>
-            </div>
-
-            <div class="bench-card">
-              <div class="bench-label">Idle CPU &amp; Process Count</div>
-              <div class="bar-row">
-                <div class="bar-meta">
-                  <span>Slack Lite</span>
-                  <strong class="accent">0.2% – 0.5% · 1 Process</strong>
+                <div class="bar-track">
+                  <div class="bar-fill bar-electron" style="width: 100%"></div>
                 </div>
-                <div class="bar-track"><div class="bar-fill fill-green" style="width: 8%"></div></div>
-              </div>
-              <div class="bar-row">
-                <div class="bar-meta">
-                  <span>Official Slack Desktop</span>
-                  <strong class="red-text">2.0% – 6.0% · 7+ Chromium</strong>
-                </div>
-                <div class="bar-track"><div class="bar-fill fill-red" style="width: 92%"></div></div>
               </div>
             </div>
           </div>
 
-          <div class="table-wrap">
-            <table class="bench-table">
-              <thead>
-                <tr>
-                  <th>Metric</th>
-                  <th>Slack Lite (Tauri 2 + Rust)</th>
-                  <th>Official Slack Desktop (Electron)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Physical RAM footprint</td>
-                  <td class="accent mono">~35 MB (peak ~35.1 MB)</td>
-                  <td class="muted mono">700 MB – 1.4 GB+</td>
-                </tr>
-                <tr>
-                  <td>Idle CPU usage</td>
-                  <td class="accent mono">0.2% – 0.5%</td>
-                  <td class="muted mono">2% – 6%</td>
-                </tr>
-                <tr>
-                  <td>Initial JS startup bundle</td>
-                  <td class="accent mono">566.10 kB (159.81 kB gzip)</td>
-                  <td class="muted mono">Multi-MB Electron + Chromium</td>
-                </tr>
-                <tr>
-                  <td>Offline &gt;90-day archive</td>
-                  <td class="accent">Local SQLite + accent-insensitive FTS5</td>
-                  <td class="muted">90-day free-plan cutoff</td>
-                </tr>
-                <tr>
-                  <td>Security &amp; Backend</td>
-                  <td class="accent">Zero cloud backend · OS Keychain + ZeroizeOnDrop</td>
-                  <td class="muted">Proprietary Electron wrapper</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Slack Lite</th>
+                <th>Official Slack</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Physical RAM</td>
+                <td class="emerald"><strong>~35 MB</strong></td>
+                <td>700 MB – 1.4 GB+</td>
+              </tr>
+              <tr>
+                <td>Idle CPU</td>
+                <td class="emerald"><strong>0.2% – 0.5%</strong></td>
+                <td>2% – 6%</td>
+              </tr>
+              <tr>
+                <td>Runtime</td>
+                <td>Native OS WebView + Rust</td>
+                <td>Bundled Chromium + Node</td>
+              </tr>
+              <tr>
+                <td>&gt;90-day archive</td>
+                <td class="emerald">Local SQLite FTS5</td>
+                <td>90-day Free cutoff</td>
+              </tr>
+              <tr>
+                <td>Telemetry / Cloud</td>
+                <td class="emerald">None (direct to slack.com)</td>
+                <td>Closed cloud telemetry</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <!-- Features Grid -->
+      <!-- Capabilities Explorer -->
       <section id="features" class="section">
         <div class="container">
-          <div class="section-head">
-            <div class="eyebrow">SHIPPED TODAY</div>
-            <h2>Everything you need for daily Slack work.</h2>
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">Daily-driver parity</p>
+              <h2>Everything you actually use in Slack.</h2>
+            </div>
           </div>
 
-          <div class="feature-grid">
-            <article class="feature-card">
-              <h3>WYSIWYG Composer &amp; Threads</h3>
-              <p>
-                Inline <code>@user</code>, <code>#channel</code>, <code>:emoji</code>, and <code>/</code> autocomplete in both main chat and right-sidebar threads. Paste URLs onto selected text, format with shortcuts, send snippets, and schedule messages.
-              </p>
-            </article>
-            <article class="feature-card">
-              <h3>Rich In-App File Previews</h3>
-              <p>
-                Click any file to preview in a resizable/fullscreen modal with Reload: styled Excel (<code>exceljs</code> theme colors, borders, sheet tabs), Word (<code>.docx</code>), PowerPoint (<code>.pptx</code>), PDF, Markdown GFM, sandboxed HTML, Audio, Video &amp; Code.
-              </p>
-            </article>
-            <article class="feature-card">
-              <h3>1,870+ Emojis &amp; Reactions</h3>
-              <p>
-                Lazy-loaded <code>@emoji-mart/data</code> with 8 categories, skin tones, recents, and custom workspace emojis. Optimistic reactions on root and thread messages.
-              </p>
-            </article>
-            <article class="feature-card">
-              <h3>Offline &gt;90-Day FTS5 Search</h3>
-              <p>
-                Local SQLite FTS5 accent-insensitive archive merged with live Slack search, jump-to-message windowing, and highlight flashes.
-              </p>
-            </article>
-            <article class="feature-card">
-              <h3>Native OS Notifications</h3>
-              <p>
-                macOS Notification Center, Windows Toast, and Linux <code>notify-send</code> with All / DMs &amp; Mentions / Off modes, sound toggle, and background poller.
-              </p>
-            </article>
-            <article class="feature-card">
-              <h3>Local-First &amp; Zero-Secret Security</h3>
-              <p>
-                Direct traffic to <code>https://*.slack.com</code> only. Credentials live strictly in OS Keychain with <code>ZeroizeOnDrop</code> and redacted <code>Debug</code>—never in React or SQLite.
-              </p>
-            </article>
+          <div class="feature-explorer">
+            <div class="feature-nav" role="tablist" aria-label="Capability categories">
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="feature-tab is-active"
+                data-feature="messaging"
+              >
+                Real-time Messaging &amp; Threads
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="feature-tab"
+                data-feature="collab"
+              >
+                Canvas, Lists, Huddles &amp; AI
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="feature-tab"
+                data-feature="files"
+              >
+                Rich In-App File Previews
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="feature-tab"
+                data-feature="settings"
+              >
+                Multi-View Settings &amp; Display
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="feature-tab"
+                data-feature="security"
+              >
+                Local-First Security
+              </button>
+            </div>
+
+            <div class="feature-stage">
+              <div class="feature-panel is-active" data-panel="messaging">
+                <h3>Sub-second WebSocket RTM &amp; Offline Resilience</h3>
+                <ul class="check-list">
+                  <li>
+                    Persistent Rust <code>tokio-tungstenite</code> RTM stream for live messages,
+                    edits, deletes, reactions, typing indicators, presence dots, and multi-device
+                    read cursors.
+                  </li>
+                  <li>
+                    SQLite offline outbox queue for both channel messages and thread replies with
+                    FIFO replay on reconnect and recoverable failure handling.
+                  </li>
+                  <li>
+                    WYSIWYG composer with <code>@user</code> / <code>@subteam</code> /
+                    <code>#channel</code> / <code>:emoji</code> / <code>/slash</code> autocomplete,
+                    Quick Polls, scheduled messages, text snippets, and multi-file drag-and-drop.
+                  </li>
+                  <li>
+                    Split view, mark-as-unread red divider, thread broadcast, follow/unfollow
+                    thread, Reminders, synced Later tabs, and 1,870+ emojis + custom emoji manager +
+                    GIF picker.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="feature-panel" data-panel="collab">
+                <h3>Canvas, Lists, Huddles, Workflows &amp; Opt-In Local AI</h3>
+                <ul class="check-list">
+                  <li>
+                    <strong>Slack Canvas:</strong> Named custom Canvas tabs with TipTap v3 WYSIWYG
+                    editing, GFM tables, Slack hyperlinks, task checklists, and state preserved
+                    across tab switches.
+                  </li>
+                  <li>
+                    <strong>Slack Lists:</strong> Table &amp; Kanban Board views with status and
+                    priority cycling, search filters, and <code>slackLists.items.*</code> sync.
+                  </li>
+                  <li>
+                    <strong>Huddles &amp; Clips:</strong> Active sidebar Huddle dock with timer,
+                    mic/camera/screen-share controls, floating reactions, plus in-app audio/video
+                    clip recording.
+                  </li>
+                  <li>
+                    <strong>Interactive Apps &amp; Local AI:</strong> Full Block Kit actions, App
+                    Modals, App Home tabs, Workflow Builder triggers, and opt-in Local Ollama / BYOK
+                    AI Catch-up.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="feature-panel" data-panel="files">
+                <h3>Inspect Documents Without Leaving the Conversation</h3>
+                <ul class="check-list">
+                  <li>
+                    <strong>Excel (<code>.xlsx</code> / <code>.xls</code> / CSV):</strong> Full
+                    <code>exceljs</code> cell styling, workbook colors, merged cells, sheet tabs,
+                    and theme-aware grid chrome.
+                  </li>
+                  <li>
+                    <strong>PDF, Word &amp; PowerPoint:</strong> Embedded PDF.js with in-document
+                    search, Word (<code>.docx</code>) via <code>mammoth</code>, and PowerPoint
+                    (<code>.pptx</code>) slide deck viewer.
+                  </li>
+                  <li>
+                    <strong>Code, Markdown, HTML &amp; Media:</strong> GFM Markdown tables,
+                    sandboxed script-free HTML preview, image lightbox with zoom/rotate, and
+                    multi-file gallery carousel.
+                  </li>
+                  <li>
+                    Host-restricted downloads to <code>~/Downloads/SlackLite/</code> with 1-click
+                    Finder / File Manager reveal and bounded LRU image caching.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="feature-panel" data-panel="settings">
+                <h3>Categorized Settings, Theme Sync &amp; Power Shortcuts</h3>
+                <ul class="check-list">
+                  <li>
+                    <strong>6-view Settings shell:</strong> Searchable left navigation across
+                    Appearance &amp; Display, Notifications &amp; Tray, Messages &amp; Emoji, AI
+                    &amp; Catch-Up, Workspaces &amp; Sessions, and System &amp; Diagnostics.
+                  </li>
+                  <li>
+                    <strong>Theme &amp; Display controls:</strong> WCAG-verified light/dark presets,
+                    Auto OS Light/Dark sync, 8/10-hex Slack sidebar theme import, UI zoom
+                    (<code>⌘+</code>/<code>⌘-</code>/<code>⌘0</code>), and 12h/24h clock format.
+                  </li>
+                  <li>
+                    <strong>Power shortcuts &amp; a11y:</strong> <code>⌘K</code> quick switcher,
+                    <code>⌘F</code> in-channel find, <code>Option+↑/↓</code> unread cycling,
+                    <code>⌘1..9</code> workspaces, high-contrast mode, reduce motion, and i18n
+                    (<code>en</code> / <code>vi</code> / <code>ja</code>).
+                  </li>
+                  <li>
+                    <strong>Storage &amp; OS integration:</strong> System tray unread count, Dock
+                    badge, launch-at-login, media cache cap, and 1-click SQLite <code>VACUUM</code>.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="feature-panel" data-panel="security">
+                <h3>Strict Local-First Security Boundaries</h3>
+                <ul class="check-list">
+                  <li>
+                    <strong>Zero cloud backend:</strong> Network requests go exclusively to
+                    <code>https://*.slack.com</code> over TLS.
+                  </li>
+                  <li>
+                    <strong>OS Keychain only:</strong> Tokens and <code>d</code> cookies live in
+                    macOS Keychain / Windows Credential Manager / Linux Secret Service — never in
+                    React or SQLite.
+                  </li>
+                  <li>
+                    <strong>Zeroized memory &amp; redacted logs:</strong> Credential structs enforce
+                    <code>ZeroizeOnDrop</code> and redacted <code>Debug</code> output.
+                  </li>
+                  <li>
+                    <strong>Explicit user consent:</strong> Read-only browser profile snapshots
+                    (Chrome, Edge, Brave, Chromium, Firefox) with ephemeral Tauri Webview sign-in
+                    fallback.
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- 8-Phase Roadmap -->
+      <!-- 8-Phase Complete Roadmap -->
       <section id="roadmap" class="section section-alt">
         <div class="container">
-          <div class="section-head">
-            <div class="eyebrow">IMPLEMENTATION ROADMAP</div>
-            <h2>8 Phases to Full Slack Parity — Under 50 MB RAM</h2>
-            <p class="section-sub">
-              Tracked transparently in <a href="https://github.com/2tsoftwareapp/slack-lite/blob/main/README.md" target="_blank" rel="noopener noreferrer">README.md</a>.
-            </p>
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">All 8 phases shipped</p>
+              <h2>Complete implementation roadmap.</h2>
+            </div>
+            <span class="status-pill">8 / 8 Phases Complete</span>
           </div>
 
-          <div class="roadmap-list">
-            <div class="road-item"><span class="prio p0">P0</span><div><strong>Phase 1 — Realtime WebSocket / RTM Sync:</strong> Sub-second messages, edits, deletes, reactions, typing indicators, live presence dots, multi-device read sync, offline outbox queue.</div></div>
-            <div class="road-item"><span class="prio p0">P0</span><div><strong>Phase 2 — Daily Messaging &amp; Thread Polish:</strong> Thread broadcast (<code>Also send to #channel</code>), Follow/Unfollow thread, Who-reacted tooltip, Mark as unread + red <code>New</code> divider, User Groups (<code>@subteam</code>), <code>↑</code> edit last, Scheduled &amp; Sent tabs.</div></div>
-            <div class="road-item"><span class="prio p1">P1</span><div><strong>Phase 3 — User Profiles, Status &amp; DND:</strong> Interactive profile drawer, custom Status with auto-expiration, DND pause &amp; working-hours schedule, clickable notification jump, <code>My Keywords</code> alerts.</div></div>
-            <div class="road-item"><span class="prio p1">P1</span><div><strong>Phase 4 — Channel &amp; Sidebar Management:</strong> Create/rename/archive channels, member invite/remove, Bookmarks CRUD, drag-and-drop sidebar sections, Jump-to-date, Slack Connect badges.</div></div>
-            <div class="road-item"><span class="prio p1">P1</span><div><strong>Phase 5 — Reminders, Later &amp; Power Search:</strong> <code>/remind</code> &amp; message reminders, synced Later workflow, search modifiers (<code>from:</code>/<code>in:</code>/<code>has:</code>/<code>before:</code>), in-channel <code>⌘F</code>, multi-file gallery carousel.</div></div>
-            <div class="road-item"><span class="prio p2">P2</span><div><strong>Phase 6 — System Tray, Native OS &amp; Installers:</strong> Menu bar / tray badge, Dock/Taskbar unread badge, launch-at-login, <code>slack://</code> deep links, signed <code>.dmg</code>/<code>.msi</code>/<code>.AppImage</code> + auto-updater.</div></div>
-            <div class="road-item"><span class="prio p2">P2</span><div><strong>Phase 7 — Interactive Apps &amp; Block Kit:</strong> Live slash commands, clickable Block Kit buttons/selects/pickers, App Modals &amp; App Home, custom emoji upload, GIF picker.</div></div>
-            <div class="road-item"><span class="prio p3">P3</span><div><strong>Phase 8 — Media, Collaboration &amp; Enterprise:</strong> Voice/Video Clips, Huddles, Canvas &amp; Lists, Workflow triggers, split view, Enterprise Grid, i18n &amp; Accessibility.</div></div>
-          </div>
+          <ol class="phase-list">
+            <li>
+              <span class="phase-num">01</span>
+              <div>
+                <strong>Realtime WebSocket / RTM Sync</strong>
+                <p>
+                  Persistent Rust WebSocket stream, typing indicators, live presence, multi-device
+                  read sync, and SQLite offline outbox.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+            <li>
+              <span class="phase-num">02</span>
+              <div>
+                <strong>Daily Messaging &amp; Thread Polish</strong>
+                <p>
+                  Mark as unread, <code>@subteam</code> groups, live slash commands, scheduled/sent
+                  messages, multi-file upload, jump-to-date, Quick Polls, thread broadcast, and
+                  <code>↑</code> edit-last-message.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+            <li>
+              <span class="phase-num">03</span>
+              <div>
+                <strong>User Profiles, Status &amp; DND</strong>
+                <p>
+                  Per-channel notification overrides, profile popover &amp; drawer, custom status,
+                  DND working-hours schedule, My Keywords triggers, and notification deep-jump.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+            <li>
+              <span class="phase-num">04</span>
+              <div>
+                <strong>Channel &amp; Sidebar Management</strong>
+                <p>
+                  Create/rename/archive channels, member management, Bookmarks CRUD, drag-and-drop
+                  sections, Slack Connect invites, and split view.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+            <li>
+              <span class="phase-num">05</span>
+              <div>
+                <strong>Reminders, Later &amp; Power Search</strong>
+                <p>
+                  Synced Later &amp; Reminders, unified local+live search with modifier chips,
+                  in-channel <code>⌘F</code>, archive export, gallery carousel, lightbox, and PDF
+                  search.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+            <li>
+              <span class="phase-num">06</span>
+              <div>
+                <strong>System Tray, Native OS &amp; Distribution</strong>
+                <p>
+                  Menu bar tray, Dock/Taskbar unread badge, launch-at-login, <code>slack://</code>
+                  deep links, auto-updater, and cross-platform CI release workflow.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+            <li>
+              <span class="phase-num">07</span>
+              <div>
+                <strong>Interactive Apps &amp; Block Kit</strong>
+                <p>
+                  Live <code>chat.command</code>, interactive Block Kit actions, App Modals, App
+                  Home tabs, custom emoji management, and GIF picker / <code>/giphy</code>.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+            <li>
+              <span class="phase-num">08</span>
+              <div>
+                <strong>Media, Collaboration, Settings &amp; Display</strong>
+                <p>
+                  Clips, Huddles, Canvas, Lists, Workflows, Local/BYOK AI Catch-up, multi-view
+                  Settings, OS theme sync, Slack hex import, UI zoom, 12h/24h clock, a11y, i18n, and
+                  storage controls.
+                </p>
+              </div>
+              <span class="phase-done">Done</span>
+            </li>
+          </ol>
         </div>
       </section>
 
       <!-- Quick Start -->
       <section id="quickstart" class="section">
-        <div class="container">
-          <div class="section-head">
-            <div class="eyebrow">GET STARTED IN 30 SECONDS</div>
-            <h2>Run Slack Lite locally with Bun + Rust</h2>
+        <div class="container qs-grid">
+          <div>
+            <p class="eyebrow">Build or run locally</p>
+            <h2>Up and running in 30 seconds.</h2>
+            <p class="section-copy">
+              Requires <strong>Bun &ge; 1.2</strong>, <strong>Rust stable</strong>, and standard
+              Tauri 2 platform tools. Verified with 299 TypeScript tests and 73 Rust tests.
+            </p>
+            <div class="doc-links">
+              <a
+                href="https://github.com/2tsoftwareapp/slack-lite/blob/main/docs/architecture.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Architecture</a
+              >
+              <a
+                href="https://github.com/2tsoftwareapp/slack-lite/blob/main/docs/security.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Security model</a
+              >
+              <a
+                href="https://github.com/2tsoftwareapp/slack-lite/blob/main/docs/database.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                >SQLite schema</a
+              >
+              <a
+                href="https://github.com/2tsoftwareapp/slack-lite/blob/main/docs/api-contracts.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                >API contracts</a
+              >
+            </div>
           </div>
 
           <div class="code-box">
-            <div class="code-head">
-              <span>Terminal (macOS / Windows / Linux)</span>
-              <button id="copy-cmd" class="btn btn-sm btn-secondary">Copy</button>
+            <div class="code-bar">
+              <span>Terminal</span>
+              <button type="button" id="copy-qs" class="copy-btn">Copy</button>
             </div>
-            <pre><code id="quickstart-code">git clone https://github.com/2tsoftwareapp/slack-lite.git
+            <pre><code id="qs-code">git clone https://github.com/2tsoftwareapp/slack-lite.git
 cd slack-lite
 bun install
-bun run dev</code></pre>
-          </div>
 
-          <p class="policy-note">
-            <strong>Policy notice:</strong> Slack Lite imports a user-authorized local browser session for personal/internal local use. Public distribution requires Slack's written approval of the authentication and API usage model.
-          </p>
+# Launch desktop app in dev mode
+bun run dev
+
+# Build native installer for your OS (.dmg / .msi / .deb / .AppImage)
+bun run build</code></pre>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
       <div class="container footer-inner">
-        <div class="brand">
-          <img src="assets/icon.svg" alt="Slack Lite" class="brand-icon" />
-          <span>Slack Lite</span>
-        </div>
-        <div class="footer-links">
-          <a href="https://github.com/2tsoftwareapp/slack-lite" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
-          <a href="https://github.com/2tsoftwareapp/slack-lite/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a>
-          <a href="https://github.com/2tsoftwareapp/slack-lite/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-        </div>
+        <p>
+          <strong>Slack Lite</strong> — Built by 2T Software. Independent personal/internal local
+          client; not affiliated with Slack Technologies, LLC. Public distribution requires Slack's
+          written approval of the authentication model.
+        </p>
+        <a
+          href="https://github.com/2tsoftwareapp/slack-lite"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          github.com/2tsoftwareapp/slack-lite
+        </a>
       </div>
     </footer>
 

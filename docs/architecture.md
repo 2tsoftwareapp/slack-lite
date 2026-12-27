@@ -4,56 +4,58 @@
 
 SlackLite is a **local-first desktop client** for Slack with **zero cloud backend**.
 
-- All credentials live in the local OS Keychain (`keyring`).
-- All cached Slack metadata and messages live in a local SQLite database (with FTS5 full-text search and >90-day archive preservation).
-- React communicates exclusively with the Rust core via typed Tauri IPC commands (`@tauri-apps/api/core`).
-- Target memory footprint: **< 200 MB RSS** during normal channel browsing (measured via built-in `get_runtime_metrics` and `get_detailed_metrics`).
+- All credentials live exclusively in the local OS Keychain (`keyring` crate) in release builds.
+- All cached Slack metadata, messages, drafts, and offline outbox items live in a local SQLite database (`sqlx`, WAL mode) with accent-insensitive FTS5 full-text search and >90-day archive preservation.
+- React 19 communicates exclusively with the Rust core via typed, domain-scoped Tauri IPC modules (`@tauri-apps/api/core` wrapped by `tauriApi`).
+- Measured physical memory footprint: **~35 MB RAM** (`ri_phys_footprint` on macOS ARM64, matching Activity Monitor), exposed live in the built-in Resource Monitor (`⌘⇧M`).
 
 ## 2. High-level data flow
 
 ```mermaid
 flowchart LR
-    Browser["Chromium Browser\n(Chrome / Edge / Brave / Chromium)"] -->|"Explicit user consent\nSQLite snapshot + OS decrypt"| SessionMgr["Rust Session Manager\n(session/)"]
+    Browser["Local Browser\n(Chrome / Edge / Brave / Chromium / Firefox)"] -->|"Explicit user consent\nRead-only snapshot + OS decrypt"| SessionMgr["Rust Session Manager\n(session/)"]
     Webview["Ephemeral Tauri Webview\n(fallback sign-in)"] -->|"localConfig_v2 + d cookie"| SessionMgr
     SessionMgr -->|"Save xoxc- & d cookie"| Keychain["OS Keychain"]
     Keychain -->|"Load credentials (Rust only)"| Provider["SlackProvider\n(BrowserSessionProvider)"]
     Provider <-->|"HTTPS POST slack.com/api/*"| Slack["Slack Web API"]
-    Provider <-->|"Read / write cache"| SQLite["Local SQLite\n(sqlx + FTS5)"]
+    Provider <-->|"WSS RTM stream (tokio-tungstenite)"| Realtime["Realtime Engine\n(realtime/)"]
+    Provider <-->|"Read / write cache & outbox"| SQLite["Local SQLite\n(sqlx + FTS5)"]
     Commands["Tauri Commands\n(commands/)"] <--> Provider
     Commands <--> SessionMgr
     Commands <--> SQLite
-    Commands --> Notifications["OS Notifications\n(notifications/)"]
-    React["React + Zustand UI\n(No tokens exposed)"] <-->|"invoke()"| Commands
+    Commands --> OS["OS Tray, Badges, Notifications,\nDeep Links & Auto-Updater"]
+    React["React 19 + Zustand + TanStack Query\n(No tokens exposed)"] <-->|"invoke() & events"| Commands
 ```
 
 ## 3. Module boundaries
 
 ### Frontend (`apps/desktop/src/`)
-- `app/`: Root application shell, lifecycle hooks, global shortcuts, and 15s background notification/unread poller (`useNotificationPoller`).
-- `features/session-import/`: Browser detection, profile selection, consent dialog, import progress, and Tauri Webview sign-in fallback.
-- `features/workspace/`: Workspace switcher, status indicator, disconnect/re-import controls.
-- `features/channels/`: Resizable channels & DM sidebar with search filter, favorites/sections, and unread indicators.
-- `features/messages/`: Virtualized message timeline with auto-load-on-scroll-up, WYSIWYG rich-text composer (`@`/`#`/`:`/`/` autocomplete, formatting shortcuts, paste-to-link, text snippets, scheduling), portal-anchored 1,870+ emoji picker with skin tones & custom emojis, Block Kit table/code-block rendering, and channel sub-tabs (Pins, Bookmarks, Files).
-- `features/files/`: Inline authenticated image/thumbnail previews with bounded LRU `blob:` cache, plus full-size/fullscreen preview modal supporting Images, PDF, Word (`.docx` via `mammoth`), Excel (`.xlsx` via `exceljs` preserving theme colors, fills, borders, merges, and widths), PowerPoint (`.pptx` via `jszip`), Markdown (GFM tables via `react-markdown` + `remark-gfm`), sandboxed HTML, Audio, Video, and TXT/JSON/Code.
-- `features/threads/`: Resizable right thread panel with full WYSIWYG composer, reactions, and file attachments.
-- `features/search/`, `features/sidebar-views/`, `features/settings/`, `features/monitor/`: Unified local + live search, sidebar views (Unreads, Threads, Drafts, Saved, Files, Directories), theme/density/notification settings, and live resource monitor.
-- `stores/`: Thin Zustand composer (`useAppStore.ts`) combining focused domain slices in `src/stores/slices/`.
-- `services/`: Typed `tauriApi` wrapper around `invoke()` using `@slacklite/shared-types`.
+- **State architecture (Hybrid):**
+  - **Zustand (`immer`)** (`stores/useAppStore.ts` composing `stores/slices/*Slice.ts`) manages live chat timeline, optimistic mutations, RTM WebSocket events, sidebar navigation, shell width budget, and theme/display preferences.
+  - **`@tanstack/react-query`** (`lib/queryClient.ts`) manages panel/tab CRUD data (pins, bookmarks, channel files, members, scheduled/sent messages, Slack Connect invites, canvases, lists).
+  - **`@tanstack/react-form` + `zod`** validates all user-input forms.
+  - **React 19 `<Activity>`** preserves DOM & draft/scroll state across toggleable panels and tabs (Messages, Canvas, Lists, Settings views, sidebar, split view).
+- `app/`: Root shell (`App.tsx`), responsive shell width budget (`useShellWidthBudget.ts`), global keyboard shortcuts (`useGlobalShortcuts.ts`), RTM event handler, outbox flusher, and 15s fallback poller.
+- `features/session-import/`: Browser detection (Chromium family + Firefox), profile picker, explicit consent dialog, and ephemeral Webview sign-in fallback.
+- `features/workspace/` & `features/channels/`: Scrollable workspace rail, resizable channel/DM sidebar, drag-and-drop custom sections, Slack Connect badges, and split-view controls.
+- `features/messages/` & `features/threads/`: Virtualized timeline, WYSIWYG composer (`@`/`#`/`:`/`/` autocomplete, formatting, snippets, polls, scheduling, multi-file drag-and-drop), offline thread & channel outbox bar, 1,870+ emoji picker with skin tones & custom emojis, GIF picker, interactive Block Kit actions, and channel sub-tabs (Pins, Bookmarks, Files, Canvas, Lists).
+- `features/canvas/`, `features/lists/`, `features/huddles/`, `features/workflows/`, `features/apps/`, `features/ai-catchup/`: TipTap v3 Canvas editor, Table/Kanban Slack Lists, Huddle dock, Workflow Builder triggers, App Home/Modals, and optional Local/BYOK AI Catch-up.
+- `features/files/`: Bounded LRU `blob:` image cache and fullscreen preview modal supporting Images (lightbox), PDF.js (with in-doc search), Excel (`exceljs` with theme-tokenized chrome), Word (`mammoth`), PowerPoint (`jszip`), GFM Markdown, sandboxed HTML, Audio/Video clips, and syntax-highlighted code.
+- `features/settings/`: Multi-view categorized Preferences (`Appearance & Display`, `Notifications & Tray`, `Messages & Emoji`, `AI & Catch-Up`, `Workspaces & Sessions`, `System & Diagnostics`) with searchable `tablist` nav, Auto OS Light/Dark sync, custom Slack sidebar hex theme import, UI zoom (`⌘+`/`⌘-`/`⌘0`), 12h/24h clock format, i18n (`en`/`vi`/`ja`), accessibility, and storage/cache controls.
+- `services/tauri/`: Domain-scoped IPC modules (`sessionApi`, `slackApi`, `channelExtrasApi`, `collaborationApi`, `desktopApi`, `messageDeliveryApi`, `metricsApi`, `productivityApi`, `realtimeApi`, `workspaceAppsApi`, `sectionsApi`, `customEmojiApi`, `fileActionsApi`, `userProfileApi`) composed into `tauriApi`.
+- `theme/`: WCAG-verified light/dark presets (`contrast.test.ts`), display preferences (`displayPrefs.ts`), and semantic CSS custom properties (`var(--sl-*)`).
 
 ### Backend (`apps/desktop/src-tauri/src/`)
-- `session/`: Browser discovery, profile inspection, platform cookie decryption, HTTP bootstrap, Webview fallback, validation, Keychain persistence, and expiration tracking.
-- `slack/`: Low-level `reqwest` HTTP client (form-encoded `token`, `Cookie` header, `Retry-After` backoff, auth-error classification, Block Kit `blocks.rs` parser, host-checked file downloads & preview fetches).
-- `providers/`: `SlackProvider` async trait decoupling the rest of the app from the underlying authentication mechanism (`BrowserSessionProvider` now; future `OfficialOAuthProvider` possible without changing UI or DB layers).
-- `database/`: SQLite schema, migrations, root-message timeline queries (filtering out thread replies), stale live-window pruning, and accent-insensitive FTS5 search via `sqlx`.
-- `sync/`: Incremental cursor tracking and cache hydration.
-- `notifications/`: Native OS desktop notifications (macOS `osascript`, Windows Toast, Linux `notify-send`).
-- `commands/`: Thin Tauri command handlers mapping domain types to serializable DTOs.
+- `session/`: Browser discovery (Chromium + Firefox), read-only profile snapshots, OS cookie decryption, HTTP bootstrap, Webview fallback, Keychain persistence (`ZeroizeOnDrop`), and recovery.
+- `realtime/`: Persistent `tokio-tungstenite` WebSocket RTM client with exponential backoff, heartbeat, and typed Tauri event emission.
+- `slack/`: Low-level `reqwest` HTTP client, `Retry-After` backoff, Block Kit & Canvas HTML parsers, host-checked file downloads & preview fetches.
+- `providers/`: `SlackProvider` async trait isolating browser-session auth (`BrowserSessionProvider`) from the rest of the app.
+- `database/`: SQLite schema, migrations, root-message timeline queries, accent-insensitive FTS5 search (`search.rs`), drafts, offline outbox queue, and storage breakdown/VACUUM.
+- `metrics/`: Cross-platform telemetry with macOS `ri_phys_footprint` sampler (`platform.rs`).
+- `models.rs` & `models_extras/`: Domain-split serde DTOs synchronized with `packages/shared-types/src/`.
+- `tray.rs`, `badge.rs`, `autostart.rs`, `deep_link.rs`, `updater.rs`, `notifications/`: Native OS desktop integrations.
+- `commands/`: Thin Tauri command handlers organized by domain.
 
-## 4. Integration modes & realtime boundary
+## 4. Realtime & offline boundary
 
-| Mode | Authentication | Compatibility |
-| --- | --- | --- |
-| Official Slack API | Official OAuth 2.0 | Supported scopes & Events API (requires Slack App) |
-| Browser-session integration | Local `d` cookie + `xoxc-` token | Personal/internal use; requires separate policy validation before public distribution |
-
-**Realtime sync:** SlackLite uses a lightweight 15-second background poller (`useNotificationPoller`) over `list_conversations` to update unread/mention counts, refresh active channels live, and dispatch native OS desktop notifications without requiring an app-level Socket Mode token (`xapp-`).
+SlackLite maintains a persistent WebSocket RTM connection (`realtime/rtm.rs`) for sub-second messages, edits, deletes, reactions, typing indicators, presence, and multi-device read-cursor sync. When the WebSocket is disconnected, a lightweight 15-second poller (`useNotificationPoller`) acts as an automatic fallback, while messages composed offline are durably persisted in SQLite (`outbox`) and flushed FIFO on reconnect.

@@ -182,13 +182,13 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | Phase | Status | Priority | Focus Area | Key Deliverables |
 | --- | --- | --- | --- | --- |
 | **Phase 1** | ✅ **Done** | **P0** | **Realtime WebSocket / RTM Sync** | Persistent Rust WebSocket client, instant message/edit/delete/reaction events, typing indicators, live presence dots, multi-device read sync, SQLite offline outbox queue |
-| **Phase 2** | 🚧 **In Progress** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + window drag-and-drop, ✅ Optimistic delivery, ✅ Jump to date, ✅ Rich link unfurls, ✅ Edit tooltip & system banners, ✅ Composer Enter behavior, ✅ Quick Polls, ✅ Thread broadcast (`reply_broadcast`), ✅ Follow/Unfollow thread notifications, ✅ Who-reacted tooltip & modal; remaining: `↑` edit-last-message |
+| **Phase 2** | ✅ **Done** | **P0** | **Daily Messaging & Thread Polish** | ✅ Mark as unread + red `"New"` divider, ✅ User Groups (`@subteam`), ✅ Live slash commands, ✅ Scheduled messages & Sent history, ✅ Multi-file attachments + window drag-and-drop, ✅ Optimistic delivery, ✅ Jump to date, ✅ Rich link unfurls, ✅ Edit tooltip & system banners, ✅ Composer Enter behavior, ✅ Quick Polls, ✅ Thread broadcast (`reply_broadcast`), ✅ Follow/Unfollow thread notifications, ✅ Who-reacted tooltip & modal, ✅ `↑` edit-last-message |
 | **Phase 3** | ✅ **Done** | **P1** | **User Profiles, Status & DND** | ✅ Per-channel notification overrides, ✅ Interactive User Profile popover/drawer, ✅ Set/Clear custom Status UI, ✅ DND snooze & working-hours schedule, ✅ Edit own profile, ✅ clickable notification deep-jump, ✅ `"My Keywords"` triggers |
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | ✅ **Done** | **P1** | **Reminders, Later & Power Search** | ✅ Full Reminders (`/remind` + message menu), ✅ synced Later (`In Progress`/`Archived`/`Completed`), ✅ unified search across Files/Channels/People/Canvases, ✅ search modifier autocomplete & filter chips, ✅ in-channel `⌘F`, ✅ local archive export (Markdown/JSON/CSV), ✅ multi-file gallery carousel, image lightbox, file details & PDF.js search |
-| **Phase 6** | ✅ **Done** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray, ✅ Dock / Taskbar unread badge count, ✅ launch-at-login & start minimized, ✅ `slack://` deep link handler, ✅ auto-updater & signed `.dmg`/`.msi`/`.AppImage` CI release workflow |
+| **Phase 6** | ✅ **Done** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray, ✅ Dock / Taskbar unread badge count, ✅ launch-at-login & start minimized, ✅ `slack://` deep link handler, ✅ auto-updater & signed `.dmg`/`.msi`/`.AppImage`/`.deb` CI release workflow |
 | **Phase 7** | ✅ **Done** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`), ✅ interactive Block Kit actions (buttons/selects/pickers/checkboxes/overflow), ✅ App Modals & App Home tabs, ✅ custom emoji management, ✅ GIF picker & `/giphy` |
-| **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips, ✅ Huddles, ✅ Slack Canvas (named tabs + TipTap WYSIWYG), ✅ Slack Lists (Table + Kanban Board), ✅ Workflow Builder triggers, ✅ Optional Local / BYOK AI Catch-up, ✅ Power-user keyboard shortcuts, ✅ Accessibility, ✅ Internationalization (`en` / `vi` / `ja`); remaining: Theme/display polish |
+| **Phase 8** | ✅ **Done** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips, ✅ Huddles, ✅ Slack Canvas (named tabs + TipTap WYSIWYG), ✅ Slack Lists (Table + Kanban Board), ✅ Workflow Builder triggers, ✅ Optional Local / BYOK AI Catch-up, ✅ Power-user keyboard shortcuts, ✅ Multi-view Settings & Theme/Display controls (OS sync, Slack hex import, UI zoom, 12h/24h clock), ✅ Accessibility, ✅ Internationalization (`en` / `vi` / `ja`), ✅ Cache & Storage controls |
 
 ---
 
@@ -219,15 +219,29 @@ bun test
 bun run typecheck
 bun run build:web
 
+# Build native desktop installer artifact for your current OS (.dmg / .msi / .deb / .AppImage)
+bun run build
+
 # Run Rust tests
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
+
+### Multi-platform Release Artifacts (macOS, Windows, Linux)
+
+GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) builds native installers for all 4 targets on every `v*` tag push or manual `workflow_dispatch`:
+
+- **macOS (Apple Silicon `aarch64`)**: `.dmg` + `.app`
+- **macOS (Intel `x86_64`)**: `.dmg` + `.app`
+- **Windows (`x86_64`)**: `.msi` + NSIS `.exe`
+- **Linux (`x86_64`)**: `.deb` + `.AppImage` + `.rpm`
 
 ## Workspace layout
 
 ```plaintext
 slack-lite/
-├── apps/desktop/          # Tauri 2 + React + TypeScript desktop client
-├── packages/shared-types/ # Shared TypeScript contracts for Tauri IPC
-└── docs/                  # Architecture, session import, API, DB, and security specs
+├── apps/desktop/          # Tauri 2 + React 19 + TypeScript + Rust desktop client
+├── packages/shared-types/ # Domain-split TypeScript contracts for Tauri IPC
+├── docs/                  # Architecture, session import, API, DB, and security specs
+├── site/                  # GitHub Pages landing page (https://2tsoftwareapp.github.io/slack-lite/)
+└── video/                 # Remotion launch film project
 ```

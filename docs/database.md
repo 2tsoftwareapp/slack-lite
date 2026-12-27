@@ -88,10 +88,34 @@ CREATE TABLE IF NOT EXISTS drafts (
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_id, channel_id)
 );
+
+CREATE TABLE IF NOT EXISTS outbox (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    thread_ts TEXT,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT
+);
+
+-- Accent-insensitive FTS5 virtual table synced with `messages`
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
+    workspace_id UNINDEXED,
+    channel_id UNINDEXED,
+    ts UNINDEXED,
+    user_name,
+    text,
+    tokenize = 'unicode61 remove_diacritics 2'
+);
 ```
 
 ## Notes
 
 - `users` table is included alongside the core tables so DM names (`im` channels) and message author display names resolve offline without repeated `users.info` calls.
+- `messages_fts` powers instant, accent-insensitive offline search across >90-day local message history (even on Slack Free plans).
+- `outbox` persists offline messages and thread replies durably across app restarts and flushes them in FIFO order on reconnect.
 - SQLite runs with `PRAGMA journal_mode = WAL;`, `PRAGMA foreign_keys = ON;`, and `PRAGMA busy_timeout = 5000;`.
+- Settings → **System & Diagnostics** exposes per-workspace SQLite breakdown and one-click `VACUUM` / `ANALYZE` (`optimize_local_db`).
 - Disconnecting a workspace deletes all rows matching `workspace_id` inside a single transaction.
