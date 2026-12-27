@@ -1,10 +1,5 @@
 import { z } from "zod";
-import type {
-  SlackListBoard,
-  SlackListItem,
-  SlackListPriority,
-  SlackListStatus,
-} from "@/types";
+import type { SlackListBoard, SlackListItem, SlackListPriority, SlackListStatus } from "@/types";
 
 const LISTS_STORAGE_PREFIX = "slacklite:lists:";
 
@@ -89,10 +84,7 @@ export function filterListItems(
   return items.filter((item) => {
     if (statusFilter !== "all" && item.status !== statusFilter) return false;
     if (!q) return true;
-    return (
-      item.title.toLowerCase().includes(q) ||
-      (item.assignee ?? "").toLowerCase().includes(q)
-    );
+    return item.title.toLowerCase().includes(q) || (item.assignee ?? "").toLowerCase().includes(q);
   });
 }
 

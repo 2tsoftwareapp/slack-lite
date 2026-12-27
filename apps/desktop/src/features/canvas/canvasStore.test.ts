@@ -24,10 +24,33 @@ describe("canvasStore", () => {
 
   it("merges remote and local canvases preferring remote by id", () => {
     const merged = mergeCanvases(
-      [{ id: "F1", channelId: "C1", title: "Remote", markdown: "new", updatedAt: 2, remoteSynced: true }],
       [
-        { id: "F1", channelId: "C1", title: "Stale", markdown: "old", updatedAt: 1, remoteSynced: false },
-        { id: "L1", channelId: "C1", title: "Draft", markdown: "draft", updatedAt: 3, remoteSynced: false },
+        {
+          id: "F1",
+          channelId: "C1",
+          title: "Remote",
+          markdown: "new",
+          updatedAt: 2,
+          remoteSynced: true,
+        },
+      ],
+      [
+        {
+          id: "F1",
+          channelId: "C1",
+          title: "Stale",
+          markdown: "old",
+          updatedAt: 1,
+          remoteSynced: false,
+        },
+        {
+          id: "L1",
+          channelId: "C1",
+          title: "Draft",
+          markdown: "draft",
+          updatedAt: 3,
+          remoteSynced: false,
+        },
       ],
     );
     expect(merged.map((c) => `${c.id}:${c.title}`)).toEqual(["F1:Remote", "L1:Draft"]);

@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/components/ui";
+import { useAppModalStore } from "@/features/apps/appModalStore";
 import { openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
-import { useAppModalStore } from "@/features/apps/appModalStore";
 import type { BlockActionElement } from "@/types";
 import { BlockSelectMenu } from "./BlockSelectMenu";
 

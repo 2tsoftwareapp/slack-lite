@@ -1,7 +1,8 @@
 import { normalizeText, type SearchHit } from "@/lib/searchHits";
 import type { Conversation, WorkspaceFileItem, WorkspaceUser } from "@/types";
 
-export type SearchModifierKey = "in" | "from" | "has" | "is" | "before" | "after" | "on" | "exclude";
+export type SearchModifierKey =
+  "in" | "from" | "has" | "is" | "before" | "after" | "on" | "exclude";
 
 export interface SearchModifier {
   key: SearchModifierKey;
@@ -25,11 +26,36 @@ export interface ModifierValueOption {
 export const MODIFIER_DEFS: readonly ModifierDefinition[] = [
   { key: "in", label: "in:", description: "Search in a specific channel", placeholder: "#channel" },
   { key: "from", label: "from:", description: "Messages from a person", placeholder: "@person" },
-  { key: "has", label: "has:", description: "Has link, file, reaction, pin, or star", placeholder: "file" },
-  { key: "is", label: "is:", description: "Filter by thread, saved, or pinned", placeholder: "thread" },
-  { key: "after", label: "after:", description: "Messages sent after a date", placeholder: "YYYY-MM-DD" },
-  { key: "before", label: "before:", description: "Messages sent before a date", placeholder: "YYYY-MM-DD" },
-  { key: "on", label: "on:", description: "Messages sent on a specific date", placeholder: "YYYY-MM-DD" },
+  {
+    key: "has",
+    label: "has:",
+    description: "Has link, file, reaction, pin, or star",
+    placeholder: "file",
+  },
+  {
+    key: "is",
+    label: "is:",
+    description: "Filter by thread, saved, or pinned",
+    placeholder: "thread",
+  },
+  {
+    key: "after",
+    label: "after:",
+    description: "Messages sent after a date",
+    placeholder: "YYYY-MM-DD",
+  },
+  {
+    key: "before",
+    label: "before:",
+    description: "Messages sent before a date",
+    placeholder: "YYYY-MM-DD",
+  },
+  {
+    key: "on",
+    label: "on:",
+    description: "Messages sent on a specific date",
+    placeholder: "YYYY-MM-DD",
+  },
 ];
 
 export const HAS_MODIFIER_OPTIONS: readonly ModifierValueOption[] = [
@@ -115,11 +141,7 @@ export function clearModifiersFromQuery(query: string): string {
 }
 
 /** Adds or replaces a modifier token cleanly in the query string. */
-export function addModifierToQuery(
-  query: string,
-  key: SearchModifierKey,
-  value: string,
-): string {
+export function addModifierToQuery(query: string, key: SearchModifierKey, value: string): string {
   const cleanVal = value.trim();
   if (!cleanVal) return query;
   const token = `${key}:${cleanVal}`;

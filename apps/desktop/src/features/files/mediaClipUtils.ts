@@ -29,7 +29,9 @@ export function pickSupportedRecorderMime(kind: ClipKind): string {
     kind === "audio"
       ? ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
       : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
-  return candidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? candidates[candidates.length - 1];
+  return (
+    candidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? candidates[candidates.length - 1]
+  );
 }
 
 export function formatClipTranscriptCaption(transcript: string): string {

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
-import { useAppModalStore } from "./appModalStore";
 import { AppViewBlockList } from "./AppViewBlockList";
+import { useAppModalStore } from "./appModalStore";
 
 /** Global Slack App Modal dialog host supporting interactive Block Kit forms & submission. */
 export function AppModalHost() {
@@ -33,7 +33,10 @@ export function AppModalHost() {
     setFormState({ values: initial, errors: {}, submitting: false, submitError: null });
   }, [modal]);
 
-  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: closeModal }, { enabled: Boolean(modal) });
+  useKeyListener(
+    { key: KEYS.ESCAPE, allowInInput: true, handler: closeModal },
+    { enabled: Boolean(modal) },
+  );
 
   if (!modal || !workspaceId) return null;
 
@@ -95,7 +98,9 @@ export function AppModalHost() {
     >
       <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] shadow-2xl">
         <header className="flex items-center justify-between border-b border-[var(--sl-canvas-border)] px-5 py-3.5">
-          <h2 className="truncate text-sm font-bold text-[var(--sl-text-primary)]">{modal.title}</h2>
+          <h2 className="truncate text-sm font-bold text-[var(--sl-text-primary)]">
+            {modal.title}
+          </h2>
           <button
             type="button"
             onClick={closeModal}

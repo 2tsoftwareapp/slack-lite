@@ -14,7 +14,9 @@ describe("userProfileUtils", () => {
   });
 
   test("resolves display name and status emoji + text", () => {
-    expect(resolveProfileDisplayName({ id: "U1", displayName: "Bob", realName: "Bob T" })).toBe("Bob");
+    expect(resolveProfileDisplayName({ id: "U1", displayName: "Bob", realName: "Bob T" })).toBe(
+      "Bob",
+    );
     expect(resolveProfileDisplayName({ id: "U1", realName: "Bob T" })).toBe("Bob T");
     expect(formatProfileStatus(":rocket:", "Shipping")).toBe("🚀 Shipping");
     expect(formatProfileStatus(null, "  ")).toBeNull();

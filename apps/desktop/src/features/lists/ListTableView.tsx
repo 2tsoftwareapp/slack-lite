@@ -10,7 +10,8 @@ interface ListTableViewProps {
 }
 
 export function statusPillTone(status: SlackListStatus): string {
-  if (status === "done") return "text-[var(--sl-presence-online)] border-[var(--sl-presence-online)]/40";
+  if (status === "done")
+    return "text-[var(--sl-presence-online)] border-[var(--sl-presence-online)]/40";
   if (status === "in_progress") return "text-[var(--sl-link)] border-[var(--sl-link)]/40";
   if (status === "blocked") return "text-[var(--sl-danger-text)] border-[var(--sl-danger-border)]";
   return "text-[var(--sl-text-secondary)] border-[var(--sl-badge-border)]";
@@ -18,7 +19,8 @@ export function statusPillTone(status: SlackListStatus): string {
 
 export function priorityPillTone(priority: SlackListPriority): string {
   if (priority === "urgent") return "text-[var(--sl-danger-text)] border-[var(--sl-danger-border)]";
-  if (priority === "high") return "text-[var(--sl-presence-warn)] border-[var(--sl-presence-warn)]/40";
+  if (priority === "high")
+    return "text-[var(--sl-presence-warn)] border-[var(--sl-presence-warn)]/40";
   return "text-[var(--sl-text-muted)] border-[var(--sl-badge-border)]";
 }
 
@@ -54,8 +56,10 @@ export function ListTableView({ items, onUpdate, onDelete }: ListTableViewProps)
         </thead>
         <tbody className="divide-y divide-[var(--sl-canvas-border)]">
           {items.map((item) => {
-            const statusLabel = LIST_STATUSES.find((s) => s.id === item.status)?.label ?? item.status;
-            const priorityLabel = LIST_PRIORITIES.find((p) => p.id === item.priority)?.label ?? item.priority;
+            const statusLabel =
+              LIST_STATUSES.find((s) => s.id === item.status)?.label ?? item.status;
+            const priorityLabel =
+              LIST_PRIORITIES.find((p) => p.id === item.priority)?.label ?? item.priority;
             return (
               <tr
                 key={item.id}
@@ -79,7 +83,11 @@ export function ListTableView({ items, onUpdate, onDelete }: ListTableViewProps)
                   />
                 </td>
                 <td className="px-3 py-2 font-medium text-[var(--sl-text-primary)]">
-                  <span className={item.completed ? "text-[var(--sl-text-muted)] line-through" : undefined}>
+                  <span
+                    className={
+                      item.completed ? "text-[var(--sl-text-muted)] line-through" : undefined
+                    }
+                  >
                     {item.title}
                   </span>
                 </td>

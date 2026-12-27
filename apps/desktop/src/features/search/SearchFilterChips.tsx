@@ -1,7 +1,8 @@
-import { useState } from "react";
 import { Calendar, ChevronDown, Hash, Paperclip, User, X } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/components/ui";
 import type { Conversation, WorkspaceUser } from "@/types";
+import { type FilterPopoverKind, ModifierGlyph, SearchFilterPopover } from "./SearchFilterPopover";
 import {
   addModifierToQuery,
   clearModifiersFromQuery,
@@ -9,11 +10,6 @@ import {
   type SearchModifier,
   type SearchModifierKey,
 } from "./searchModifiers";
-import {
-  ModifierGlyph,
-  SearchFilterPopover,
-  type FilterPopoverKind,
-} from "./SearchFilterPopover";
 
 interface SearchFilterChipsProps {
   query: string;

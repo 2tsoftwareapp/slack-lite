@@ -191,7 +191,11 @@ pub async fn list_channel_lists(
                 if filetype != "list" && mimetype != "application/vnd.slack-list" {
                     continue;
                 }
-                if let Some(id) = f.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                if let Some(id) = f
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                {
                     if seen.insert(id.to_string()) {
                         let title = f
                             .get("title")
@@ -257,10 +261,7 @@ pub async fn upsert_list_item(
                 "slackLists.items.update"
             };
             if let Ok(resp) = client
-                .call(
-                    method,
-                    &[("list_id", list_id), ("initial_fields", fields)],
-                )
+                .call(method, &[("list_id", list_id), ("initial_fields", fields)])
                 .await
             {
                 if let Some(remote_id) = resp.pointer("/item/id").and_then(Value::as_str) {
@@ -311,7 +312,10 @@ mod tests {
             }
         });
         let refs = extract_list_refs_from_channel_info(&info);
-        assert_eq!(refs, vec![("F_LIST_1".to_string(), "Sprint Tracker".to_string())]);
+        assert_eq!(
+            refs,
+            vec![("F_LIST_1".to_string(), "Sprint Tracker".to_string())]
+        );
 
         let resp = json!({
             "items": [{

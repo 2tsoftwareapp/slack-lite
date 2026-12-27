@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
 import { Loader2, Users } from "lucide-react";
+import { useRef, useState } from "react";
 import { initialsFrom } from "@/components/ui";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { useUserGroupsStore } from "@/lib/userGroupsStore";
@@ -101,7 +101,11 @@ export function SubteamPill({ id, label }: SubteamPillProps) {
                   return (
                     <li key={u.id} className="flex items-center gap-2 text-[11px]">
                       {u.avatarUrl ? (
-                        <img src={u.avatarUrl} alt={name} className="h-4 w-4 rounded object-cover" />
+                        <img
+                          src={u.avatarUrl}
+                          alt={name}
+                          className="h-4 w-4 rounded object-cover"
+                        />
                       ) : (
                         <span className="flex h-4 w-4 items-center justify-center rounded bg-[var(--sl-badge-bg)] text-[9px] font-bold">
                           {initialsFrom(name)}

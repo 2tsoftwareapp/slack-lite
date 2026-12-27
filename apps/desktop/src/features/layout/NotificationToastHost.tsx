@@ -1,9 +1,9 @@
-import { useEffect } from "react";
 import { Bell, X } from "lucide-react";
+import { useEffect } from "react";
 import {
   jumpToNotificationTarget,
-  useNotificationToastStore,
   type NotificationToastItem,
+  useNotificationToastStore,
 } from "@/lib/notificationJump";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";

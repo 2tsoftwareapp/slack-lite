@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, type RefObject } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
 import {
-  registerKeyListeners,
   type KeyBinding,
   type KeyEventType,
   type KeyListenerTarget,
+  registerKeyListeners,
 } from "@/lib/keyboard";
 
 interface UseKeyListenerOptions {
@@ -41,9 +41,6 @@ export function useKeyBindings(
 /**
  * Subscribe to a single keyboard shortcut.
  */
-export function useKeyListener(
-  binding: KeyBinding,
-  options?: UseKeyListenerOptions,
-): void {
+export function useKeyListener(binding: KeyBinding, options?: UseKeyListenerOptions): void {
   useKeyBindings([binding], options);
 }

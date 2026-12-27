@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, type LucideIcon, Pencil, Plus, Trash2 } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { cn } from "@/components/ui";
 
 interface SidebarSectionProps {

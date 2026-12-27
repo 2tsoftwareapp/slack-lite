@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, Hash, Paperclip, Search, Sparkles, User } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
@@ -127,7 +127,10 @@ export function SearchFilterPopover({
             <p className="px-3 py-2 text-xs text-[var(--sl-text-muted)]">No matching people.</p>
           ) : (
             filteredUsers.map((u) => {
-              const handle = (u.username || u.displayName || u.realName || u.id).replace(/\s+/g, "");
+              const handle = (u.username || u.displayName || u.realName || u.id).replace(
+                /\s+/g,
+                "",
+              );
               return (
                 <button
                   key={u.id}
@@ -135,8 +138,12 @@ export function SearchFilterPopover({
                   onClick={() => onSelect("from", `@${handle}`)}
                   className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
                 >
-                  <span className="truncate font-medium">{u.displayName || u.realName || handle}</span>
-                  <span className="shrink-0 text-[11px] text-[var(--sl-text-muted)]">@{handle}</span>
+                  <span className="truncate font-medium">
+                    {u.displayName || u.realName || handle}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-[var(--sl-text-muted)]">
+                    @{handle}
+                  </span>
                 </button>
               );
             })
@@ -154,7 +161,9 @@ export function SearchFilterPopover({
               className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
             >
               <span className="font-medium">{opt.label}</span>
-              <span className="truncate text-[11px] text-[var(--sl-text-muted)]">{opt.description}</span>
+              <span className="truncate text-[11px] text-[var(--sl-text-muted)]">
+                {opt.description}
+              </span>
             </button>
           ))}
           <div className="my-1 border-t border-[var(--sl-canvas-border)]" />
@@ -166,7 +175,9 @@ export function SearchFilterPopover({
               className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
             >
               <span className="font-medium">{opt.label}</span>
-              <span className="truncate text-[11px] text-[var(--sl-text-muted)]">{opt.description}</span>
+              <span className="truncate text-[11px] text-[var(--sl-text-muted)]">
+                {opt.description}
+              </span>
             </button>
           ))}
         </div>

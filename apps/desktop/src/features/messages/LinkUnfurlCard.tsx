@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink, Globe, X } from "lucide-react";
+import { useState } from "react";
 import { openExternalUrl } from "@/lib/externalLink";
 import type { MessageAttachment } from "@/types";
 import { dismissUnfurlKey, formatHostDomain, isUnfurlDismissed } from "./linkUnfurl";

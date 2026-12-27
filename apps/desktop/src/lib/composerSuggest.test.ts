@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  applySuggestion,
-  detectSuggestTrigger,
-  matchComposerShortcut,
-} from "./composerSuggest";
+import { applySuggestion, detectSuggestTrigger, matchComposerShortcut } from "./composerSuggest";
 
 describe("composerSuggest", () => {
   test("detects @mention triggers at start or after whitespace", () => {
@@ -59,10 +55,20 @@ describe("composerSuggest", () => {
   });
 
   test("matches official Slack formatting shortcuts", () => {
-    expect(matchComposerShortcut({ key: "b", metaKey: true, ctrlKey: false, shiftKey: false })).toBe("bold");
-    expect(matchComposerShortcut({ key: "i", metaKey: false, ctrlKey: true, shiftKey: false })).toBe("italic");
-    expect(matchComposerShortcut({ key: "x", metaKey: true, ctrlKey: false, shiftKey: true })).toBe("strike");
-    expect(matchComposerShortcut({ key: "c", metaKey: true, ctrlKey: false, shiftKey: true })).toBe("code");
-    expect(matchComposerShortcut({ key: "9", metaKey: true, ctrlKey: false, shiftKey: true })).toBe("quote");
+    expect(
+      matchComposerShortcut({ key: "b", metaKey: true, ctrlKey: false, shiftKey: false }),
+    ).toBe("bold");
+    expect(
+      matchComposerShortcut({ key: "i", metaKey: false, ctrlKey: true, shiftKey: false }),
+    ).toBe("italic");
+    expect(matchComposerShortcut({ key: "x", metaKey: true, ctrlKey: false, shiftKey: true })).toBe(
+      "strike",
+    );
+    expect(matchComposerShortcut({ key: "c", metaKey: true, ctrlKey: false, shiftKey: true })).toBe(
+      "code",
+    );
+    expect(matchComposerShortcut({ key: "9", metaKey: true, ctrlKey: false, shiftKey: true })).toBe(
+      "quote",
+    );
   });
 });

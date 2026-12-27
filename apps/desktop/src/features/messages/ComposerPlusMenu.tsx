@@ -1,5 +1,5 @@
-import { useRef } from "react";
 import { BarChart3, FileCode2, Plus, Upload, X } from "lucide-react";
+import { useRef } from "react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 
 interface ComposerPlusMenuProps {

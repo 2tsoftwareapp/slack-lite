@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Download, Eye, Loader2 } from "lucide-react";
-import { runAsyncAction, type AsyncState } from "@/lib/asyncState";
-import { extractDirectGifUrl } from "@/lib/gifSearch";
-import { tauriApi } from "@/services/tauri";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatFileSize } from "@/components/ui";
-import { classifyFileKind } from "@/features/files/fileKind";
 import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
+import { classifyFileKind } from "@/features/files/fileKind";
 import { InlineImagePreview } from "@/features/files/InlineImagePreview";
-import { InlineGifCard } from "./InlineGifCard";
-import { extractSlackPermalinks } from "./linkUnfurl";
-import { LinkUnfurlCard } from "./LinkUnfurlCard";
-import { SlackQuoteCard } from "./SlackQuoteCard";
+import { type AsyncState, runAsyncAction } from "@/lib/asyncState";
+import { extractDirectGifUrl } from "@/lib/gifSearch";
+import { tauriApi } from "@/services/tauri";
 import type { MessageAttachment, MessageFile } from "@/types";
+import { InlineGifCard } from "./InlineGifCard";
+import { LinkUnfurlCard } from "./LinkUnfurlCard";
+import { extractSlackPermalinks } from "./linkUnfurl";
+import { SlackQuoteCard } from "./SlackQuoteCard";
 
 interface MessageAttachmentsProps {
   workspaceId: string;

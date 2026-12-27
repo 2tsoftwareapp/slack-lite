@@ -1,6 +1,6 @@
+import { ChevronRight, History } from "lucide-react";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, History } from "lucide-react";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { useAnchoredPosition } from "@/hooks/useAnchoredPosition";
 import { useThreadFollowStore } from "@/lib/threadFollowStore";
@@ -102,9 +102,10 @@ export function MessageThreadSummary({
   onOpenThread: (threadTs: string) => void;
 }) {
   const threadRootTs = message.threadTs || message.ts;
-  const seenTs = useThreadFollowStore((s) =>
-    s.seenByWorkspace[message.workspaceId]?.[`${message.channelId}:${threadRootTs}`] ??
-    s.getSeenTs(message.workspaceId, message.channelId, threadRootTs),
+  const seenTs = useThreadFollowStore(
+    (s) =>
+      s.seenByWorkspace[message.workspaceId]?.[`${message.channelId}:${threadRootTs}`] ??
+      s.getSeenTs(message.workspaceId, message.channelId, threadRootTs),
   );
 
   if (message.replyCount <= 0) return null;

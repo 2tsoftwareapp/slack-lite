@@ -1,13 +1,13 @@
-import { useRef, useState } from "react";
 import { FileText, Hash, Lock, MessageSquareText } from "lucide-react";
+import { useRef, useState } from "react";
 import { formatSlackDate, formatSlackTs } from "@/components/ui";
-import { useKeyBindings } from "@/hooks/useKeyListener";
-import { KEYS } from "@/lib/keyboard";
-import { formatReactionLabel } from "@/lib/slackEmoji";
-import type { SearchHit } from "@/lib/searchHits";
-import type { Conversation } from "@/types";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
+import { useKeyBindings } from "@/hooks/useKeyListener";
+import { KEYS } from "@/lib/keyboard";
+import type { SearchHit } from "@/lib/searchHits";
+import { formatReactionLabel } from "@/lib/slackEmoji";
+import type { Conversation } from "@/types";
 import { HighlightedText } from "./HighlightedText";
 import { KIND_META } from "./searchKinds";
 

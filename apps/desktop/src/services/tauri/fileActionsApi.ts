@@ -1,4 +1,10 @@
-import type { ExportArchiveFormat, ExportArchiveResult, FileDetailsInfo } from "@/types";
+import type {
+  ExportArchiveFormat,
+  ExportArchiveResult,
+  FileDetailsInfo,
+  UploadedFileResult,
+  WorkspaceFileItem,
+} from "@/types";
 import { invokeRust } from "./invoke";
 
 export const fileActionsApi = {
@@ -35,4 +41,31 @@ export const fileActionsApi = {
     afterSec: number | null;
     beforeSec: number | null;
   }) => invokeRust<ExportArchiveResult>("export_channel_archive", params),
+
+  uploadFileBytes: (
+    workspaceId: string,
+    channelId: string,
+    fileName: string,
+    bytes: number[],
+    comment?: string,
+    threadTs?: string,
+  ) =>
+    invokeRust<UploadedFileResult>("upload_file_bytes", {
+      workspaceId,
+      channelId,
+      fileName,
+      bytes,
+      comment: comment ?? null,
+      threadTs: threadTs ?? null,
+    }),
+
+  listChannelFiles: (workspaceId: string, channelId: string, limit = 200) =>
+    invokeRust<WorkspaceFileItem[]>("list_channel_files", { workspaceId, channelId, limit }),
+
+  readLocalFileForUpload: (path: string) =>
+    invokeRust<{ name: string; bytes: number[] }>(
+      "read_local_file_for_upload",
+      { path },
+      { silent: true },
+    ),
 };

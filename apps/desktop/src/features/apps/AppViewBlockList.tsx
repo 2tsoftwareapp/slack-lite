@@ -35,10 +35,7 @@ export function AppViewBlockList({
 
         if (block.blockType === "header") {
           return (
-            <h3
-              key={block.blockId}
-              className="text-base font-bold text-[var(--sl-text-primary)]"
-            >
+            <h3 key={block.blockId} className="text-base font-bold text-[var(--sl-text-primary)]">
               {block.text}
             </h3>
           );
@@ -137,7 +134,9 @@ export function AppViewBlockList({
                 />
               )}
 
-              {block.hint && <p className="text-[11px] text-[var(--sl-text-muted)]">{block.hint}</p>}
+              {block.hint && (
+                <p className="text-[11px] text-[var(--sl-text-muted)]">{block.hint}</p>
+              )}
               {err && <p className="text-[11px] text-[var(--sl-danger-text)]">{err}</p>}
             </div>
           );

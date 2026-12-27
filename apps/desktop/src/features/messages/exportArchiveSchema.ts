@@ -33,20 +33,13 @@ export const exportArchiveSchema = z
   .object({
     format: z.enum(["markdown", "json", "csv"]),
     includeThreads: z.boolean(),
-    afterDate: z
-      .string()
-      .refine((v) => v === "" || ISO_DATE_RE.test(v), "Use YYYY-MM-DD format"),
-    beforeDate: z
-      .string()
-      .refine((v) => v === "" || ISO_DATE_RE.test(v), "Use YYYY-MM-DD format"),
+    afterDate: z.string().refine((v) => v === "" || ISO_DATE_RE.test(v), "Use YYYY-MM-DD format"),
+    beforeDate: z.string().refine((v) => v === "" || ISO_DATE_RE.test(v), "Use YYYY-MM-DD format"),
   })
-  .refine(
-    (data) => !data.afterDate || !data.beforeDate || data.afterDate <= data.beforeDate,
-    {
-      message: "Start date must be on or before end date",
-      path: ["beforeDate"],
-    },
-  );
+  .refine((data) => !data.afterDate || !data.beforeDate || data.afterDate <= data.beforeDate, {
+    message: "Start date must be on or before end date",
+    path: ["beforeDate"],
+  });
 
 export type ExportArchiveFormValues = z.infer<typeof exportArchiveSchema>;
 
@@ -55,9 +48,7 @@ export function dateInputToEpochSec(dateStr: string, bound: "start" | "end"): nu
   if (!ISO_DATE_RE.test(dateStr)) return null;
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt =
-    bound === "start"
-      ? new Date(y, m - 1, d, 0, 0, 0, 0)
-      : new Date(y, m - 1, d, 23, 59, 59, 999);
+    bound === "start" ? new Date(y, m - 1, d, 0, 0, 0, 0) : new Date(y, m - 1, d, 23, 59, 59, 999);
   const ms = dt.getTime();
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
 }

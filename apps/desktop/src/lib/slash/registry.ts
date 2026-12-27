@@ -1,5 +1,5 @@
-import { tauriApi } from "@/services/tauri";
 import { formatQuickPoll, parseSlashPollArgs } from "@/features/messages/quickPoll";
+import { tauriApi } from "@/services/tauri";
 import type { AppStore } from "@/stores/slices/types";
 import {
   extractMentionUserIds,
@@ -10,9 +10,7 @@ import {
 } from "./parsers";
 
 export type SlashExecutionOutcome =
-  | { kind: "not_slash" }
-  | { kind: "transform"; text: string }
-  | { kind: "handled" };
+  { kind: "not_slash" } | { kind: "transform"; text: string } | { kind: "handled" };
 
 export interface SlashCommandDef {
   command: string;
@@ -30,7 +28,10 @@ export interface SlashCommandContext {
 
 export interface SlashCommandSpec extends SlashCommandDef {
   aliases?: readonly string[];
-  execute: (args: string, ctx: SlashCommandContext) => Promise<SlashExecutionOutcome> | SlashExecutionOutcome;
+  execute: (
+    args: string,
+    ctx: SlashCommandContext,
+  ) => Promise<SlashExecutionOutcome> | SlashExecutionOutcome;
 }
 
 const handled = (): SlashExecutionOutcome => ({ kind: "handled" });
@@ -49,7 +50,10 @@ export const SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
     execute: (args) => {
       const poll = parseSlashPollArgs(args);
       if (!poll) {
-        throw { code: "internal_error", message: 'Use format: /poll "Question?" "Option 1" "Option 2"' };
+        throw {
+          code: "internal_error",
+          message: 'Use format: /poll "Question?" "Option 1" "Option 2"',
+        };
       }
       return transform(formatQuickPoll(poll.question, poll.options));
     },
@@ -104,7 +108,10 @@ export const SLASH_COMMAND_REGISTRY: ReadonlyArray<SlashCommandSpec> = [
     execute: async (args, { workspaceId }) => {
       const rem = parseRemindArgs(args);
       if (!rem) {
-        throw { code: "internal_error", message: "Use format: /remind <what> in 20 minutes (or at 5pm / tomorrow)" };
+        throw {
+          code: "internal_error",
+          message: "Use format: /remind <what> in 20 minutes (or at 5pm / tomorrow)",
+        };
       }
       await tauriApi.addReminder(workspaceId, rem.text, rem.time);
       return handled();

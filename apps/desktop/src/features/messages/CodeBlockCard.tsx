@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useState } from "react";
 import { HighlightedText } from "@/features/search/HighlightedText";
 
 interface CodeBlockCardProps {
@@ -16,7 +16,9 @@ function detectLanguageLabel(code: string, explicit?: string | null): string {
   const sample = code.trim();
   if (/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|WITH)\b/i.test(sample)) return "SQL";
   if (/^\s*[{[]/.test(sample) && /"\w+"\s*:/.test(sample)) return "JSON";
-  if (/\b(public|private|protected)\s+(class|static|void)\b|StringUtils\.|System\.out/.test(sample)) {
+  if (
+    /\b(public|private|protected)\s+(class|static|void)\b|StringUtils\.|System\.out/.test(sample)
+  ) {
     return "Java";
   }
   if (/\b(const|let|interface|export\s+(function|const)|import\s+.*from)\b/.test(sample)) {
@@ -27,11 +29,7 @@ function detectLanguageLabel(code: string, explicit?: string | null): string {
   return "Code";
 }
 
-export function CodeBlockCard({
-  code,
-  language,
-  highlightTokens = [],
-}: CodeBlockCardProps) {
+export function CodeBlockCard({ code, language, highlightTokens = [] }: CodeBlockCardProps) {
   const [copied, setCopied] = useState(false);
   const label = detectLanguageLabel(code, language);
   const lines = code.replace(/\r\n/g, "\n").split("\n");

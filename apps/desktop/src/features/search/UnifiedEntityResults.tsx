@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { Hash, Lock, MessageSquare } from "lucide-react";
+import { useState } from "react";
 import { formatFileSize, formatSlackDate, initialsFrom } from "@/components/ui";
-import { classifyFileKind } from "@/features/files/fileKind";
 import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
+import { classifyFileKind } from "@/features/files/fileKind";
 import { useUserProfileStore } from "@/lib/userProfileStore";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation, MessageFile, WorkspaceFileItem, WorkspaceUser } from "@/types";
@@ -89,7 +89,11 @@ export function UnifiedEntityResults({
 
   if (activeTab === "channels") {
     if (channels.length === 0) {
-      return <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">No matching channels.</div>;
+      return (
+        <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
+          No matching channels.
+        </div>
+      );
     }
     return (
       <div className="mx-auto max-w-4xl space-y-2">
@@ -105,7 +109,11 @@ export function UnifiedEntityResults({
             className="flex w-full items-start gap-3 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-3 text-left transition-colors hover:border-[var(--sl-link)]/60 hover:bg-[var(--sl-canvas-hover)]/50"
           >
             <span className="mt-0.5 text-[var(--sl-text-muted)]">
-              {ch.conversationType === "private_channel" ? <Lock className="h-4 w-4" /> : <Hash className="h-4 w-4" />}
+              {ch.conversationType === "private_channel" ? (
+                <Lock className="h-4 w-4" />
+              ) : (
+                <Hash className="h-4 w-4" />
+              )}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -131,7 +139,11 @@ export function UnifiedEntityResults({
   }
 
   if (people.length === 0) {
-    return <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">No matching people.</div>;
+    return (
+      <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
+        No matching people.
+      </div>
+    );
   }
 
   return (
@@ -146,11 +158,22 @@ export function UnifiedEntityResults({
           >
             <button
               type="button"
-              onClick={() => openDrawer({ workspaceId, userId: u.id, fallbackName: name, fallbackAvatar: u.avatarUrl })}
+              onClick={() =>
+                openDrawer({
+                  workspaceId,
+                  userId: u.id,
+                  fallbackName: name,
+                  fallbackAvatar: u.avatarUrl,
+                })
+              }
               className="flex min-w-0 flex-1 items-center gap-3 text-left"
             >
               {u.avatarUrl ? (
-                <img src={u.avatarUrl} alt={name} className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+                <img
+                  src={u.avatarUrl}
+                  alt={name}
+                  className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                />
               ) : (
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">
                   {initialsFrom(name)}
@@ -160,7 +183,9 @@ export function UnifiedEntityResults({
                 <p className="truncate text-sm font-semibold text-[var(--sl-text-primary)] hover:underline">
                   <HighlightedText text={name} tokens={tokens} />
                 </p>
-                {u.username && <p className="truncate text-xs text-[var(--sl-text-muted)]">@{u.username}</p>}
+                {u.username && (
+                  <p className="truncate text-xs text-[var(--sl-text-muted)]">@{u.username}</p>
+                )}
               </div>
             </button>
             <button

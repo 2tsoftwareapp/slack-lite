@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Clock, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { z } from "zod";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { tauriApi } from "@/services/tauri";
@@ -27,11 +27,7 @@ interface RemindMessageModalProps {
 }
 
 /** Modal to set a Slack reminder (presets or custom time) synced via `reminders.add`. */
-export function RemindMessageModal({
-  workspaceId,
-  initialText,
-  onClose,
-}: RemindMessageModalProps) {
+export function RemindMessageModal({ workspaceId, initialText, onClose }: RemindMessageModalProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();

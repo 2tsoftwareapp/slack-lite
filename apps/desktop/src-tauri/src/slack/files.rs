@@ -185,8 +185,9 @@ impl SlackApiClient {
 
     /// Fetches authenticated Slack text content (e.g., Canvas HTML/Markdown) from `*.slack.com`.
     pub async fn fetch_slack_text(&self, file_url: &str, max_bytes: usize) -> AppResult<String> {
-        let (bytes, _content_type, _final_url) =
-            self.fetch_slack_file_bytes(file_url, Some(max_bytes)).await?;
+        let (bytes, _content_type, _final_url) = self
+            .fetch_slack_file_bytes(file_url, Some(max_bytes))
+            .await?;
         Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
 

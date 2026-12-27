@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, RefreshCw, Settings, SquarePen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { cn, initialsFrom } from "@/components/ui";
-import { KEYS, formatShortcut } from "@/lib/keyboard";
 import { useKeyListener } from "@/hooks/useKeyListener";
+import { formatShortcut, KEYS } from "@/lib/keyboard";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
 import type { SessionStatus, Workspace } from "@/types";

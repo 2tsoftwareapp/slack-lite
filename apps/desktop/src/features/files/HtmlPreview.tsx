@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Check, Code2, Copy, Eye, RotateCw } from "lucide-react";
+import { useState } from "react";
 
 interface HtmlPreviewProps {
   text: string;

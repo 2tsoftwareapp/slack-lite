@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronLeft,
@@ -11,6 +10,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { clampPdfPage, PDF_MAX_ZOOM, PDF_MIN_ZOOM } from "./pdfViewerUtils";
@@ -118,7 +118,10 @@ export function PdfToolbar({
           aria-label="Page number"
           className="w-10 rounded border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-1.5 py-0.5 text-center font-mono text-[11px] focus:border-[var(--sl-link)] focus:outline-none"
         />
-        <span data-pdf-page-total="true" className="px-0.5 font-mono text-[11px] text-[var(--sl-text-muted)]">
+        <span
+          data-pdf-page-total="true"
+          className="px-0.5 font-mono text-[11px] text-[var(--sl-text-muted)]"
+        >
           / {numPages}
         </span>
         <button
@@ -210,7 +213,10 @@ export function PdfToolbar({
         </div>
         {searchQuery.trim() && (
           <>
-            <span data-pdf-search-count="true" className="px-1 font-mono text-[11px] text-[var(--sl-text-muted)]">
+            <span
+              data-pdf-search-count="true"
+              className="px-1 font-mono text-[11px] text-[var(--sl-text-muted)]"
+            >
               {matchCount > 0 ? `${activeMatchIndex + 1}/${matchCount}` : "0"}
             </span>
             <button

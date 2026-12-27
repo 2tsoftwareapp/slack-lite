@@ -20,9 +20,7 @@ describe("mediaClipUtils", () => {
     expect(buildClipFileName("audio", "audio/webm;codecs=opus", fixed)).toBe(
       "voice-clip-20261227-090503.webm",
     );
-    expect(buildClipFileName("video", "video/mp4", fixed)).toBe(
-      "video-clip-20261227-090503.mp4",
-    );
+    expect(buildClipFileName("video", "video/mp4", fixed)).toBe("video-clip-20261227-090503.mp4");
     expect(formatClipTranscriptCaption("  Ship   today  ")).toBe("Transcript: Ship today");
     expect(formatClipTranscriptCaption("   ")).toBe("");
   });

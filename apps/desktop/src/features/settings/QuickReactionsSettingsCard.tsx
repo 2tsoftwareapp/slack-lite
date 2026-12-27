@@ -1,15 +1,8 @@
-import { useRef, useState } from "react";
 import { RotateCcw, SmilePlus } from "lucide-react";
+import { useRef, useState } from "react";
 import { EmojiPickerPopover } from "@/features/messages/EmojiPickerPopover";
-import {
-  isDefaultQuickReactions,
-  type QuickReactionSlotIndex,
-} from "@/lib/quickReactionsPrefs";
-import {
-  formatReactionLabel,
-  resolveSlackEmoji,
-  useFullEmojiReady,
-} from "@/lib/slackEmoji";
+import { isDefaultQuickReactions, type QuickReactionSlotIndex } from "@/lib/quickReactionsPrefs";
+import { formatReactionLabel, resolveSlackEmoji, useFullEmojiReady } from "@/lib/slackEmoji";
 import { useAppStore } from "@/stores/useAppStore";
 
 const SLOT_INDICES: ReadonlyArray<QuickReactionSlotIndex> = [0, 1, 2];
@@ -115,11 +108,7 @@ export function QuickReactionsSettingsCard() {
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--sl-canvas-surface)] text-base">
                 {customUrl ? (
-                  <img
-                    src={customUrl}
-                    alt={`:${code}:`}
-                    className="h-5 w-5 object-contain"
-                  />
+                  <img src={customUrl} alt={`:${code}:`} className="h-5 w-5 object-contain" />
                 ) : (
                   formatReactionLabel(code)
                 )}

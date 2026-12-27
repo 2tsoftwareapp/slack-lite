@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { useOutboxStore } from "./outboxStore";
 import type { Message, OutboxItem } from "@/types";
+import { useOutboxStore } from "./outboxStore";
 
 function createMemoryBackend() {
   let seq = 1;
@@ -59,8 +59,12 @@ describe("useOutboxStore (SQLite-backed)", () => {
   it("queues messages and flushes them in FIFO order on reconnect", async () => {
     const backend = createMemoryBackend();
     useOutboxStore.getState().clearMemory();
-    await useOutboxStore.getState().enqueue({ workspaceId: "T1", channelId: "C1", text: "first" }, backend);
-    await useOutboxStore.getState().enqueue({ workspaceId: "T1", channelId: "C1", text: "second" }, backend);
+    await useOutboxStore
+      .getState()
+      .enqueue({ workspaceId: "T1", channelId: "C1", text: "first" }, backend);
+    await useOutboxStore
+      .getState()
+      .enqueue({ workspaceId: "T1", channelId: "C1", text: "second" }, backend);
     expect(useOutboxStore.getState().items.length).toBe(2);
 
     const sent: string[] = [];
@@ -82,8 +86,12 @@ describe("useOutboxStore (SQLite-backed)", () => {
   it("stops flush and preserves remaining FIFO items on network failure", async () => {
     const backend = createMemoryBackend();
     useOutboxStore.getState().clearMemory();
-    await useOutboxStore.getState().enqueue({ workspaceId: "T1", channelId: "C1", text: "msg-1" }, backend);
-    await useOutboxStore.getState().enqueue({ workspaceId: "T1", channelId: "C1", text: "msg-2" }, backend);
+    await useOutboxStore
+      .getState()
+      .enqueue({ workspaceId: "T1", channelId: "C1", text: "msg-1" }, backend);
+    await useOutboxStore
+      .getState()
+      .enqueue({ workspaceId: "T1", channelId: "C1", text: "msg-2" }, backend);
 
     let calls = 0;
     const count = await useOutboxStore.getState().flush(

@@ -1,12 +1,5 @@
 export type EmojiCategoryId =
-  | "people"
-  | "nature"
-  | "foods"
-  | "activity"
-  | "places"
-  | "objects"
-  | "symbols"
-  | "flags";
+  "people" | "nature" | "foods" | "activity" | "places" | "objects" | "symbols" | "flags";
 
 export interface EmojiEntry {
   id: string;

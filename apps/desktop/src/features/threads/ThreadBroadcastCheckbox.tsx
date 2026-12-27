@@ -36,7 +36,9 @@ export function ThreadBroadcastCheckbox({
             ) : (
               <Hash className="h-3 w-3 shrink-0 text-[var(--sl-text-muted)]" />
             )}
-            <span className="truncate font-medium text-[var(--sl-text-primary)]">{channelName}</span>
+            <span className="truncate font-medium text-[var(--sl-text-primary)]">
+              {channelName}
+            </span>
           </>
         )}
       </span>

@@ -1,14 +1,14 @@
-import type { ReactNode } from "react";
 import { Loader2, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { snippetAround, toPlainSnippet } from "@/lib/searchHits";
 import type { Conversation } from "@/types";
 import { HighlightedText } from "./HighlightedText";
-import { KIND_META } from "./searchKinds";
 import { PlaceGlyph } from "./PlaceGlyph";
 import { SearchDropdownHeader } from "./SearchDropdownHeader";
 import { ModifierGlyph } from "./SearchFilterPopover";
+import { KIND_META } from "./searchKinds";
 import type { SearchModifier, SearchModifierKey } from "./searchModifiers";
 import type { SearchItem } from "./useSearchItems";
 
@@ -144,7 +144,10 @@ export function SearchDropdown({
                 >
                   <PlaceGlyph conversation={item.conversation} />
                   <span className="flex-1 truncate">
-                    <HighlightedText text={formatConversationName(item.conversation)} tokens={tokens} />
+                    <HighlightedText
+                      text={formatConversationName(item.conversation)}
+                      tokens={tokens}
+                    />
                   </span>
                   {enter}
                 </button>

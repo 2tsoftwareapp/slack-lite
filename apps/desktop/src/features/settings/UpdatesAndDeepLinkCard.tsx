@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { CheckCircle2, Download, Link2, Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 import { deepLinkFormSchema, navigateToDeepLink, parseSlackDeepLink } from "@/lib/deepLink";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -128,7 +128,11 @@ export function UpdatesAndDeepLinkCard() {
           onClick={() => void handleCheckUpdates()}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
         >
-          {updateState.checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+          {updateState.checking ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="h-3.5 w-3.5" />
+          )}
           Check for updates
         </button>
       </div>
@@ -173,7 +177,11 @@ export function UpdatesAndDeepLinkCard() {
                 onClick={() => void handleInstallUpdate()}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--sl-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-50"
               >
-                {updateState.installing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                {updateState.installing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
                 {updateState.installing ? "Updating…" : "Update & restart"}
               </button>
             )}
@@ -228,7 +236,9 @@ export function UpdatesAndDeepLinkCard() {
                 />
                 {field.state.meta.errors[0] && (
                   <p className="mt-1 text-[11px] text-[var(--sl-danger-text)]">
-                    {typeof field.state.meta.errors[0] === "string" ? field.state.meta.errors[0] : (field.state.meta.errors[0] as { message?: string }).message}
+                    {typeof field.state.meta.errors[0] === "string"
+                      ? field.state.meta.errors[0]
+                      : (field.state.meta.errors[0] as { message?: string }).message}
                   </p>
                 )}
               </div>
@@ -242,7 +252,9 @@ export function UpdatesAndDeepLinkCard() {
             Open link
           </button>
         </form>
-        {deepLinkMsg && <p className="mt-1.5 text-[11px] text-[var(--sl-danger-text)]">{deepLinkMsg}</p>}
+        {deepLinkMsg && (
+          <p className="mt-1.5 text-[11px] text-[var(--sl-danger-text)]">{deepLinkMsg}</p>
+        )}
       </div>
     </section>
   );

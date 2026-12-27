@@ -1,11 +1,11 @@
-import type { CSSProperties } from "react";
 import ExcelJS from "exceljs";
+import type { CSSProperties } from "react";
 import * as XLSX from "xlsx";
 import {
   extractWorkbookTheme,
+  type RawExcelColor,
   resolveBorderSide,
   resolveColor,
-  type RawExcelColor,
 } from "./excelColorPalette";
 import { excelColLabel, parseWithSheetJsFallback } from "./excelSheetJsFallback";
 
@@ -50,7 +50,7 @@ function formatCellValue(cell: ExcelJS.Cell): { text: string; hyperlink?: string
     }
     if ("hyperlink" in val && typeof val.hyperlink === "string") {
       return {
-        text: ("text" in val && typeof val.text === "string" ? val.text : val.hyperlink),
+        text: "text" in val && typeof val.text === "string" ? val.text : val.hyperlink,
         hyperlink: val.hyperlink,
       };
     }
@@ -110,7 +110,11 @@ function extractCellStyle(
     ) {
       style.textAlign = alignment.horizontal;
     }
-    if (alignment.vertical === "top" || alignment.vertical === "middle" || alignment.vertical === "bottom") {
+    if (
+      alignment.vertical === "top" ||
+      alignment.vertical === "middle" ||
+      alignment.vertical === "bottom"
+    ) {
       style.verticalAlign = alignment.vertical;
     }
     if (alignment.indent && alignment.indent > 0) {
@@ -164,7 +168,10 @@ function parseMergeRanges(ws: ExcelJS.Worksheet) {
 async function parseWithExcelJs(bytes: Uint8Array): Promise<StyledSheet[]> {
   const theme = await extractWorkbookTheme(bytes);
   const wb = new ExcelJS.Workbook();
-  const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const buf = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
   await wb.xlsx.load(buf);
 
   return wb.worksheets.map((ws) => {
@@ -198,8 +205,10 @@ async function parseWithExcelJs(bytes: Uint8Array): Promise<StyledSheet[]> {
         if (span) {
           const bottomEdge = ws.getRow(span.r2).getCell(c).border?.bottom;
           const rightEdge = row.getCell(span.c2).border?.right;
-          if (!style.borderBottom && bottomEdge) style.borderBottom = resolveBorderSide(bottomEdge, theme);
-          if (!style.borderRight && rightEdge) style.borderRight = resolveBorderSide(rightEdge, theme);
+          if (!style.borderBottom && bottomEdge)
+            style.borderBottom = resolveBorderSide(bottomEdge, theme);
+          if (!style.borderRight && rightEdge)
+            style.borderRight = resolveBorderSide(rightEdge, theme);
         }
         const formatted = formatCellValue(cell);
         cells.push({
@@ -232,7 +241,10 @@ async function parseWithExcelJs(bytes: Uint8Array): Promise<StyledSheet[]> {
   });
 }
 
-export async function parseStyledWorkbook(bytes: Uint8Array, fileName: string): Promise<StyledSheet[]> {
+export async function parseStyledWorkbook(
+  bytes: Uint8Array,
+  fileName: string,
+): Promise<StyledSheet[]> {
   const ext = fileName.split(".").pop()?.toLowerCase();
   if (ext === "xlsx" || ext === "xlsm") {
     try {

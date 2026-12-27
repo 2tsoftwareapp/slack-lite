@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ThreadBroadcastCheckbox } from "@/features/threads/ThreadBroadcastCheckbox";
 import { tauriApi } from "@/services/tauri";
 import type { Message } from "@/types";
-import { ThreadBroadcastCheckbox } from "@/features/threads/ThreadBroadcastCheckbox";
 import { MessageComposer } from "./MessageComposer";
 import { MessageItem } from "./MessageItem";
 
@@ -42,13 +42,23 @@ export function SplitThreadView({
 
   useEffect(() => {
     let cancelled = false;
-    setState({ messages: [rootMessage], loading: true, sending: false, alsoSend: false, error: null });
+    setState({
+      messages: [rootMessage],
+      loading: true,
+      sending: false,
+      alsoSend: false,
+      error: null,
+    });
     void tauriApi
       .getThread(workspaceId, channelId, threadTs)
       .then((page) => {
         if (cancelled) return;
         const list = page.messages;
-        setState((s) => ({ ...s, messages: list.length > 0 ? list : [rootMessage], loading: false }));
+        setState((s) => ({
+          ...s,
+          messages: list.length > 0 ? list : [rootMessage],
+          loading: false,
+        }));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -126,7 +136,9 @@ export function SplitThreadView({
               inThread
               isOwn={false}
               ownUserId={null}
-              onAddReaction={(ts, name) => void tauriApi.addReaction(workspaceId, channelId, ts, name)}
+              onAddReaction={(ts, name) =>
+                void tauriApi.addReaction(workspaceId, channelId, ts, name)
+              }
             />
           </div>
         ))}

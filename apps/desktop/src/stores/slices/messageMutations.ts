@@ -10,10 +10,7 @@ export type MessageMutationActions = Pick<
   "sendMessage" | "editMessage" | "deleteMessage" | "addReaction" | "toggleStarConversation"
 >;
 
-export function createMessageMutations(
-  set: AppStoreSet,
-  get: AppStoreGet,
-): MessageMutationActions {
+export function createMessageMutations(set: AppStoreSet, get: AppStoreGet): MessageMutationActions {
   return {
     sendMessage: createSendMessageAction(set, get),
 

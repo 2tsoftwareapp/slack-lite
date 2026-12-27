@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
 import { AlertTriangle, Bell, BellOff, Loader2, X } from "lucide-react";
-import { useAppStore } from "@/stores/useAppStore";
-import { useResizablePanel } from "@/hooks/useResizablePanel";
-import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
-import { tokenizeQuery } from "@/lib/searchHits";
+import { useMemo, useState } from "react";
 import { MessageComposer } from "@/features/messages/MessageComposer";
 import { MessageItem } from "@/features/messages/MessageItem";
+import { useResizablePanel } from "@/hooks/useResizablePanel";
+import { tokenizeQuery } from "@/lib/searchHits";
+import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
+import { useAppStore } from "@/stores/useAppStore";
 import { ThreadBroadcastCheckbox } from "./ThreadBroadcastCheckbox";
 
 export function ThreadPanel() {
@@ -42,7 +42,7 @@ export function ThreadPanel() {
   const followOverride = useThreadFollowStore((s) =>
     activeWorkspaceId && activeChannelId && activeThreadTs
       ? (s.byWorkspace[activeWorkspaceId]?.[`${activeChannelId}:${activeThreadTs}`] ??
-          s.getOverride(activeWorkspaceId, activeChannelId, activeThreadTs))
+        s.getOverride(activeWorkspaceId, activeChannelId, activeThreadTs))
       : null,
   );
   const toggleFollow = useThreadFollowStore((s) => s.toggleFollow);
@@ -50,8 +50,7 @@ export function ThreadPanel() {
   const isFollowing = resolveThreadFollowed(followOverride, participated);
   const activeConv = conversations.find((c) => c.id === activeChannelId) ?? null;
   const isPrivate = activeConv?.conversationType === "private_channel";
-  const isDm =
-    activeConv?.conversationType === "im" || activeConv?.conversationType === "mpim";
+  const isDm = activeConv?.conversationType === "im" || activeConv?.conversationType === "mpim";
   const channelSubtitle = activeConv ? (isDm ? activeConv.name : `#${activeConv.name}`) : null;
   const replyCount = Math.max(0, threadMessages.length - 1);
   const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);

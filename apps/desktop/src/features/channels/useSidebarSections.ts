@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import { KEYS, type KeyBinding } from "@/lib/keyboard";
 import type { Conversation, SidebarSectionInfo } from "@/types";
-import { sortAndGroupChannels, type CustomSidebarSection } from "./sortAndGroupChannels";
+import { type CustomSidebarSection, sortAndGroupChannels } from "./sortAndGroupChannels";
 import type { SidebarSortMode } from "./useCustomSections";
 
 export type { CustomSidebarSection };

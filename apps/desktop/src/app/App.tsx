@@ -1,18 +1,18 @@
-import { Activity, lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
-import { useAppStore } from "@/stores/useAppStore";
-import { TopNavBar } from "@/features/layout/TopNavBar";
-import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
+import { Activity, lazy, Suspense } from "react";
+import { A11yLiveRegion } from "@/features/a11y/A11yLiveRegion";
+import { AppModalHost } from "@/features/apps/AppModalHost";
 import { ChannelSidebar } from "@/features/channels/ChannelSidebar";
+import { NotificationToastHost } from "@/features/layout/NotificationToastHost";
+import { TopNavBar } from "@/features/layout/TopNavBar";
 import { MessagePane } from "@/features/messages/MessagePane";
 import { SplitChannelPane } from "@/features/messages/SplitChannelPane";
-import { ThreadPanel } from "@/features/threads/ThreadPanel";
+import { UserProfileHost } from "@/features/profile/UserProfileHost";
 import { BrowseChannelsModal } from "@/features/sidebar-views/BrowseChannelsModal";
 import { NewDmModal } from "@/features/sidebar-views/NewDmModal";
-import { UserProfileHost } from "@/features/profile/UserProfileHost";
-import { NotificationToastHost } from "@/features/layout/NotificationToastHost";
-import { AppModalHost } from "@/features/apps/AppModalHost";
-import { A11yLiveRegion } from "@/features/a11y/A11yLiveRegion";
+import { ThreadPanel } from "@/features/threads/ThreadPanel";
+import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
+import { useAppStore } from "@/stores/useAppStore";
 import { useAppLifecycle } from "./useAppLifecycle";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 

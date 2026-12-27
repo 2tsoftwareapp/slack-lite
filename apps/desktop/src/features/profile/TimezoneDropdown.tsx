@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Globe, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 
@@ -11,7 +11,12 @@ interface TimezoneDropdownProps {
 }
 
 /** Custom Slack-styled searchable timezone dropdown (no native <select>). */
-export function TimezoneDropdown({ options, value, onChange, onOpenChange }: TimezoneDropdownProps) {
+export function TimezoneDropdown({
+  options,
+  value,
+  onChange,
+  onOpenChange,
+}: TimezoneDropdownProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -63,7 +68,9 @@ export function TimezoneDropdown({ options, value, onChange, onOpenChange }: Tim
           <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)]" />
           <span className="truncate">{selected?.label ?? (value || "Select timezone")}</span>
         </span>
-        <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)] transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)] transition-transform ${open ? "rotate-180" : ""}`}
+        />
       </button>
 
       {open && (

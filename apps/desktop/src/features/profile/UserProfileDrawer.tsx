@@ -1,7 +1,18 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  Check,
+  Clock,
+  Copy,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Pencil,
+  Phone,
+  Shield,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { useQuery } from "@tanstack/react-query";
-import { Check, Clock, Copy, Loader2, Mail, MessageSquare, Pencil, Phone, Shield, X } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
@@ -87,7 +98,11 @@ export function UserProfileDrawer({
         <div className="flex-1 space-y-5 overflow-y-auto p-4">
           <div className="flex flex-col items-center text-center">
             {avatar ? (
-              <img src={avatar} alt={displayName} className="h-44 w-44 rounded-xl object-cover shadow-md" />
+              <img
+                src={avatar}
+                alt={displayName}
+                className="h-44 w-44 rounded-xl object-cover shadow-md"
+              />
             ) : (
               <div className="flex h-44 w-44 items-center justify-center rounded-xl bg-[var(--sl-badge-bg)] text-4xl font-bold text-[var(--sl-text-primary)]">
                 {initialsFrom(displayName)}
@@ -97,7 +112,10 @@ export function UserProfileDrawer({
 
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <h3 data-profile-drawer-name="true" className="text-base font-bold text-[var(--sl-text-primary)]">
+              <h3
+                data-profile-drawer-name="true"
+                className="text-base font-bold text-[var(--sl-text-primary)]"
+              >
                 {displayName}
               </h3>
               <span
@@ -120,7 +138,10 @@ export function UserProfileDrawer({
               <p className="text-[11px] text-[var(--sl-text-muted)]">{profile.pronouns}</p>
             )}
             {profile?.title && (
-              <p data-profile-drawer-title="true" className="pt-0.5 text-[var(--sl-text-secondary)]">
+              <p
+                data-profile-drawer-title="true"
+                className="pt-0.5 text-[var(--sl-text-secondary)]"
+              >
                 {profile.title}
               </p>
             )}
@@ -157,7 +178,11 @@ export function UserProfileDrawer({
               onClick={() => copyValue("id", userId)}
               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
             >
-              {copiedKey === "id" ? <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedKey === "id" ? (
+                <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
               {copiedKey === "id" ? "Copied" : "Copy ID"}
             </button>
           </div>
@@ -212,7 +237,10 @@ export function UserProfileDrawer({
               )}
 
               {profile && profile.customFields.length > 0 && (
-                <div data-profile-custom-fields="true" className="space-y-2 border-t border-[var(--sl-canvas-border)] pt-4">
+                <div
+                  data-profile-custom-fields="true"
+                  className="space-y-2 border-t border-[var(--sl-canvas-border)] pt-4"
+                >
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
                     About me
                   </p>

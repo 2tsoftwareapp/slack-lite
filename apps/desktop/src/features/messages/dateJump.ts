@@ -1,7 +1,5 @@
 export type DateJumpTarget =
-  | { kind: "latest" }
-  | { kind: "beginning" }
-  | { kind: "timestamp"; unixSecs: number };
+  { kind: "latest" } | { kind: "beginning" } | { kind: "timestamp"; unixSecs: number };
 
 export interface DateJumpPreset {
   id: string;
@@ -66,8 +64,20 @@ export interface CalendarCell {
 }
 
 /** Builds a 6x7 (42-cell) Sunday-first calendar grid for `(year, month)` (0-indexed month). */
-export function buildCalendarGrid(year: number, month: number, now: Date = new Date()): CalendarCell[] {
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+export function buildCalendarGrid(
+  year: number,
+  month: number,
+  now: Date = new Date(),
+): CalendarCell[] {
+  const todayStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    0,
+    0,
+    0,
+    0,
+  ).getTime();
   const firstOfMonth = new Date(year, month, 1);
   const startOffset = firstOfMonth.getDay();
   const cells: CalendarCell[] = [];

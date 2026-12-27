@@ -15,7 +15,8 @@ describe("editProfileSchema", () => {
       expect(ok.data.title).toBe("Principal Architect");
     }
     expect(
-      editProfileSchema.safeParse({ displayName: "   ", title: "", pronouns: "", tz: "UTC" }).success,
+      editProfileSchema.safeParse({ displayName: "   ", title: "", pronouns: "", tz: "UTC" })
+        .success,
     ).toBe(false);
   });
 

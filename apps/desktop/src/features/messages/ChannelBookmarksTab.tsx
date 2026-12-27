@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Bookmark, ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
 import type { ChannelBookmark } from "@/types";
@@ -14,9 +14,7 @@ interface ChannelBookmarksTabProps {
 }
 
 type EditorState =
-  | { mode: "closed" }
-  | { mode: "add" }
-  | { mode: "edit"; bookmark: ChannelBookmark };
+  { mode: "closed" } | { mode: "add" } | { mode: "edit"; bookmark: ChannelBookmark };
 
 function errorMessage(err: unknown, fallback: string): string {
   return err && typeof err === "object" && "message" in err
@@ -58,7 +56,9 @@ export function ChannelBookmarksTab({
     },
     onSuccess: ({ mode, item }) => {
       onBookmarksChange(
-        mode === "edit" ? bookmarks.map((b) => (b.id === item.id ? item : b)) : [...bookmarks, item],
+        mode === "edit"
+          ? bookmarks.map((b) => (b.id === item.id ? item : b))
+          : [...bookmarks, item],
       );
       setEditor({ mode: "closed" });
       setError(null);
@@ -88,7 +88,10 @@ export function ChannelBookmarksTab({
           {editor.mode === "closed" && (
             <button
               type="button"
-              onClick={() => { setEditor({ mode: "add" }); setError(null); }}
+              onClick={() => {
+                setEditor({ mode: "add" });
+                setError(null);
+              }}
               className="inline-flex items-center gap-1 rounded-md bg-[var(--sl-accent)] px-2.5 py-1 text-xs font-semibold text-[var(--sl-accent-fg)] hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -103,11 +106,20 @@ export function ChannelBookmarksTab({
             mode={editor.mode}
             initialValues={
               editor.mode === "edit"
-                ? { title: editor.bookmark.title, link: editor.bookmark.link, emoji: editor.bookmark.emoji ?? "" }
+                ? {
+                    title: editor.bookmark.title,
+                    link: editor.bookmark.link,
+                    emoji: editor.bookmark.emoji ?? "",
+                  }
                 : { title: "", link: "", emoji: "" }
             }
-            onCancel={() => { setEditor({ mode: "closed" }); setError(null); }}
-            onSubmit={async (values) => { await saveMutation.mutateAsync(values); }}
+            onCancel={() => {
+              setEditor({ mode: "closed" });
+              setError(null);
+            }}
+            onSubmit={async (values) => {
+              await saveMutation.mutateAsync(values);
+            }}
           />
         )}
 
@@ -129,7 +141,10 @@ export function ChannelBookmarksTab({
                   href={bm.link}
                   target="_blank"
                   rel="noreferrer"
-                  onClick={(e) => { e.preventDefault(); void openExternalUrl(bm.link); }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void openExternalUrl(bm.link);
+                  }}
                   className="flex min-w-0 flex-1 items-center gap-2.5"
                 >
                   {bm.iconUrl ? (
@@ -138,7 +153,9 @@ export function ChannelBookmarksTab({
                     <Bookmark className="h-4 w-4 shrink-0 text-[var(--sl-link)]" />
                   )}
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-[var(--sl-text-primary)]">{bm.title}</p>
+                    <p className="truncate text-xs font-semibold text-[var(--sl-text-primary)]">
+                      {bm.title}
+                    </p>
                     <p className="truncate text-[11px] text-[var(--sl-text-muted)]">{bm.link}</p>
                   </div>
                 </a>
@@ -146,7 +163,10 @@ export function ChannelBookmarksTab({
                   <button
                     type="button"
                     title="Edit bookmark"
-                    onClick={() => { setEditor({ mode: "edit", bookmark: bm }); setError(null); }}
+                    onClick={() => {
+                      setEditor({ mode: "edit", bookmark: bm });
+                      setError(null);
+                    }}
                     className="rounded p-1 text-[var(--sl-text-muted)] opacity-0 transition-opacity hover:bg-[var(--sl-canvas-bg)] hover:text-[var(--sl-text-primary)] group-hover:opacity-100"
                   >
                     <Pencil className="h-3.5 w-3.5" />

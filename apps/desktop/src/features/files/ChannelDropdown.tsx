@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Hash, Lock, Search, User } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import type { Conversation } from "@/types";
@@ -53,7 +53,8 @@ export function ChannelDropdown({
 
   const renderIcon = (conv: Conversation) => {
     if (conv.conversationType === "im") return <User className="h-3 w-3 shrink-0 opacity-70" />;
-    if (conv.conversationType === "private_channel") return <Lock className="h-3 w-3 shrink-0 opacity-70" />;
+    if (conv.conversationType === "private_channel")
+      return <Lock className="h-3 w-3 shrink-0 opacity-70" />;
     return <Hash className="h-3 w-3 shrink-0 opacity-70" />;
   };
 

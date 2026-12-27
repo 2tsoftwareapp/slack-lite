@@ -122,23 +122,13 @@ export function StorageAndNetworkPanel({
   );
 }
 
-function StatRow({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail?: string;
-}) {
+function StatRow({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
       <dt className="text-[var(--sl-text-muted)]">{label}</dt>
       <dd className="text-right">
         <span className="font-medium tabular-nums text-[var(--sl-text-primary)]">{value}</span>
-        {detail && (
-          <p className="text-[11px] text-[var(--sl-text-muted)]">{detail}</p>
-        )}
+        {detail && <p className="text-[11px] text-[var(--sl-text-muted)]">{detail}</p>}
       </dd>
     </div>
   );

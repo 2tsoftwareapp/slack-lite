@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { HardDrive, Lock } from "lucide-react";
+import { useState } from "react";
 import { useAppStore } from "@/stores/useAppStore";
 import { BrowserSelector } from "./BrowserSelector";
-import { ProfileSelector } from "./ProfileSelector";
 import { ConsentCard } from "./ConsentCard";
+import { ProfileSelector } from "./ProfileSelector";
 
 export function SessionImportView() {
   const {

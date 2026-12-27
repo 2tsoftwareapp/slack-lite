@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-export const ACCEPTED_AVATAR_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
+export const ACCEPTED_AVATAR_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+] as const;
 
 export const COMMON_TIMEZONES: ReadonlyArray<{ id: string; label: string }> = [
   { id: "UTC", label: "UTC (Coordinated Universal Time)" },
@@ -19,7 +24,9 @@ export const COMMON_TIMEZONES: ReadonlyArray<{ id: string; label: string }> = [
   { id: "Australia/Sydney", label: "Australia/Sydney (AEST/AEDT)" },
 ];
 
-export function buildTimezoneOptions(currentTz?: string | null): Array<{ id: string; label: string }> {
+export function buildTimezoneOptions(
+  currentTz?: string | null,
+): Array<{ id: string; label: string }> {
   const list = [...COMMON_TIMEZONES];
   const localTz =
     typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : null;

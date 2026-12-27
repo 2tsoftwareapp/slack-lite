@@ -39,17 +39,22 @@ export function sortAndGroupChannels(params: {
   mutedIds: Set<string>;
   activeChannelId: string | null;
 }) {
-  const { conversations, definedSections, sortMode, filter, unreadsOnly, mutedIds, activeChannelId } =
-    params;
+  const {
+    conversations,
+    definedSections,
+    sortMode,
+    filter,
+    unreadsOnly,
+    mutedIds,
+    activeChannelId,
+  } = params;
 
   const q = normalizeText(filter.trim());
   const matches = conversations.filter((c) => {
     if (q && !normalizeText(formatConversationName(c)).includes(q)) return false;
     if (unreadsOnly) {
       const isUnread =
-        c.id === activeChannelId ||
-        c.mentionCount > 0 ||
-        (c.hasUnreads && !mutedIds.has(c.id));
+        c.id === activeChannelId || c.mentionCount > 0 || (c.hasUnreads && !mutedIds.has(c.id));
       if (!isUnread) return false;
     }
     return true;

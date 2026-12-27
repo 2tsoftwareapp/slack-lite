@@ -1,7 +1,7 @@
 import { CornerDownLeft } from "lucide-react";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
-import { useAppStore } from "@/stores/useAppStore";
 import type { ComposerEnterBehavior } from "@/stores/slices/types";
+import { useAppStore } from "@/stores/useAppStore";
 
 /** Slack-style Settings card for choosing whether Enter sends or inserts a new line. */
 export function ComposerSettingsCard() {

@@ -27,8 +27,6 @@ export function TypingIndicatorBar({ channelId }: TypingIndicatorBarProps) {
   if (!label) return null;
 
   return (
-    <div className="px-5 pb-1 text-[11px] font-medium text-[var(--sl-text-muted)]">
-      {label}
-    </div>
+    <div className="px-5 pb-1 text-[11px] font-medium text-[var(--sl-text-muted)]">{label}</div>
   );
 }

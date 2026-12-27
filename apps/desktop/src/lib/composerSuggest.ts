@@ -1,4 +1,5 @@
 import type { FormatAction } from "./composerFormat";
+
 export { SLASH_COMMANDS, type SlashCommandDef } from "./slash/registry";
 
 export type SuggestKind = "mention" | "channel" | "emoji" | "slash";

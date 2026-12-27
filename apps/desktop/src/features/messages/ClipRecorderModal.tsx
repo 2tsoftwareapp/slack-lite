@@ -1,13 +1,13 @@
-import { useState } from "react";
 import { Mic, Monitor, Square, Video, X } from "lucide-react";
-import { useKeyListener } from "@/hooks/useKeyListener";
-import { KEYS } from "@/lib/keyboard";
+import { useState } from "react";
 import {
+  type ClipKind,
   formatClipDuration,
   formatClipTranscriptCaption,
-  type ClipKind,
 } from "@/features/files/mediaClipUtils";
-import { useClipRecorder, type CaptureSource } from "./useClipRecorder";
+import { useKeyListener } from "@/hooks/useKeyListener";
+import { KEYS } from "@/lib/keyboard";
+import { type CaptureSource, useClipRecorder } from "./useClipRecorder";
 
 interface ClipRecorderModalProps {
   initialKind: ClipKind;
@@ -22,11 +22,7 @@ const CAPTURE_SOURCES = [
 ] as const;
 
 /** Slack-style Voice & Video Clip recorder with camera/screen capture and live transcript. */
-export function ClipRecorderModal({
-  initialKind,
-  onAttachClip,
-  onClose,
-}: ClipRecorderModalProps) {
+export function ClipRecorderModal({ initialKind, onAttachClip, onClose }: ClipRecorderModalProps) {
   const [source, setSource] = useState<CaptureSource>(initialKind === "audio" ? "mic" : "camera");
   const { state, liveVideoRef, start, stop, stopStreams, setTranscript } = useClipRecorder(source);
 
@@ -90,7 +86,12 @@ export function ClipRecorderModal({
                 <video controls src={state.blobUrl} className="max-h-48 w-full rounded" />
               )
             ) : source !== "mic" && state.status === "recording" ? (
-              <video ref={liveVideoRef} muted playsInline className="max-h-48 w-full rounded bg-black" />
+              <video
+                ref={liveVideoRef}
+                muted
+                playsInline
+                className="max-h-48 w-full rounded bg-black"
+              />
             ) : (
               <>
                 <span className="font-mono text-lg font-bold text-[var(--sl-text-primary)]">

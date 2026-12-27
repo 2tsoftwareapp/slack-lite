@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { Check, Loader2, Send } from "lucide-react";
+import { useState } from "react";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { ChannelDropdown } from "./ChannelDropdown";

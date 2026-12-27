@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { HuddleDockBar } from "@/features/huddles/HuddleDockBar";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { useSplitViewStore } from "@/lib/splitViewStore";
 import { useAppStore } from "@/stores/useAppStore";
@@ -7,7 +8,6 @@ import { ConversationContextMenu } from "./ConversationContextMenu";
 import { SidebarFilterBar } from "./SidebarFilterBar";
 import { SidebarSectionList } from "./SidebarSectionList";
 import { SidebarSectionModal } from "./SidebarSectionModal";
-import { HuddleDockBar } from "@/features/huddles/HuddleDockBar";
 import { SidebarExpiredBanner, SidebarLoadingSkeleton } from "./SidebarStatusChrome";
 import { SidebarTopShortcuts } from "./SidebarTopShortcuts";
 import { useCustomSections } from "./useCustomSections";
@@ -138,7 +138,9 @@ export function ChannelSidebar() {
             onDeleteSection={(section) => void custom.deleteSection(section)}
             onBrowseChannels={() => store.setBrowseChannelsOpen(true)}
             onNewDm={() => store.setNewDmOpen(true)}
-            onContextMenu={(x, y, conv) => setUi((prev) => ({ ...prev, contextMenu: { x, y, conv } }))}
+            onContextMenu={(x, y, conv) =>
+              setUi((prev) => ({ ...prev, contextMenu: { x, y, conv } }))
+            }
           />
         )}
       </div>

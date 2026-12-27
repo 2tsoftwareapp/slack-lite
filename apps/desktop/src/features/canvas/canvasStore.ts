@@ -59,10 +59,7 @@ export function saveLocalCanvases(
   }
 }
 
-export function mergeCanvases(
-  remote: CanvasDocument[],
-  local: CanvasDocument[],
-): CanvasDocument[] {
+export function mergeCanvases(remote: CanvasDocument[], local: CanvasDocument[]): CanvasDocument[] {
   const byId = new Map<string, CanvasDocument>();
   for (const doc of remote) byId.set(doc.id, doc);
   for (const doc of local) {

@@ -12,7 +12,10 @@ export function parseWithSheetJsFallback(bytes: Uint8Array): StyledSheet[] {
     const rawRows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
     const slice = rawRows.slice(0, MAX_ROWS);
     const colCount = Math.min(
-      Math.max(slice.reduce((m, r) => Math.max(m, r.length), 1), 1),
+      Math.max(
+        slice.reduce((m, r) => Math.max(m, r.length), 1),
+        1,
+      ),
       MAX_COLS,
     );
     const colWidths = Array.from({ length: colCount }, () => 130);

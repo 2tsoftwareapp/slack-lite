@@ -1,14 +1,14 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Database, HardDrive, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/components/ui";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import type { StorageBreakdown } from "@/types";
 import {
-  MEDIA_CACHE_CAP_OPTIONS,
   formatStorageBytes,
   loadMediaCacheCapMb,
+  MEDIA_CACHE_CAP_OPTIONS,
   saveMediaCacheCapMb,
 } from "./storagePrefs";
 
@@ -42,10 +42,7 @@ export function StorageControlsCard() {
   const data = breakdownQuery.data;
   const totalDbBytes = (data?.dbBytes ?? 0) + (data?.walBytes ?? 0);
   const downloadsBytes = data?.downloadsBytes ?? 0;
-  const maxWsBytes = Math.max(
-    1,
-    ...(data?.workspaces.map((w) => w.estimatedBytes) ?? [1]),
-  );
+  const maxWsBytes = Math.max(1, ...(data?.workspaces.map((w) => w.estimatedBytes) ?? [1]));
 
   return (
     <section
@@ -60,7 +57,8 @@ export function StorageControlsCard() {
               Cache &amp; storage controls
             </h2>
             <p className="text-xs text-[var(--sl-text-muted)]">
-              Configure local media cache cap, clear cached downloads, and inspect per-workspace SQLite usage.
+              Configure local media cache cap, clear cached downloads, and inspect per-workspace
+              SQLite usage.
             </p>
           </div>
         </div>
@@ -71,7 +69,9 @@ export function StorageControlsCard() {
             onClick={() => void breakdownQuery.refetch()}
             className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-1.5 text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${breakdownQuery.isFetching ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${breakdownQuery.isFetching ? "animate-spin" : ""}`}
+            />
           </button>
           <button
             type="button"

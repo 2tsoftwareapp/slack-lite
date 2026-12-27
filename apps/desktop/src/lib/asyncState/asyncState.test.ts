@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type AsyncState,
   beginIpcCall,
   cancelAsyncActions,
   endIpcCall,
@@ -9,7 +10,6 @@ import {
   resetIpcTracker,
   runAsyncAction,
   subscribeActiveIpc,
-  type AsyncState,
 } from "./index";
 
 describe("runAsyncAction common wrapper", () => {

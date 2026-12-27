@@ -1,7 +1,7 @@
 import { AtSign, Hash, Lock, Slash } from "lucide-react";
 import { initialsFrom } from "@/components/ui";
-import { searchSlackEmojis } from "@/lib/slackEmoji";
 import { SLASH_COMMANDS, type SuggestTrigger } from "@/lib/composerSuggest";
+import { searchSlackEmojis } from "@/lib/slackEmoji";
 import type { Conversation, UserGroup, WorkspaceUser } from "@/types";
 
 export interface SuggestItem {
@@ -16,9 +16,27 @@ export interface SuggestItem {
 }
 
 const BROADCASTS: ReadonlyArray<SuggestItem> = [
-  { id: "here", label: "@here", sublabel: "Notify active members", replacement: "<!here> ", isBroadcast: true },
-  { id: "channel", label: "@channel", sublabel: "Notify everyone here", replacement: "<!channel> ", isBroadcast: true },
-  { id: "everyone", label: "@everyone", sublabel: "Notify workspace", replacement: "<!everyone> ", isBroadcast: true },
+  {
+    id: "here",
+    label: "@here",
+    sublabel: "Notify active members",
+    replacement: "<!here> ",
+    isBroadcast: true,
+  },
+  {
+    id: "channel",
+    label: "@channel",
+    sublabel: "Notify everyone here",
+    replacement: "<!channel> ",
+    isBroadcast: true,
+  },
+  {
+    id: "everyone",
+    label: "@everyone",
+    sublabel: "Notify workspace",
+    replacement: "<!everyone> ",
+    isBroadcast: true,
+  },
 ];
 
 export function buildSuggestItems(
@@ -33,12 +51,7 @@ export function buildSuggestItems(
   if (trigger.kind === "mention") {
     const broadcasts = BROADCASTS.filter((b) => !q || b.id.includes(q));
     const groupItems: SuggestItem[] = userGroups
-      .filter(
-        (g) =>
-          !q ||
-          g.handle.toLowerCase().includes(q) ||
-          g.name.toLowerCase().includes(q),
-      )
+      .filter((g) => !q || g.handle.toLowerCase().includes(q) || g.name.toLowerCase().includes(q))
       .slice(0, 4)
       .map((g) => ({
         id: `ug:${g.id}`,
@@ -73,7 +86,9 @@ export function buildSuggestItems(
 
   if (trigger.kind === "channel") {
     return conversations
-      .filter((c) => c.conversationType === "public_channel" || c.conversationType === "private_channel")
+      .filter(
+        (c) => c.conversationType === "public_channel" || c.conversationType === "private_channel",
+      )
       .filter((c) => !q || c.name.toLowerCase().includes(q))
       .slice(0, 10)
       .map((c) => ({
@@ -188,7 +203,9 @@ export function ComposerSuggestPopover({
             )}
             <span
               className={`truncate font-medium ${
-                item.isBroadcast ? "text-[var(--sl-presence-warn)]" : "text-[var(--sl-text-primary)]"
+                item.isBroadcast
+                  ? "text-[var(--sl-presence-warn)]"
+                  : "text-[var(--sl-text-primary)]"
               }`}
             >
               {item.label}

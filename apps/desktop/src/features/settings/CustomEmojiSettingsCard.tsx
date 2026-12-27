@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Link2, Loader2, Search, SmilePlus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { CustomEmojiModal } from "./CustomEmojiModal";
-import { filterCustomEmojiEntries, type CustomEmojiFilterTab } from "./customEmojiSchema";
+import { type CustomEmojiFilterTab, filterCustomEmojiEntries } from "./customEmojiSchema";
 
 export function CustomEmojiSettingsCard() {
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);

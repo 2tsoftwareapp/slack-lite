@@ -1,10 +1,6 @@
 import type { Message } from "./message";
 
-export type ConversationType =
-  | "public_channel"
-  | "private_channel"
-  | "im"
-  | "mpim";
+export type ConversationType = "public_channel" | "private_channel" | "im" | "mpim";
 
 export interface Conversation {
   id: string;

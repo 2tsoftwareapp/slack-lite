@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SmilePlus } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { queryKeys } from "@/lib/queryClient";
 import { formatReactionLabel, resolveSlackEmoji, useFullEmojiReady } from "@/lib/slackEmoji";
 import { tauriApi } from "@/services/tauri";
@@ -15,11 +15,7 @@ interface MessageReactionsBarProps {
   onReact: (name: string) => void;
 }
 
-export function MessageReactionsBar({
-  reactions,
-  ownUserId,
-  onReact,
-}: MessageReactionsBarProps) {
+export function MessageReactionsBar({ reactions, ownUserId, onReact }: MessageReactionsBarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [hoveredEmoji, setHoveredEmoji] = useState<string | null>(null);
   const [modalEmoji, setModalEmoji] = useState<string | null>(null);
@@ -32,7 +28,9 @@ export function MessageReactionsBar({
   const customEmojis = useAppStore((s) =>
     activeWorkspaceId ? (s.customEmojisByWorkspace[activeWorkspaceId] ?? null) : null,
   );
-  const needsFullEmoji = reactions.some((r) => !customEmojis?.[r.name] && !resolveSlackEmoji(r.name));
+  const needsFullEmoji = reactions.some(
+    (r) => !customEmojis?.[r.name] && !resolveSlackEmoji(r.name),
+  );
   useFullEmojiReady(needsFullEmoji);
 
   const usersQuery = useQuery({
@@ -61,7 +59,9 @@ export function MessageReactionsBar({
     hideTimerRef.current = window.setTimeout(() => setHoveredEmoji(null), 140);
   };
 
-  const hoveredReaction = hoveredEmoji ? reactions.find((r) => r.name === hoveredEmoji) ?? null : null;
+  const hoveredReaction = hoveredEmoji
+    ? (reactions.find((r) => r.name === hoveredEmoji) ?? null)
+    : null;
 
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

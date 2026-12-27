@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
 import { Check, Copy, Loader2, RefreshCw, Settings, Sparkles, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { tauriApi } from "@/services/tauri";
 import type { AiCatchupInputMessage, AiCatchupSummary } from "@/types";
-import {
-  buildOfflineExtractiveSummary,
-  loadAiCatchupConfig,
-} from "./aiCatchupStore";
+import { buildOfflineExtractiveSummary, loadAiCatchupConfig } from "./aiCatchupStore";
 
 interface CatchupSummaryPanelProps {
   scopeLabel: string;
@@ -186,7 +183,11 @@ export function CatchupSummaryPanel({
               onClick={copySummary}
               className="inline-flex items-center gap-1 rounded-md border border-[var(--sl-canvas-border)] px-2.5 py-1 text-xs text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
             >
-              {state.copied ? <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" /> : <Copy className="h-3.5 w-3.5" />}
+              {state.copied ? (
+                <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
               {state.copied ? "Copied" : "Copy"}
             </button>
             <button

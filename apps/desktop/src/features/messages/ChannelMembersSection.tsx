@@ -1,6 +1,6 @@
-import { Activity, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, RefreshCw, UserPlus, Users } from "lucide-react";
+import { Activity, useEffect, useMemo, useState } from "react";
 import { queryKeys } from "@/lib/queryClient";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
@@ -22,7 +22,9 @@ function errMsg(err: unknown, fallback: string): string {
 /** Displays channel members with live presence, Activity-preserved invite picker, and removal. */
 export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
   const qc = useQueryClient();
-  const activeWorkspace = useAppStore((s) => s.workspaces.find((w) => w.id === channel.workspaceId));
+  const activeWorkspace = useAppStore((s) =>
+    s.workspaces.find((w) => w.id === channel.workspaceId),
+  );
   const presenceByUser = useRealtimeStore((s) => s.presenceByUser);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +75,9 @@ export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
         queryKeys.channelMembers(channel.workspaceId, channel.id),
         (prev) => {
           const next = [...(prev ?? []), user].sort(
-            (a, b) => Number(a.isBot) - Number(b.isBot) || memberDisplayLabel(a).localeCompare(memberDisplayLabel(b)),
+            (a, b) =>
+              Number(a.isBot) - Number(b.isBot) ||
+              memberDisplayLabel(a).localeCompare(memberDisplayLabel(b)),
           );
           syncMemberCount(next.length);
           return next;
@@ -105,9 +109,9 @@ export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
   if (!isChannel) return null;
 
   const busyUserId = inviteMutation.isPending
-    ? inviteMutation.variables?.id ?? null
+    ? (inviteMutation.variables?.id ?? null)
     : kickMutation.isPending
-      ? kickMutation.variables?.id ?? null
+      ? (kickMutation.variables?.id ?? null)
       : null;
 
   return (
@@ -129,7 +133,10 @@ export function ChannelMembersSection({ channel }: ChannelMembersSectionProps) {
           </button>
           <button
             type="button"
-            onClick={() => { setError(null); setInviteOpen((v) => !v); }}
+            onClick={() => {
+              setError(null);
+              setInviteOpen((v) => !v);
+            }}
             className="inline-flex items-center gap-1 rounded bg-[var(--sl-canvas-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--sl-link)] hover:bg-[var(--sl-canvas-hover)]"
           >
             <UserPlus className="h-3 w-3" />

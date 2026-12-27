@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { EyeOff, Loader2, Shuffle } from "lucide-react";
+import { useState } from "react";
 import { searchGifs } from "@/lib/gifSearch";
 
 interface GifShuffleCardProps {

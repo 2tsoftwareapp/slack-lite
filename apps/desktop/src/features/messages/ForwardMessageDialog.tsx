@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
 import { Forward, Loader2, Search, X } from "lucide-react";
-import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
+import { useMemo, useState } from "react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Message } from "@/types";

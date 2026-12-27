@@ -1,15 +1,15 @@
-import { Suspense, lazy, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import type { CanvasDocument } from "@/types";
-import { saveLocalCanvases, toggleNthCanvasTask } from "./canvasStore";
 import { CanvasEmptyState } from "./CanvasEmptyState";
 import { CanvasHeaderBar, type CanvasMode } from "./CanvasHeaderBar";
 import { CanvasPreview } from "./CanvasPreview";
+import { saveLocalCanvases, toggleNthCanvasTask } from "./canvasStore";
 
 const CanvasMarkdownEditor = lazy(() => import("./CanvasMarkdownEditor"));
 
@@ -148,7 +148,10 @@ export function ChannelCanvasTab({
   }
 
   return (
-    <div data-canvas-view="true" className="flex flex-1 flex-col overflow-hidden bg-[var(--sl-canvas-bg)]">
+    <div
+      data-canvas-view="true"
+      className="flex flex-1 flex-col overflow-hidden bg-[var(--sl-canvas-bg)]"
+    >
       <CanvasHeaderBar
         doc={doc}
         mode={editor.mode}

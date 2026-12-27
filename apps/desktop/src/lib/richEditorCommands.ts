@@ -1,5 +1,6 @@
 import type { FormatAction } from "./composerFormat";
 import {
+  type CaretTriggerMatch,
   ensureEditorCaret,
   getCaretTrigger,
   getEditorRange,
@@ -8,10 +9,10 @@ import {
   insertHtmlAtCaret,
   insertNodesAtRange,
   insertPlainTextAtCaret,
-  type CaretTriggerMatch,
 } from "./richEditorRange";
 
 export {
+  type CaretTriggerMatch,
   ensureEditorCaret,
   getCaretTrigger,
   htmlToFragmentNodes,
@@ -19,7 +20,6 @@ export {
   insertHtmlAtCaret,
   insertNodesAtRange,
   insertPlainTextAtCaret,
-  type CaretTriggerMatch,
 };
 
 const HTTP_URL_RE = /^https?:\/\/[^\s<>"']+$/i;
@@ -121,12 +121,17 @@ export function wrapSelectionWithLink(root: HTMLElement, url: string, label: str
   insertNodesAtRange(range, [a, document.createTextNode("\u200B")]);
 }
 
-function wrapSelectionWithTag(root: HTMLElement, tagName: "code" | "pre" | "blockquote", fallback: string): void {
+function wrapSelectionWithTag(
+  root: HTMLElement,
+  tagName: "code" | "pre" | "blockquote",
+  fallback: string,
+): void {
   const range = ensureEditorCaret(root);
   const selected = range.toString();
   const el = document.createElement(tagName);
   el.textContent = selected || fallback;
-  const trailing = tagName === "code" ? document.createTextNode("\u00A0") : document.createElement("br");
+  const trailing =
+    tagName === "code" ? document.createTextNode("\u00A0") : document.createElement("br");
   insertNodesAtRange(range, [el, trailing]);
 }
 

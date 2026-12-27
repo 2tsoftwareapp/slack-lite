@@ -94,7 +94,10 @@ pub async fn snooze_reminder(
     let resp = client
         .call(
             "reminders.add",
-            &[("text", text.trim().to_string()), ("time", new_time.trim().to_string())],
+            &[
+                ("text", text.trim().to_string()),
+                ("time", new_time.trim().to_string()),
+            ],
         )
         .await?;
     let _ = client
@@ -122,7 +125,10 @@ mod tests {
             ]
         });
         let list = parse_reminders(&payload);
-        assert_eq!(list.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), vec!["Rm1", "Rm3", "Rm2"]);
+        assert_eq!(
+            list.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            vec!["Rm1", "Rm3", "Rm2"]
+        );
         assert!(list[0].recurring);
         assert!(list[2].complete_ts.is_some());
     }

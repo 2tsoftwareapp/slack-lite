@@ -1,9 +1,9 @@
-import { lazy, Suspense } from "react";
 import { AlertTriangle, FileText, Loader2 } from "lucide-react";
+import { lazy, Suspense } from "react";
 import type { MessageFile } from "@/types";
 import type { PreviewFileKind } from "./fileKind";
-import { MediaClipPlayer } from "./MediaClipPlayer";
 import { ImageLightboxViewer } from "./ImageLightboxViewer";
+import { MediaClipPlayer } from "./MediaClipPlayer";
 
 const DocxPreview = lazy(() => import("./DocxPreview").then((m) => ({ default: m.DocxPreview })));
 const HtmlPreview = lazy(() => import("./HtmlPreview").then((m) => ({ default: m.HtmlPreview })));
@@ -70,7 +70,12 @@ export function FilePreviewBody({
   if (kind === "pdf" && bytes) {
     return (
       <Suspense fallback={<PreviewChunkFallback />}>
-        <PdfPreview key={reloadNonce} bytes={bytes} blobUrl={blobUrl} fileName={file.title || file.name} />
+        <PdfPreview
+          key={reloadNonce}
+          bytes={bytes}
+          blobUrl={blobUrl}
+          fileName={file.title || file.name}
+        />
       </Suspense>
     );
   }

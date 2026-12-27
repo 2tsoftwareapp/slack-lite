@@ -25,9 +25,7 @@ export function ResourceSummaryStrip({ metrics }: ResourceSummaryStripProps) {
             <span
               className="text-2xl font-bold tabular-nums"
               style={{
-                color: underBudget
-                  ? "var(--sl-presence-online)"
-                  : "var(--sl-presence-warn)",
+                color: underBudget ? "var(--sl-presence-online)" : "var(--sl-presence-warn)",
               }}
             >
               {totalRss.toFixed(1)} MB
@@ -60,9 +58,7 @@ export function ResourceSummaryStrip({ metrics }: ResourceSummaryStripProps) {
           className="h-full rounded-full transition-all duration-300"
           style={{
             width: `${budgetPct}%`,
-            backgroundColor: underBudget
-              ? "var(--sl-presence-online)"
-              : "var(--sl-presence-warn)",
+            backgroundColor: underBudget ? "var(--sl-presence-online)" : "var(--sl-presence-warn)",
           }}
         />
       </div>

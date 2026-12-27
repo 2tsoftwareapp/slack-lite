@@ -143,7 +143,10 @@ pub async fn check_for_updates(app: AppHandle) -> AppResult<UpdateCheckResult> {
         latest_version: latest,
         release_notes: release.body.filter(|b| !b.trim().is_empty()),
         release_url: release.html_url,
-        download_url: release.assets.first().map(|a| a.browser_download_url.clone()),
+        download_url: release
+            .assets
+            .first()
+            .map(|a| a.browser_download_url.clone()),
         published_at: release.published_at,
     })
 }
@@ -164,7 +167,9 @@ pub async fn install_update(app: AppHandle) -> AppResult<()> {
         .await
         .map_err(|e| AppError::Network(format!("Update check failed: {e}")))?
     else {
-        return Err(AppError::Internal("No newer signed update is available.".into()));
+        return Err(AppError::Internal(
+            "No newer signed update is available.".into(),
+        ));
     };
 
     let downloaded = Arc::new(AtomicU64::new(0));

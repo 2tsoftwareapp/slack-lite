@@ -9,7 +9,11 @@ interface UnifiedSearchTabsProps {
   onSortChange: (sort: SearchSortMode) => void;
 }
 
-const ENTITY_TABS: ReadonlyArray<{ id: SearchEntityTab; label: string; icon: typeof MessageSquare }> = [
+const ENTITY_TABS: ReadonlyArray<{
+  id: SearchEntityTab;
+  label: string;
+  icon: typeof MessageSquare;
+}> = [
   { id: "messages", label: "Messages", icon: MessageSquare },
   { id: "files", label: "Files", icon: FileText },
   { id: "channels", label: "Channels", icon: Hash },

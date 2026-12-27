@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useMemo, useState } from "react";
 
 interface TextPreviewProps {
   text: string;
@@ -48,7 +48,11 @@ export function TextPreview({ text, fileName }: TextPreviewProps) {
             onClick={handleCopy}
             className="inline-flex items-center gap-1 rounded border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2 py-0.5 text-[11px] text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)]"
           >
-            {copied ? <Check className="h-3 w-3 text-[var(--sl-presence-online)]" /> : <Copy className="h-3 w-3" />}
+            {copied ? (
+              <Check className="h-3 w-3 text-[var(--sl-presence-online)]" />
+            ) : (
+              <Copy className="h-3 w-3" />
+            )}
             {copied ? "Copied" : "Copy"}
           </button>
         </div>

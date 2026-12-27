@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Check, Sparkles } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/components/ui";
 import type { AiCatchupProvider } from "@/types";
 import {
@@ -37,7 +37,8 @@ export function AiCatchupSettingsCard() {
               Local / BYOK AI Catch-up (Optional)
             </h2>
             <p className="text-xs text-[var(--sl-text-muted)]">
-              Summarize channels &amp; threads via your own Ollama, LM Studio, OpenAI, or Gemini endpoint. Zero cloud backend.
+              Summarize channels &amp; threads via your own Ollama, LM Studio, OpenAI, or Gemini
+              endpoint. Zero cloud backend.
             </p>
           </div>
         </div>
@@ -76,7 +77,9 @@ export function AiCatchupSettingsCard() {
         <form.Field name="provider">
           {(field) => (
             <div className="space-y-1">
-              <span className="text-[11px] font-medium text-[var(--sl-text-secondary)]">Provider</span>
+              <span className="text-[11px] font-medium text-[var(--sl-text-secondary)]">
+                Provider
+              </span>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(AI_PROVIDER_PRESETS) as AiCatchupProvider[]).map((pid) => {
                   const preset = AI_PROVIDER_PRESETS[pid];

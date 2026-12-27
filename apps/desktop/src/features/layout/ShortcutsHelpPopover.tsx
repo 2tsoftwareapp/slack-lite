@@ -1,5 +1,5 @@
-import { useRef } from "react";
 import { X } from "lucide-react";
+import { useRef } from "react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
 

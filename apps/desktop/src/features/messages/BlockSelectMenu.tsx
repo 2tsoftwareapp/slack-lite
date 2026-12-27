@@ -1,6 +1,6 @@
+import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
 import { useAnchoredPosition } from "@/hooks/useAnchoredPosition";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";

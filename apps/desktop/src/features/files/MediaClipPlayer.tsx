@@ -1,10 +1,6 @@
-import { useEffect, useRef, useState } from "react";
 import { Captions, FileAudio, Gauge } from "lucide-react";
-import {
-  CLIP_PLAYBACK_SPEEDS,
-  type ClipKind,
-  type ClipPlaybackSpeed,
-} from "./mediaClipUtils";
+import { useEffect, useRef, useState } from "react";
+import { CLIP_PLAYBACK_SPEEDS, type ClipKind, type ClipPlaybackSpeed } from "./mediaClipUtils";
 
 interface MediaClipPlayerProps {
   kind: ClipKind;

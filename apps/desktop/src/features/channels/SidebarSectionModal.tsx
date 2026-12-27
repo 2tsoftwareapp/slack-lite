@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
-import { createPortal } from "react-dom";
 import { FolderPlus, Loader2, X } from "lucide-react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { sectionNameSchema } from "@/lib/formSchemas";
 import { KEYS } from "@/lib/keyboard";
@@ -96,7 +96,9 @@ export function SidebarSectionModal({
           {submitError && <p className="text-[11px] text-[var(--sl-danger-text)]">{submitError}</p>}
         </div>
 
-        <form.Subscribe selector={(s) => [s.isSubmitting, s.values.name.trim().length > 0] as const}>
+        <form.Subscribe
+          selector={(s) => [s.isSubmitting, s.values.name.trim().length > 0] as const}
+        >
           {([isSubmitting, hasName]) => (
             <div className="flex justify-end gap-2 border-t border-[var(--sl-canvas-border)] px-4 py-2.5">
               <button

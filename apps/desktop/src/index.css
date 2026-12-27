@@ -3,7 +3,8 @@
 @layer base {
   :root {
     color-scheme: dark;
-    font-family: "Lato", "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family:
+      "Lato", "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
 
     --sl-topbar-bg: #240e26;
     --sl-topbar-border: #3b1b3e;

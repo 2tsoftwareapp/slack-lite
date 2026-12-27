@@ -64,12 +64,13 @@ export function A11ySettingsCard() {
         <div className="flex items-center gap-2">
           <Accessibility className="h-4 w-4 text-[var(--sl-link)]" />
           <div>
-            <h2 id="a11y-settings-heading" className="text-sm font-semibold text-[var(--sl-text-primary)]">
+            <h2
+              id="a11y-settings-heading"
+              className="text-sm font-semibold text-[var(--sl-text-primary)]"
+            >
               {t("settings.a11y.title")}
             </h2>
-            <p className="text-xs text-[var(--sl-text-muted)]">
-              {t("settings.a11y.desc")}
-            </p>
+            <p className="text-xs text-[var(--sl-text-muted)]">{t("settings.a11y.desc")}</p>
           </div>
         </div>
         <button

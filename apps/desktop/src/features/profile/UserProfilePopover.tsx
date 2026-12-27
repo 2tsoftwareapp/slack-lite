@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Clock, Copy, MessageSquare, User } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { initialsFrom } from "@/components/ui";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { queryKeys } from "@/lib/queryClient";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { useFullEmojiReady } from "@/lib/slackEmoji";
-import { useUserProfileStore, type ProfileAnchorRect } from "@/lib/userProfileStore";
+import { type ProfileAnchorRect, useUserProfileStore } from "@/lib/userProfileStore";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import {
@@ -65,9 +65,7 @@ export function UserProfilePopover({
     const maxLeft = Math.max(12, window.innerWidth - rect.width - 12);
     const left = Math.min(Math.max(12, anchor.left), maxLeft);
     const fitsBelow = anchor.bottom + 8 + rect.height <= window.innerHeight - 12;
-    const top = fitsBelow
-      ? anchor.bottom + 8
-      : Math.max(12, anchor.top - rect.height - 8);
+    const top = fitsBelow ? anchor.bottom + 8 : Math.max(12, anchor.top - rect.height - 8);
     setPos({ left, top });
   }, [anchor, profileQuery.data]);
 
@@ -87,7 +85,11 @@ export function UserProfilePopover({
     >
       <div className="flex items-start gap-3 p-4">
         {avatar ? (
-          <img src={avatar} alt={displayName} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+          <img
+            src={avatar}
+            alt={displayName}
+            className="h-14 w-14 shrink-0 rounded-lg object-cover"
+          />
         ) : (
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-base font-bold text-[var(--sl-text-primary)]">
             {initialsFrom(displayName)}
@@ -102,7 +104,10 @@ export function UserProfilePopover({
                   presence === "active" ? "var(--sl-presence-online)" : "var(--sl-text-muted)",
               }}
             />
-            <p data-profile-popover-name="true" className="truncate text-sm font-bold text-[var(--sl-text-primary)]">
+            <p
+              data-profile-popover-name="true"
+              className="truncate text-sm font-bold text-[var(--sl-text-primary)]"
+            >
               {displayName}
             </p>
           </div>
@@ -119,7 +124,11 @@ export function UserProfilePopover({
 
       {(status || localTime) && (
         <div className="space-y-1 border-t border-[var(--sl-canvas-border)] px-4 py-2.5 text-[11px] text-[var(--sl-text-secondary)]">
-          {status && <p data-profile-popover-status="true" className="truncate">{status}</p>}
+          {status && (
+            <p data-profile-popover-status="true" className="truncate">
+              {status}
+            </p>
+          )}
           {localTime && (
             <p className="flex items-center gap-1.5 text-[var(--sl-text-muted)]">
               <Clock className="h-3 w-3 shrink-0" />
@@ -162,7 +171,11 @@ export function UserProfilePopover({
           }}
           className="rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-1.5 text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
         >
-          {copiedId ? <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" /> : <Copy className="h-3.5 w-3.5" />}
+          {copiedId ? (
+            <Check className="h-3.5 w-3.5 text-[var(--sl-presence-online)]" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" />
+          )}
         </button>
       </div>
     </div>

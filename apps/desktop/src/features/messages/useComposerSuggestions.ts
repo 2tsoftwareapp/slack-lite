@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { tauriApi } from "@/services/tauri";
-import { useAppStore } from "@/stores/useAppStore";
+import type { SuggestTrigger } from "@/lib/composerSuggest";
 import { useFullEmojiReady } from "@/lib/slackEmoji";
 import { useUserGroupsStore } from "@/lib/userGroupsStore";
-import type { SuggestTrigger } from "@/lib/composerSuggest";
-import { buildSuggestItems, type SuggestItem } from "./ComposerSuggestPopover";
+import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import type { UserGroup, WorkspaceUser } from "@/types";
+import { buildSuggestItems, type SuggestItem } from "./ComposerSuggestPopover";
 
 const EMPTY_GROUPS: UserGroup[] = [];
 
@@ -53,7 +53,8 @@ export function useComposerSuggestions(
   const emojiReady = useFullEmojiReady(trigger?.kind === "emoji");
 
   const items = useMemo<SuggestItem[]>(
-    () => (trigger ? buildSuggestItems(trigger, users, conversations, customEmojis, userGroups) : []),
+    () =>
+      trigger ? buildSuggestItems(trigger, users, conversations, customEmojis, userGroups) : [],
     [conversations, customEmojis, emojiReady, trigger, userGroups, users],
   );
 

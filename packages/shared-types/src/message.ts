@@ -1,3 +1,5 @@
+import type { BlockActionElement } from "./appView";
+
 export interface Reaction {
   name: string;
   count: number;
@@ -32,112 +34,21 @@ export interface ThreadParticipant {
   avatarUrl: string | null;
 }
 
-export interface BlockActionOption {
-  text: string;
-  value: string;
-}
-
-export interface BlockActionElement {
-  elementType: "button" | "static_select" | "datepicker" | "timepicker" | "checkboxes" | "overflow";
-  actionId: string;
-  blockId: string;
-  text: string | null;
-  value: string | null;
-  style: string | null;
-  url: string | null;
-  initialValue: string | null;
-  initialValues: string[];
-  options: BlockActionOption[];
-}
-
-export interface AppViewBlock {
-  blockType: "header" | "section" | "divider" | "context" | "actions" | "input";
-  blockId: string;
-  text: string | null;
-  label: string | null;
-  hint: string | null;
-  optional: boolean;
-  multiline: boolean;
-  placeholder: string | null;
-  inputElement: BlockActionElement | null;
-  actions: BlockActionElement[];
-}
-
-export interface AppViewSurface {
-  viewId: string;
-  viewType: "home" | "modal";
-  title: string;
-  submitLabel: string | null;
-  closeLabel: string | null;
-  callbackId: string | null;
-  appId: string | null;
-  blocks: AppViewBlock[];
-}
-
-export interface CanvasDocument {
-  id: string;
-  channelId: string | null;
-  title: string;
-  markdown: string;
-  updatedAt: number;
-  remoteSynced: boolean;
-}
-
-export type SlackListStatus = "todo" | "in_progress" | "blocked" | "done";
-export type SlackListPriority = "low" | "medium" | "high" | "urgent";
-
-export interface SlackListItem {
-  id: string;
-  title: string;
-  status: SlackListStatus;
-  priority: SlackListPriority;
-  assignee: string | null;
-  dueDate: string | null;
-  completed: boolean;
-  updatedAt: number;
-}
-
-export interface SlackListBoard {
-  id: string;
-  channelId: string;
-  title: string;
-  items: SlackListItem[];
-  updatedAt: number;
-  remoteSynced: boolean;
-}
-
-export interface WorkflowShortcut {
-  id: string;
-  title: string;
-  description: string | null;
-  channelId: string | null;
-  triggerUrl: string | null;
-  appName: string | null;
-  isFeatured: boolean;
-}
-
-export interface WorkflowTriggerResult {
-  ok: boolean;
-  message: string;
-  openedUrl: string | null;
-}
-
-export type AiCatchupProvider = "ollama" | "openai_compatible" | "gemini";
-
-export interface AiCatchupInputMessage {
-  author: string;
-  text: string;
-  ts: string;
-}
-
-export interface AiCatchupSummary {
-  headline: string;
-  bullets: string[];
-  actionItems: string[];
-  modelUsed: string;
-  messageCount: number;
-  generatedAt: number;
-}
+export type { AiCatchupInputMessage, AiCatchupProvider, AiCatchupSummary } from "./aiCatchup";
+export type {
+  AppViewBlock,
+  AppViewSurface,
+  BlockActionElement,
+  BlockActionOption,
+} from "./appView";
+export type { CanvasDocument } from "./canvas";
+export type {
+  SlackListBoard,
+  SlackListItem,
+  SlackListPriority,
+  SlackListStatus,
+} from "./slackList";
+export type { WorkflowShortcut, WorkflowTriggerResult } from "./workflow";
 
 export interface Message {
   workspaceId: string;

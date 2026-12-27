@@ -1,8 +1,8 @@
 import { ArrowRight, Calendar, Trash2, User } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { SlackListItem } from "@/types";
-import { LIST_PRIORITIES, LIST_STATUSES, groupItemsByStatus, nextListStatus } from "./listsStore";
 import { priorityPillTone } from "./ListTableView";
+import { groupItemsByStatus, LIST_PRIORITIES, LIST_STATUSES, nextListStatus } from "./listsStore";
 
 interface ListBoardViewProps {
   items: SlackListItem[];
@@ -25,7 +25,9 @@ export function ListBoardView({ items, onUpdate, onDelete }: ListBoardViewProps)
             className="flex flex-col rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-2.5"
           >
             <div className="mb-2.5 flex items-center justify-between px-1">
-              <span className="text-xs font-semibold text-[var(--sl-text-primary)]">{col.label}</span>
+              <span className="text-xs font-semibold text-[var(--sl-text-primary)]">
+                {col.label}
+              </span>
               <span className="rounded-full bg-[var(--sl-badge-bg)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--sl-text-muted)]">
                 {colItems.length}
               </span>

@@ -1,12 +1,8 @@
-import { useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { BarChart3, Plus, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
-import {
-  formatQuickPoll,
-  POLL_NUMBER_EMOJIS,
-  quickPollSchema,
-} from "./quickPoll";
+import { formatQuickPoll, POLL_NUMBER_EMOJIS, quickPollSchema } from "./quickPoll";
 
 interface QuickPollModalProps {
   onCreate: (formattedText: string) => Promise<boolean>;
@@ -161,9 +157,7 @@ export function QuickPollModal({ onCreate, onClose }: QuickPollModalProps) {
             )}
           </form.Field>
 
-          {submitError && (
-            <p className="text-[11px] text-[var(--sl-danger-text)]">{submitError}</p>
-          )}
+          {submitError && <p className="text-[11px] text-[var(--sl-danger-text)]">{submitError}</p>}
 
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-[var(--sl-text-muted)]">

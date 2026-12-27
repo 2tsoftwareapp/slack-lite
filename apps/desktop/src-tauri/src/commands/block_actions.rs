@@ -62,7 +62,9 @@ pub async fn invoke_block_action(
     state: State<'_, AppState>,
 ) -> AppResult<Option<crate::models::AppViewSurface>> {
     if channel_id.trim().is_empty() || message_ts.trim().is_empty() || action_id.trim().is_empty() {
-        return Err(AppError::Internal("Missing Block Kit action identifiers.".into()));
+        return Err(AppError::Internal(
+            "Missing Block Kit action identifiers.".into(),
+        ));
     }
     let client = build_client(&state, &workspace_id)?;
     let action_obj = build_action_payload(

@@ -1,5 +1,14 @@
+import {
+  AtSign,
+  ChevronDown,
+  Loader2,
+  Mic,
+  SendHorizontal,
+  Slash,
+  Smile,
+  Video,
+} from "lucide-react";
 import { useRef, useState } from "react";
-import { AtSign, ChevronDown, Loader2, Mic, SendHorizontal, Slash, Smile, Video } from "lucide-react";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
 import type { ComposerEnterBehavior } from "@/stores/slices/types";
 import { ComposerPlusMenu } from "./ComposerPlusMenu";
@@ -184,10 +193,24 @@ export function ComposerFooterBar({
         </button>
         {onRecordClip && (
           <>
-            <button type="button" data-record-audio-btn="true" title="Record voice clip" onMouseDown={(e) => e.preventDefault()} onClick={() => onRecordClip("audio")} className="rounded p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]">
+            <button
+              type="button"
+              data-record-audio-btn="true"
+              title="Record voice clip"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onRecordClip("audio")}
+              className="rounded p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+            >
               <Mic className="h-4 w-4" />
             </button>
-            <button type="button" data-record-video-btn="true" title="Record video clip" onMouseDown={(e) => e.preventDefault()} onClick={() => onRecordClip("video")} className="rounded p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]">
+            <button
+              type="button"
+              data-record-video-btn="true"
+              title="Record video clip"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onRecordClip("video")}
+              className="rounded p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+            >
               <Video className="h-4 w-4" />
             </button>
           </>
@@ -230,10 +253,7 @@ export function ComposerFooterBar({
           <ChevronDown className="h-3.5 w-3.5" />
         </button>
         {scheduleOpen && (
-          <ScheduleSendPopover
-            onSchedule={onSchedule}
-            onClose={() => setScheduleOpen(false)}
-          />
+          <ScheduleSendPopover onSchedule={onSchedule} onClose={() => setScheduleOpen(false)} />
         )}
       </div>
     </div>

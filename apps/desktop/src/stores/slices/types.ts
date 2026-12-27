@@ -1,10 +1,7 @@
 import type { StateCreator } from "zustand";
 import type {} from "zustand/middleware/immer";
 import type { AsyncState } from "@/lib/asyncState";
-import type {
-  QuickReactionSlotIndex,
-  QuickReactionTuple,
-} from "@/lib/quickReactionsPrefs";
+import type { QuickReactionSlotIndex, QuickReactionTuple } from "@/lib/quickReactionsPrefs";
 import type { SearchScope } from "@/lib/searchHits";
 import type { ThemeId } from "@/theme";
 import type {
@@ -133,11 +130,7 @@ export interface SearchSlice {
   /** Runs local + official search right now (Enter / "Show results"). */
   runSearch: (query: string) => Promise<void>;
   showSearchResults: () => void;
-  openSearchHit: (
-    channelId: string,
-    ts: string,
-    threadTs?: string | null,
-  ) => Promise<void>;
+  openSearchHit: (channelId: string, ts: string, threadTs?: string | null) => Promise<void>;
   jumpToDate: (
     channelId: string,
     target: { kind: "latest" } | { kind: "beginning" } | { kind: "timestamp"; unixSecs: number },

@@ -1,4 +1,3 @@
-import { useRef, useState } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -9,11 +8,12 @@ import {
   Palette,
   Settings,
 } from "lucide-react";
+import { useRef, useState } from "react";
+import { formatConversationName } from "@/features/channels/formatConversationName";
+import { TopSearchBox } from "@/features/search/TopSearchBox";
 import { useActiveIpcCount } from "@/hooks/useAsyncAction";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
-import { formatConversationName } from "@/features/channels/formatConversationName";
-import { TopSearchBox } from "@/features/search/TopSearchBox";
 import { useAppStore } from "@/stores/useAppStore";
 import { THEME_PRESETS } from "@/theme";
 import { ShortcutsHelpPopover } from "./ShortcutsHelpPopover";

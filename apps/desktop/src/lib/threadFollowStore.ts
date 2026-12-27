@@ -54,7 +54,11 @@ function writeWorkspaceFollowMap(
 interface ThreadFollowStore {
   byWorkspace: Record<string, Record<string, ThreadFollowStatus>>;
   seenByWorkspace: Record<string, Record<string, string>>;
-  getOverride: (workspaceId: string, channelId: string, threadTs: string) => ThreadFollowStatus | null;
+  getOverride: (
+    workspaceId: string,
+    channelId: string,
+    threadTs: string,
+  ) => ThreadFollowStatus | null;
   setFollow: (workspaceId: string, channelId: string, threadTs: string, follow: boolean) => void;
   toggleFollow: (
     workspaceId: string,
@@ -63,7 +67,12 @@ interface ThreadFollowStore {
     defaultFollowed: boolean,
   ) => boolean;
   getSeenTs: (workspaceId: string, channelId: string, threadTs: string) => string | null;
-  markThreadSeen: (workspaceId: string, channelId: string, threadTs: string, latestTs: string) => void;
+  markThreadSeen: (
+    workspaceId: string,
+    channelId: string,
+    threadTs: string,
+    latestTs: string,
+  ) => void;
 }
 
 export const useThreadFollowStore = create<ThreadFollowStore>((set, get) => ({

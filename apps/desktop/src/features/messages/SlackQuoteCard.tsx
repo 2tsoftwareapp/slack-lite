@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronDown, ChevronRight, Hash, X } from "lucide-react";
+import { useState } from "react";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { tauriApi } from "@/services/tauri";
@@ -54,7 +54,11 @@ export function SlackQuoteCard({ workspaceId, dismissKey, permalink }: SlackQuot
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             {quoted.avatarUrl ? (
-              <img src={quoted.avatarUrl} alt={author} className="h-4 w-4 shrink-0 rounded object-cover" />
+              <img
+                src={quoted.avatarUrl}
+                alt={author}
+                className="h-4 w-4 shrink-0 rounded object-cover"
+              />
             ) : (
               <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--sl-badge-bg)] text-[9px] font-bold text-[var(--sl-text-primary)]">
                 {initialsFrom(author)}
@@ -70,7 +74,11 @@ export function SlackQuoteCard({ workspaceId, dismissKey, permalink }: SlackQuot
               onClick={() => setCollapsed((v) => !v)}
               className="rounded p-0.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
             >
-              {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {collapsed ? (
+                <ChevronRight className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
             </button>
             <button
               type="button"
@@ -103,7 +111,9 @@ export function SlackQuoteCard({ workspaceId, dismissKey, permalink }: SlackQuot
           </span>
           <button
             type="button"
-            onClick={() => void openSearchHit(permalink.channelId, permalink.ts, permalink.threadTs)}
+            onClick={() =>
+              void openSearchHit(permalink.channelId, permalink.ts, permalink.threadTs)
+            }
             className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[var(--sl-link)] hover:underline"
           >
             View message

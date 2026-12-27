@@ -56,7 +56,13 @@ pub fn extract_canvases_from_channel_info(
                     .pointer("/data/file_id")
                     .or_else(|| tab.pointer("/data/canvas_id"))
                     .or_else(|| tab.get("file_id"))
-                    .or_else(|| if is_canvas_tab { tab.pointer("/data/id") } else { None })
+                    .or_else(|| {
+                        if is_canvas_tab {
+                            tab.pointer("/data/id")
+                        } else {
+                            None
+                        }
+                    })
                     .and_then(Value::as_str)
                     .map(str::trim)
                     .filter(|s| !s.is_empty());

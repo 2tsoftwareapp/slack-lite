@@ -63,7 +63,11 @@ export function ChannelMemberRow({
           title={`Remove ${label}`}
           className="rounded p-1 text-[var(--sl-text-muted)] opacity-0 transition-opacity hover:bg-[var(--sl-danger-bg)] hover:text-[var(--sl-danger-text)] group-hover:opacity-100 disabled:opacity-50"
         >
-          {kickingThis ? <Loader2 className="h-3 w-3 animate-spin" /> : <UserMinus className="h-3 w-3" />}
+          {kickingThis ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : (
+            <UserMinus className="h-3 w-3" />
+          )}
         </button>
       )}
     </li>

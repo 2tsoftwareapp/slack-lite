@@ -45,7 +45,11 @@ pub fn format_tray_tooltip(unread_count: u32, has_unreads: bool, dnd_active: boo
     if unread_count > 0 {
         status.push(format!(
             "{unread_count} unread {}",
-            if unread_count == 1 { "mention" } else { "mentions" }
+            if unread_count == 1 {
+                "mention"
+            } else {
+                "mentions"
+            }
         ));
     } else if has_unreads {
         status.push("Unread messages".to_string());
@@ -91,7 +95,14 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     let menu = Menu::with_items(
         app,
-        &[&open_item, &status_item, &dnd_1h, &dnd_resume, &sep, &quit_item],
+        &[
+            &open_item,
+            &status_item,
+            &dnd_1h,
+            &dnd_resume,
+            &sep,
+            &quit_item,
+        ],
     )?;
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
@@ -164,7 +175,12 @@ pub async fn update_tray_state(
             let _ = tray.set_title(if title.is_empty() { None } else { Some(title) });
         }
     }
-    crate::badge::apply_dock_badge(&app, unread_count, has_unreads, show_dock_badge.unwrap_or(true));
+    crate::badge::apply_dock_badge(
+        &app,
+        unread_count,
+        has_unreads,
+        show_dock_badge.unwrap_or(true),
+    );
     Ok(())
 }
 

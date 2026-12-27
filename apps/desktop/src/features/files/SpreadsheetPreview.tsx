@@ -1,11 +1,7 @@
-import { useEffect, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { openExternalUrl } from "@/lib/externalLink";
-import {
-  excelColLabel,
-  parseStyledWorkbook,
-  type StyledSheet,
-} from "./excelStyleParser";
+import { excelColLabel, parseStyledWorkbook, type StyledSheet } from "./excelStyleParser";
 
 interface SpreadsheetPreviewProps {
   bytes: Uint8Array;
@@ -109,7 +105,9 @@ export function SpreadsheetPreview({ bytes, fileName }: SpreadsheetPreviewProps)
                       title={cell.text}
                       style={cell.style}
                       className={`px-1 py-0.5 align-middle leading-snug ${
-                        sheet.showGridLines ? "border border-[#e2e8f0]" : "border border-transparent"
+                        sheet.showGridLines
+                          ? "border border-[#e2e8f0]"
+                          : "border border-transparent"
                       } ${
                         cell.wrapText
                           ? "whitespace-pre-wrap break-words"

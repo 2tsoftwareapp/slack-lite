@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation } from "@/types";
@@ -111,11 +111,15 @@ export function ChannelAboutTab({ channel, messageCount, onSync }: ChannelAboutT
         <div className="grid grid-cols-2 gap-2 border-t border-[var(--sl-canvas-border)] pt-2.5">
           <div>
             <p className="text-[11px] text-[var(--sl-text-muted)]">Channel ID</p>
-            <p className="mt-0.5 font-mono text-[11px] text-[var(--sl-text-primary)]">{channel.id}</p>
+            <p className="mt-0.5 font-mono text-[11px] text-[var(--sl-text-primary)]">
+              {channel.id}
+            </p>
           </div>
           <div>
             <p className="text-[11px] text-[var(--sl-text-muted)]">Loaded msgs</p>
-            <p className="mt-0.5 font-mono text-[11px] text-[var(--sl-text-primary)]">{messageCount}</p>
+            <p className="mt-0.5 font-mono text-[11px] text-[var(--sl-text-primary)]">
+              {messageCount}
+            </p>
           </div>
         </div>
       </div>

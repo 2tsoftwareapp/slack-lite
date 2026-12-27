@@ -1,15 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import { PdfToolbar } from "./PdfToolbar";
-import {
-  clampPdfPage,
-  findPdfTextMatches,
-  rotatePdfDegrees,
-  stepPdfZoom,
-} from "./pdfViewerUtils";
+import { clampPdfPage, findPdfTextMatches, rotatePdfDegrees, stepPdfZoom } from "./pdfViewerUtils";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -57,17 +52,27 @@ export function PdfPreview({ bytes, blobUrl, fileName }: PdfPreviewProps) {
         for (let p = 1; p <= doc.numPages; p += 1) {
           const pdfPage = await doc.getPage(p);
           const content = await pdfPage.getTextContent();
-          const line = content.items
-            .map((it) => ("str" in it ? it.str : ""))
-            .join(" ");
+          const line = content.items.map((it) => ("str" in it ? it.str : "")).join(" ");
           pageTexts.push(line);
         }
         if (!cancelled) {
-          setDocState({ doc, numPages: doc.numPages, pageTexts, loading: false, fallbackIframe: false });
+          setDocState({
+            doc,
+            numPages: doc.numPages,
+            pageTexts,
+            loading: false,
+            fallbackIframe: false,
+          });
         }
       } catch {
         if (!cancelled) {
-          setDocState({ doc: null, numPages: 1, pageTexts: [], loading: false, fallbackIframe: true });
+          setDocState({
+            doc: null,
+            numPages: 1,
+            pageTexts: [],
+            loading: false,
+            fallbackIframe: true,
+          });
         }
       }
     };
@@ -138,7 +143,10 @@ export function PdfPreview({ bytes, blobUrl, fileName }: PdfPreviewProps) {
   useKeyBindings([
     { key: "=", handler: () => setView((p) => ({ ...p, zoom: stepPdfZoom(p.zoom, 1) })) },
     { key: "-", handler: () => setView((p) => ({ ...p, zoom: stepPdfZoom(p.zoom, -1) })) },
-    { key: "r", handler: () => setView((p) => ({ ...p, rotation: rotatePdfDegrees(p.rotation, 90) })) },
+    {
+      key: "r",
+      handler: () => setView((p) => ({ ...p, rotation: rotatePdfDegrees(p.rotation, 90) })),
+    },
   ]);
 
   if (docState.fallbackIframe && blobUrl) {
@@ -163,7 +171,9 @@ export function PdfPreview({ bytes, blobUrl, fileName }: PdfPreviewProps) {
         searchQuery={view.searchQuery}
         matchCount={matches.length}
         activeMatchIndex={view.matchIdx}
-        onGoToPage={(p) => setView((prev) => ({ ...prev, page: clampPdfPage(p, docState.numPages) }))}
+        onGoToPage={(p) =>
+          setView((prev) => ({ ...prev, page: clampPdfPage(p, docState.numPages) }))
+        }
         onZoomIn={() => setView((p) => ({ ...p, zoom: stepPdfZoom(p.zoom, 1) }))}
         onZoomOut={() => setView((p) => ({ ...p, zoom: stepPdfZoom(p.zoom, -1) }))}
         onResetZoom={() => setView((p) => ({ ...p, zoom: 1 }))}
@@ -180,8 +190,11 @@ export function PdfPreview({ bytes, blobUrl, fileName }: PdfPreviewProps) {
           className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)]/70 px-4 py-1 text-[11px] text-[var(--sl-text-secondary)]"
         >
           <span className="truncate">
-            Page {activeMatch.page} ({activeMatch.count} {activeMatch.count === 1 ? "match" : "matches"}):{" "}
-            <strong className="font-medium text-[var(--sl-text-primary)]">{activeMatch.snippet}</strong>
+            Page {activeMatch.page} ({activeMatch.count}{" "}
+            {activeMatch.count === 1 ? "match" : "matches"}):{" "}
+            <strong className="font-medium text-[var(--sl-text-primary)]">
+              {activeMatch.snippet}
+            </strong>
           </span>
         </div>
       )}

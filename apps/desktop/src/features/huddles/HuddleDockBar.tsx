@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   Check,
   Copy,
@@ -11,13 +10,10 @@ import {
   Video,
   VideoOff,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { cn } from "@/components/ui";
 import { tauriApi } from "@/services/tauri";
-import {
-  formatHuddleDuration,
-  HUDDLE_QUICK_REACTIONS,
-  useHuddleStore,
-} from "./huddleStore";
+import { formatHuddleDuration, HUDDLE_QUICK_REACTIONS, useHuddleStore } from "./huddleStore";
 
 /** Slack-style active Huddle dock anchored at the bottom of the channel sidebar. */
 export function HuddleDockBar() {
@@ -126,7 +122,11 @@ export function HuddleDockBar() {
               : "border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]",
           )}
         >
-          {active.cameraOn ? <Video className="h-3.5 w-3.5" /> : <VideoOff className="h-3.5 w-3.5" />}
+          {active.cameraOn ? (
+            <Video className="h-3.5 w-3.5" />
+          ) : (
+            <VideoOff className="h-3.5 w-3.5" />
+          )}
         </button>
         <button
           type="button"
@@ -168,7 +168,11 @@ export function HuddleDockBar() {
             onClick={handleCopyLink}
             className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
           >
-            {copied ? <Check className="h-3 w-3 text-[var(--sl-presence-online)]" /> : <Copy className="h-3 w-3" />}
+            {copied ? (
+              <Check className="h-3 w-3 text-[var(--sl-presence-online)]" />
+            ) : (
+              <Copy className="h-3 w-3" />
+            )}
           </button>
           <button
             type="button"

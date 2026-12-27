@@ -1,16 +1,6 @@
+import { Bookmark, Forward, MessageSquareText, MoreVertical, SmilePlus } from "lucide-react";
 import { useRef, useState } from "react";
-import {
-  Bookmark,
-  Forward,
-  MessageSquareText,
-  MoreVertical,
-  SmilePlus,
-} from "lucide-react";
-import {
-  formatReactionLabel,
-  resolveSlackEmoji,
-  useFullEmojiReady,
-} from "@/lib/slackEmoji";
+import { formatReactionLabel, resolveSlackEmoji, useFullEmojiReady } from "@/lib/slackEmoji";
 import { useAppStore } from "@/stores/useAppStore";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
 import { MessageContextMenu } from "./MessageContextMenu";
@@ -83,11 +73,7 @@ export function MessageHoverToolbar({
                 className="inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 py-1 text-xs hover:bg-[var(--sl-canvas-elevated)]"
               >
                 {customUrl ? (
-                  <img
-                    src={customUrl}
-                    alt={`:${name}:`}
-                    className="h-3.5 w-3.5 object-contain"
-                  />
+                  <img src={customUrl} alt={`:${name}:`} className="h-3.5 w-3.5 object-contain" />
                 ) : (
                   <span>{formatReactionLabel(name)}</span>
                 )}

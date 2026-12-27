@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useMemo, useState } from "react";
 import { isJumbomojiMessage } from "@/lib/jumbomoji";
 import { useFullEmojiReady } from "@/lib/slackEmoji";
 import { closeTruncatedCodeFence, splitSlackBlocks } from "@/lib/slackFormat";

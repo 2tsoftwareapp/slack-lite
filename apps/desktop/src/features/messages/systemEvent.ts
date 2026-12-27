@@ -4,7 +4,10 @@ const PATTERNS: ReadonlyArray<{ kind: SystemEventKind; re: RegExp }> = [
   { kind: "join", re: /\b(?:has joined the channel|joined #[^\s]+)\b/i },
   { kind: "leave", re: /\b(?:has left the channel|left #[^\s]+)\b/i },
   { kind: "topic", re: /\b(?:set the channel topic|cleared the channel topic)\b/i },
-  { kind: "purpose", re: /\b(?:set the channel (?:description|purpose)|cleared the channel (?:description|purpose))\b/i },
+  {
+    kind: "purpose",
+    re: /\b(?:set the channel (?:description|purpose)|cleared the channel (?:description|purpose))\b/i,
+  },
   { kind: "pin", re: /\b(?:pinned a message|unpinned a message)\b/i },
   { kind: "rename", re: /\brenamed the channel from\b/i },
   { kind: "archive", re: /\b(?:archived|unarchived) the channel\b/i },

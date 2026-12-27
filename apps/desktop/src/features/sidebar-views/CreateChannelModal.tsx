@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Hash, Loader2, Lock, X } from "lucide-react";
+import { useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { createChannelSchema, normalizeChannelSlug } from "@/lib/formSchemas";
 import { KEYS } from "@/lib/keyboard";
@@ -110,7 +110,9 @@ export function CreateChannelModal({ workspaceId, onClose }: CreateChannelModalP
                       )}
                     </form.Subscribe>
                   )}
-                  {err && <p className="mt-1 text-[11px] text-[var(--sl-danger-text)]">{err.message}</p>}
+                  {err && (
+                    <p className="mt-1 text-[11px] text-[var(--sl-danger-text)]">{err.message}</p>
+                  )}
                 </div>
               );
             }}
@@ -153,7 +155,8 @@ export function CreateChannelModal({ workspaceId, onClose }: CreateChannelModalP
             {(field) => (
               <div>
                 <label className="mb-1.5 block font-semibold text-[var(--sl-text-primary)]">
-                  Description <span className="font-normal text-[var(--sl-text-muted)]">(optional)</span>
+                  Description{" "}
+                  <span className="font-normal text-[var(--sl-text-muted)]">(optional)</span>
                 </label>
                 <input
                   type="text"
@@ -170,7 +173,9 @@ export function CreateChannelModal({ workspaceId, onClose }: CreateChannelModalP
           {submitError && <p className="text-[11px] text-[var(--sl-danger-text)]">{submitError}</p>}
         </div>
 
-        <form.Subscribe selector={(s) => [s.isSubmitting, normalizeChannelSlug(s.values.name)] as const}>
+        <form.Subscribe
+          selector={(s) => [s.isSubmitting, normalizeChannelSlug(s.values.name)] as const}
+        >
           {([isSubmitting, slug]) => (
             <div className="flex justify-end gap-2 border-t border-[var(--sl-canvas-border)] px-4 py-3">
               <button

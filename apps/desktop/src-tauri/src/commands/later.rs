@@ -26,7 +26,10 @@ pub fn parse_saved_later_items(
     let mut out = Vec::new();
     if let Some(arr) = data.get("saved_items").and_then(Value::as_array) {
         for item in arr {
-            let item_type = item.get("item_type").and_then(Value::as_str).unwrap_or("message");
+            let item_type = item
+                .get("item_type")
+                .and_then(Value::as_str)
+                .unwrap_or("message");
             if item_type != "message" {
                 continue;
             }
@@ -52,7 +55,10 @@ pub fn parse_saved_later_items(
                 channel_id: channel_id.to_string(),
                 ts: ts.to_string(),
                 state: normalize_later_state(item.get("state").and_then(Value::as_str)),
-                date_created: item.get("date_created").and_then(Value::as_i64).unwrap_or(0),
+                date_created: item
+                    .get("date_created")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0),
                 date_due: item
                     .get("date_due")
                     .and_then(Value::as_i64)
@@ -87,7 +93,10 @@ pub fn parse_saved_later_items(
                 channel_id: channel_id.to_string(),
                 ts: msg.ts.clone(),
                 state: "in_progress".to_string(),
-                date_created: item.get("date_create").and_then(Value::as_i64).unwrap_or(msg.created_at),
+                date_created: item
+                    .get("date_create")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(msg.created_at),
                 date_due: None,
                 date_completed: None,
                 message: Some(msg),
@@ -103,17 +112,28 @@ pub async fn list_saved_later(
     state: State<'_, AppState>,
 ) -> AppResult<Vec<SavedLaterItem>> {
     let client = build_client(&state, &workspace_id)?;
-    let users = state.db.get_users_map(&workspace_id).await.unwrap_or_default();
+    let users = state
+        .db
+        .get_users_map(&workspace_id)
+        .await
+        .unwrap_or_default();
 
     let resp = match client
         .call(
             "saved.list",
-            &[("limit", "50".to_string()), ("include_tombstones", "false".to_string())],
+            &[
+                ("limit", "50".to_string()),
+                ("include_tombstones", "false".to_string()),
+            ],
         )
         .await
     {
         Ok(val) => val,
-        Err(_) => client.call("stars.list", &[("count", "50".to_string())]).await?,
+        Err(_) => {
+            client
+                .call("stars.list", &[("count", "50".to_string())])
+                .await?
+        }
     };
 
     Ok(parse_saved_later_items(&workspace_id, &resp, &users))
@@ -147,9 +167,16 @@ pub async fn update_saved_later(
     };
 
     if client.call(method, &params).await.is_err() {
-        let fallback_method = if action == "delete" { "stars.remove" } else { "stars.add" };
+        let fallback_method = if action == "delete" {
+            "stars.remove"
+        } else {
+            "stars.add"
+        };
         client
-            .call(fallback_method, &[("channel", channel_id), ("timestamp", ts)])
+            .call(
+                fallback_method,
+                &[("channel", channel_id), ("timestamp", ts)],
+            )
             .await?;
     }
     Ok(())
@@ -187,7 +214,10 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].state, "in_progress");
         assert_eq!(items[0].date_due, Some(1700009999));
-        assert_eq!(items[0].message.as_ref().map(|m| m.text.as_str()), Some("Review PR #42"));
+        assert_eq!(
+            items[0].message.as_ref().map(|m| m.text.as_str()),
+            Some("Review PR #42")
+        );
         assert_eq!(items[1].state, "completed");
         assert_eq!(items[1].date_completed, Some(1700005000));
     }

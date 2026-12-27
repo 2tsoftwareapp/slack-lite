@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
 import {
   Bell,
   BellOff,
@@ -15,6 +13,8 @@ import {
   Pin,
   Trash2,
 } from "lucide-react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 
 export interface MessageMenuActions {

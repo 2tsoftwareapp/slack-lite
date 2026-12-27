@@ -1,6 +1,6 @@
 import { normalizeCommandError } from "@/services/tauri";
 import type { CommandError } from "@/types";
-import { errorState, loadingState, successState, type AsyncState } from "./types";
+import { type AsyncState, errorState, loadingState, successState } from "./types";
 
 export type ConcurrencyMode = "latest" | "drop" | "queue" | "parallel";
 
@@ -143,9 +143,7 @@ async function executeNow<T>(
  * Wraps any async Rust IPC call with unified lifecycle (`loading -> success | error`),
  * concurrency policies (`latest` / `drop` / `queue` / `parallel`), cancellation, and timeout safety.
  */
-export async function runAsyncAction<T>(
-  options: RunAsyncOptions<T>,
-): Promise<RunAsyncResult<T>> {
+export async function runAsyncAction<T>(options: RunAsyncOptions<T>): Promise<RunAsyncResult<T>> {
   const mode = options.mode ?? "latest";
   const currentInFlight = inFlightCount.get(options.key) ?? 0;
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { DetailedMetrics } from "@/types";
 import {
   buildDiagnosticsJson,
   formatBytes,
@@ -6,7 +7,6 @@ import {
   formatRoleLabel,
   formatUptime,
 } from "./formatMetrics";
-import type { DetailedMetrics } from "@/types";
 
 describe("formatMetrics", () => {
   test("formats byte sizes cleanly", () => {

@@ -1,6 +1,6 @@
+import { Bell, BellOff, CheckCheck, Columns2, Copy, Link2, LogOut, Star } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, BellOff, CheckCheck, Columns2, Copy, Link2, LogOut, Star } from "lucide-react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import type { Conversation } from "@/types";

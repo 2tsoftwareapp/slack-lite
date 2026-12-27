@@ -35,7 +35,11 @@ export function SlackInlineTokens({
             return (
               <strong key={idx} className="font-semibold text-[var(--sl-text-primary)]">
                 {token.value !== text ? (
-                  <SlackInlineTokens text={token.value} highlightTokens={highlightTokens} customEmojis={customEmojis} />
+                  <SlackInlineTokens
+                    text={token.value}
+                    highlightTokens={highlightTokens}
+                    customEmojis={customEmojis}
+                  />
                 ) : (
                   renderText(token.value)
                 )}
@@ -45,7 +49,11 @@ export function SlackInlineTokens({
             return (
               <em key={idx}>
                 {token.value !== text ? (
-                  <SlackInlineTokens text={token.value} highlightTokens={highlightTokens} customEmojis={customEmojis} />
+                  <SlackInlineTokens
+                    text={token.value}
+                    highlightTokens={highlightTokens}
+                    customEmojis={customEmojis}
+                  />
                 ) : (
                   renderText(token.value)
                 )}
@@ -55,7 +63,11 @@ export function SlackInlineTokens({
             return (
               <del key={idx} className="opacity-75">
                 {token.value !== text ? (
-                  <SlackInlineTokens text={token.value} highlightTokens={highlightTokens} customEmojis={customEmojis} />
+                  <SlackInlineTokens
+                    text={token.value}
+                    highlightTokens={highlightTokens}
+                    customEmojis={customEmojis}
+                  />
                 ) : (
                   renderText(token.value)
                 )}
@@ -128,7 +140,10 @@ export function SlackInlineTokens({
             );
           case "emoji":
             return (
-              <span key={idx} className={jumbo ? "text-[32px] leading-[1.15]" : "text-[15px] leading-none"}>
+              <span
+                key={idx}
+                className={jumbo ? "text-[32px] leading-[1.15]" : "text-[15px] leading-none"}
+              >
                 {token.value}
               </span>
             );

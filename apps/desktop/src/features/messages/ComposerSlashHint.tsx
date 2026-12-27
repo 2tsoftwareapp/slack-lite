@@ -24,7 +24,9 @@ export function ComposerSlashHint({ draft, onOpenPoll }: ComposerSlashHintProps)
         <span className="shrink-0 rounded bg-[var(--sl-link)]/15 px-1.5 py-0.5 font-mono font-semibold text-[var(--sl-link)]">
           {spec.command}
         </span>
-        {argHint && <span className="truncate font-mono text-[var(--sl-text-secondary)]">{argHint}</span>}
+        {argHint && (
+          <span className="truncate font-mono text-[var(--sl-text-secondary)]">{argHint}</span>
+        )}
         <span className="hidden truncate text-[var(--sl-text-muted)] sm:inline">
           · {spec.description}
         </span>

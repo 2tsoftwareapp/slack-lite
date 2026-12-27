@@ -1,7 +1,7 @@
 import { CheckCheck, Hash, Lock, MessageSquare } from "lucide-react";
-import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate, formatSlackTs } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { useAppStore } from "@/stores/useAppStore";
 
 export function UnreadsView() {
   const {

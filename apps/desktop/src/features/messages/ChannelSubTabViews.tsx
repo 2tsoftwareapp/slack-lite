@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
 import { Download, Eye, FileText, Loader2, Pin, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { formatFileSize, formatSlackDate, formatSlackTs } from "@/components/ui";
-import { classifyFileKind } from "@/features/files/fileKind";
 import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
+import { classifyFileKind } from "@/features/files/fileKind";
 import { tauriApi } from "@/services/tauri";
 import type { ChannelBookmark, ChannelPin, MessageFile, WorkspaceFileItem } from "@/types";
 import { ChannelBookmarksTab } from "./ChannelBookmarksTab";
@@ -76,7 +76,11 @@ export function ChannelSubTabViews({
   };
 
   const activeCount =
-    activeTab === "pins" ? pins.length : activeTab === "bookmarks" ? bookmarks.length : files.length;
+    activeTab === "pins"
+      ? pins.length
+      : activeTab === "bookmarks"
+        ? bookmarks.length
+        : files.length;
 
   if (loading && activeCount === 0) {
     return (

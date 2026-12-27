@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { closeTruncatedCodeFence, parseSlackText, splitSlackBlocks } from "./slackFormat";
 import { ensureFullEmojiData, formatReactionLabel } from "./slackEmoji";
+import { closeTruncatedCodeFence, parseSlackText, splitSlackBlocks } from "./slackFormat";
 
 describe("parseSlackText", () => {
   test("parses links, mentions, channels, inline code, bold, emojis, and entities", () => {

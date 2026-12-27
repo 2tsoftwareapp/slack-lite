@@ -22,14 +22,53 @@ const HTML_EXTS = new Set(["html", "htm", "xhtml"]);
 const AUDIO_EXTS = new Set(["mp3", "wav", "ogg", "m4a", "aac", "flac", "opus"]);
 const VIDEO_EXTS = new Set(["mp4", "webm", "mov", "m4v", "ogv"]);
 const TEXT_EXTS = new Set([
-  "txt", "log", "json", "jsonl", "yaml", "yml", "toml", "xml", "css", "scss",
-  "js", "mjs", "cjs", "jsx", "ts", "tsx", "rs", "py", "go", "java", "kt", "swift", "c", "h",
-  "cpp", "hpp", "cs", "rb", "php", "sh", "bash", "zsh", "sql", "env", "ini", "conf", "cfg",
-  "diff", "patch", "dockerfile", "makefile", "gitignore", "properties",
+  "txt",
+  "log",
+  "json",
+  "jsonl",
+  "yaml",
+  "yml",
+  "toml",
+  "xml",
+  "css",
+  "scss",
+  "js",
+  "mjs",
+  "cjs",
+  "jsx",
+  "ts",
+  "tsx",
+  "rs",
+  "py",
+  "go",
+  "java",
+  "kt",
+  "swift",
+  "c",
+  "h",
+  "cpp",
+  "hpp",
+  "cs",
+  "rb",
+  "php",
+  "sh",
+  "bash",
+  "zsh",
+  "sql",
+  "env",
+  "ini",
+  "conf",
+  "cfg",
+  "diff",
+  "patch",
+  "dockerfile",
+  "makefile",
+  "gitignore",
+  "properties",
 ]);
 
 export function getFileExtension(file: Pick<MessageFile, "name" | "filetype">): string {
-  const fromName = file.name.includes(".") ? file.name.split(".").pop()?.toLowerCase() ?? "" : "";
+  const fromName = file.name.includes(".") ? (file.name.split(".").pop()?.toLowerCase() ?? "") : "";
   if (fromName) return fromName;
   return (file.filetype ?? "").toLowerCase();
 }
@@ -72,7 +111,12 @@ export function classifyFileKind(
   if (MARKDOWN_EXTS.has(ext) || MARKDOWN_EXTS.has(ft) || mime === "text/markdown") {
     return "markdown";
   }
-  if (HTML_EXTS.has(ext) || HTML_EXTS.has(ft) || mime === "text/html" || mime === "application/xhtml+xml") {
+  if (
+    HTML_EXTS.has(ext) ||
+    HTML_EXTS.has(ft) ||
+    mime === "text/html" ||
+    mime === "application/xhtml+xml"
+  ) {
     return "html";
   }
   if (mime.startsWith("audio/") || AUDIO_EXTS.has(ext) || AUDIO_EXTS.has(ft)) return "audio";

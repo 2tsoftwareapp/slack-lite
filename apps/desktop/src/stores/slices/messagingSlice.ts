@@ -44,7 +44,8 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
       onSuccess: (conversations, conversationsReq) => {
         setCachedConversations(workspaceId, conversations);
         if (get().activeWorkspaceId !== workspaceId) return;
-        const candidate = get().activeChannelId ?? get().lastChannelByWorkspace[workspaceId] ?? null;
+        const candidate =
+          get().activeChannelId ?? get().lastChannelByWorkspace[workspaceId] ?? null;
         set({
           conversations,
           conversationsReq,
@@ -173,10 +174,7 @@ export const createMessagingSlice: AppSliceCreator<MessagingSlice> = (set, get) 
         set((state) => {
           const existingTs = new Set(state.messages.map((m) => m.ts));
           return {
-            messages: [
-              ...older.messages.filter((m) => !existingTs.has(m.ts)),
-              ...state.messages,
-            ],
+            messages: [...older.messages.filter((m) => !existingTs.has(m.ts)), ...state.messages],
             messagesCursor: older.nextCursor,
             messagesHasMore: older.hasMore,
             messagesFromCache: false,

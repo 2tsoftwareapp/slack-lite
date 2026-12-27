@@ -10,7 +10,7 @@ import {
   Strikethrough,
 } from "lucide-react";
 import type { FormatAction } from "@/lib/composerFormat";
-import { EMPTY_ACTIVE_FORMATS, type ActiveFormats } from "@/lib/richEditorCommands";
+import { type ActiveFormats, EMPTY_ACTIVE_FORMATS } from "@/lib/richEditorCommands";
 
 export { applyMarkdownFormat, type FormatAction } from "@/lib/composerFormat";
 

@@ -44,7 +44,8 @@ export function sortSearchHits(
   return [...hits].sort((a, b) => {
     const aText = `${a.message.text} ${a.message.files.map((f) => f.title || f.name).join(" ")}`;
     const bText = `${b.message.text} ${b.message.files.map((f) => f.title || f.name).join(" ")}`;
-    const diff = scoreTokenMatch(bText, rawQuery, tokens) - scoreTokenMatch(aText, rawQuery, tokens);
+    const diff =
+      scoreTokenMatch(bText, rawQuery, tokens) - scoreTokenMatch(aText, rawQuery, tokens);
     return diff !== 0 ? diff : b.message.createdAt - a.message.createdAt;
   });
 }

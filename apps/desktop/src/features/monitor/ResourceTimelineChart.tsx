@@ -30,14 +30,15 @@ export function ResourceTimelineChart({ history, targetMb }: ResourceTimelineCha
   const yFor = (val: number) => PAD_Y + innerH - (Math.min(val, maxY) / maxY) * innerH;
 
   const primaryPoints = history
-    .map((s, idx) => `${xFor(idx).toFixed(1)},${yFor(mode === "ram" ? s.totalRssMb : s.cpuPercent).toFixed(1)}`)
+    .map(
+      (s, idx) =>
+        `${xFor(idx).toFixed(1)},${yFor(mode === "ram" ? s.totalRssMb : s.cpuPercent).toFixed(1)}`,
+    )
     .join(" ");
 
   const corePoints =
     mode === "ram"
-      ? history
-          .map((s, idx) => `${xFor(idx).toFixed(1)},${yFor(s.coreRssMb).toFixed(1)}`)
-          .join(" ")
+      ? history.map((s, idx) => `${xFor(idx).toFixed(1)},${yFor(s.coreRssMb).toFixed(1)}`).join(" ")
       : "";
 
   const budgetY = mode === "ram" ? yFor(targetMb) : null;
@@ -47,9 +48,7 @@ export function ResourceTimelineChart({ history, targetMb }: ResourceTimelineCha
     <section className="rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">
-            Live timeline
-          </h2>
+          <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">Live timeline</h2>
           <span className="text-[11px] text-[var(--sl-text-muted)]">
             {count} sample{count === 1 ? "" : "s"} (rolling 60-sample window)
           </span>

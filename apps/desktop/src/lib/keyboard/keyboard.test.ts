@@ -1,18 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import {
-  KEYS,
   createNumberShortcutBindings,
   defineCommand,
   formatShortcut,
-  matchesKeyBinding,
-  registerKeyListeners,
+  KEYS,
   type KeyBinding,
   type KeyListenerTarget,
+  matchesKeyBinding,
+  registerKeyListeners,
 } from "./index";
 
-function makeKeyEvent(
-  overrides: Partial<KeyboardEvent> & { key: string },
-): KeyboardEvent {
+function makeKeyEvent(overrides: Partial<KeyboardEvent> & { key: string }): KeyboardEvent {
   let prevented = false;
   return {
     key: overrides.key,

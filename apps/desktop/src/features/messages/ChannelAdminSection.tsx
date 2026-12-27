@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Archive, ArchiveRestore, Hash, Loader2, Lock, Pencil } from "lucide-react";
+import { useState } from "react";
 import { renameChannelSchema } from "@/lib/formSchemas";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -42,7 +42,10 @@ export function ChannelAdminSection({ channel }: ChannelAdminSectionProps) {
     },
   });
 
-  if (channel.conversationType !== "public_channel" && channel.conversationType !== "private_channel") {
+  if (
+    channel.conversationType !== "public_channel" &&
+    channel.conversationType !== "private_channel"
+  ) {
     return null;
   }
 

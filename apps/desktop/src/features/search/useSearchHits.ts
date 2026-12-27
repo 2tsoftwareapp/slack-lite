@@ -1,12 +1,12 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { queryKeys } from "@/lib/queryClient";
 import {
   filterHits,
   mergeSearchHits,
-  tokenizeQuery,
   type SearchHit,
   type SearchScope,
+  tokenizeQuery,
 } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -37,10 +37,7 @@ export function useSearchHits(): {
   });
 
   const { modifiers, freeText } = useMemo(() => parseSearchQuery(searchQuery), [searchQuery]);
-  const channelsById = useMemo(
-    () => new Map(conversations.map((c) => [c.id, c])),
-    [conversations],
-  );
+  const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
   const usersById = useMemo(
     () => new Map((usersQuery.data ?? []).map((u) => [u.id, u])),
     [usersQuery.data],

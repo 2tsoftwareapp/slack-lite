@@ -40,15 +40,16 @@ function isSafeHttpUrl(raw: string): boolean {
 export const createChannelSchema = z.object({
   name: z
     .string()
-    .refine((v) => normalizeChannelSlug(v).length > 0, "Enter a channel name with letters or numbers"),
+    .refine(
+      (v) => normalizeChannelSlug(v).length > 0,
+      "Enter a channel name with letters or numbers",
+    ),
   description: z.string().max(250, "Description must be 250 characters or fewer"),
   isPrivate: z.boolean(),
 });
 
 export const renameChannelSchema = z.object({
-  name: z
-    .string()
-    .refine((v) => normalizeChannelSlug(v).length > 0, "Enter a valid channel name"),
+  name: z.string().refine((v) => normalizeChannelSlug(v).length > 0, "Enter a valid channel name"),
 });
 
 export const bookmarkSchema = z.object({
@@ -65,7 +66,11 @@ export const snippetSchema = z.object({
 });
 
 export const sectionNameSchema = z.object({
-  name: z.string().trim().min(1, "Section name is required").max(80, "Name must be ≤ 80 characters"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Section name is required")
+    .max(80, "Name must be ≤ 80 characters"),
 });
 
 export const connectInviteSchema = z.object({

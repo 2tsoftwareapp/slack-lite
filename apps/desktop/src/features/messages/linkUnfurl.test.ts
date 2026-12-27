@@ -1,15 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import {
-  extractSlackPermalinks,
-  formatHostDomain,
-  parseSlackPermalink,
-} from "./linkUnfurl";
+import { extractSlackPermalinks, formatHostDomain, parseSlackPermalink } from "./linkUnfurl";
 
 describe("linkUnfurl", () => {
   test("parses Slack archive permalinks with and without thread_ts", () => {
-    const plain = parseSlackPermalink(
-      "https://acme.slack.com/archives/C01ALPHA/p1700000100123456",
-    );
+    const plain = parseSlackPermalink("https://acme.slack.com/archives/C01ALPHA/p1700000100123456");
     expect(plain).toEqual({
       url: "https://acme.slack.com/archives/C01ALPHA/p1700000100123456",
       channelId: "C01ALPHA",

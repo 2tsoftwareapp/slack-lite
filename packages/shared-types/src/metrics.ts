@@ -11,11 +11,7 @@ export interface RuntimeMetrics {
 }
 
 export type ProcessRole =
-  | "core"
-  | "webview_renderer"
-  | "webview_network"
-  | "webview_gpu"
-  | "helper";
+  "core" | "webview_renderer" | "webview_network" | "webview_gpu" | "helper";
 
 export interface ProcessMetrics {
   pid: number;

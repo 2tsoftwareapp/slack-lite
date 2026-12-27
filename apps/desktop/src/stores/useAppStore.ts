@@ -7,8 +7,8 @@ import { createSessionImportSlice } from "./slices/sessionImportSlice";
 import { createSidebarSlice } from "./slices/sidebarSlice";
 import { createThemeSlice } from "./slices/themeSlice";
 import { createThreadSearchSlice } from "./slices/threadSearchSlice";
-import { createWorkspaceSlice } from "./slices/workspaceSlice";
 import type { AppStore } from "./slices/types";
+import { createWorkspaceSlice } from "./slices/workspaceSlice";
 
 export type { ActivePanel, AppStore } from "./slices/types";
 

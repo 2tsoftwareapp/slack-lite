@@ -49,7 +49,10 @@ export const aiCatchupConfigSchema = z.object({
   baseUrl: z
     .string()
     .trim()
-    .refine((v) => v.startsWith("http://") || v.startsWith("https://"), "Must start with http:// or https://"),
+    .refine(
+      (v) => v.startsWith("http://") || v.startsWith("https://"),
+      "Must start with http:// or https://",
+    ),
   model: z.string().trim().min(1, "Model name is required").max(120),
   apiKey: z.string().trim().max(300),
 });

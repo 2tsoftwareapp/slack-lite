@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 
 interface ComposerLinkPopoverProps {

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import JSZip from "jszip";
 import { AlertTriangle, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface PptxPreviewProps {
   bytes: Uint8Array;
@@ -21,7 +21,10 @@ function extractSlideContent(xml: string, index: number): ParsedSlide {
 
   for (const p of paragraphNodes) {
     const textNodes = Array.from(p.getElementsByTagNameNS("*", "t"));
-    const line = textNodes.map((t) => t.textContent ?? "").join("").trim();
+    const line = textNodes
+      .map((t) => t.textContent ?? "")
+      .join("")
+      .trim();
     if (line) paragraphs.push(line);
   }
 
@@ -42,7 +45,9 @@ export function PptxPreview({ bytes, fileName }: PptxPreviewProps) {
 
     const ext = fileName.split(".").pop()?.toLowerCase();
     if (ext !== "pptx") {
-      setError(`Inline preview supports .pptx presentations (this file is .${ext ?? "ppt"}). Download to open locally.`);
+      setError(
+        `Inline preview supports .pptx presentations (this file is .${ext ?? "ppt"}). Download to open locally.`,
+      );
       return;
     }
 

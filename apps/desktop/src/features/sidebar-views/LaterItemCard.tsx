@@ -1,9 +1,9 @@
-import { useRef, useState } from "react";
 import { Archive, CheckCircle2, Clock, RotateCcw, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { formatSlackDate, formatSlackTs } from "@/components/ui";
-import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { SlackMessageText } from "@/features/messages/SlackMessageText";
+import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { formatLaterDueDate, LATER_DUE_PRESETS } from "@/lib/laterStore";
 import type { Conversation, SavedLaterItem, SavedLaterState } from "@/types";
 
@@ -80,7 +80,11 @@ export function LaterItemCard({
                 : "text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-presence-online)]"
             }`}
           >
-            {isCompleted ? <RotateCcw className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+            {isCompleted ? (
+              <RotateCcw className="h-3.5 w-3.5" />
+            ) : (
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            )}
           </button>
 
           <div ref={dueMenuRef} className="relative">

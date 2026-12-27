@@ -103,9 +103,7 @@ export function parseQuickPoll(text: string): QuickPoll | null {
 }
 
 /** Parses `/poll "Question?" "Option 1" "Option 2" ...` slash command arguments. */
-export function parseSlashPollArgs(
-  args: string,
-): { question: string; options: string[] } | null {
+export function parseSlashPollArgs(args: string): { question: string; options: string[] } | null {
   const parts: string[] = [];
   const quoteRe = /["“”']([^"“”']+)["“”']/g;
   for (const m of args.matchAll(quoteRe)) {

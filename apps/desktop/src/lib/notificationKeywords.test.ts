@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  matchNotificationKeyword,
-  mergeKeywords,
-  parseKeywordInput,
-} from "./notificationKeywords";
+import { matchNotificationKeyword, mergeKeywords, parseKeywordInput } from "./notificationKeywords";
 
 describe("notificationKeywords", () => {
   test("parses comma/newline input and deduplicates case-insensitively", () => {

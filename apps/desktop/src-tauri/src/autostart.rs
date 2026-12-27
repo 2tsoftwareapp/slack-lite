@@ -241,7 +241,10 @@ mod tests {
 
     #[test]
     fn renders_macos_plist_and_linux_desktop_with_minimized_flag() {
-        let plist = render_macos_plist("/Applications/Slack Lite.app/Contents/MacOS/slacklite", true);
+        let plist = render_macos_plist(
+            "/Applications/Slack Lite.app/Contents/MacOS/slacklite",
+            true,
+        );
         assert!(plist.contains("<string>com.slacklite.desktop</string>"));
         assert!(plist.contains("<string>--minimized</string>"));
         assert!(plist.contains("<true/>"));

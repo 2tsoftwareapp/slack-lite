@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
 import { Download, Info, Link2, MoreVertical, Rows3 } from "lucide-react";
+import { useRef, useState } from "react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import type { MessageDensity } from "@/stores/slices/types";
 

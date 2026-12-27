@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type RefObject } from "react";
+import { type ClipboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import {
+  type ActiveFormats,
   applyRichFormat,
   applySuggestionAtCaret,
+  type CaretTriggerMatch,
   EMPTY_ACTIVE_FORMATS,
   getCaretTrigger,
   getSelectedTextInEditor,
@@ -11,8 +13,6 @@ import {
   queryActiveFormats,
   saveEditorRange,
   wrapSelectionWithLink,
-  type ActiveFormats,
-  type CaretTriggerMatch,
 } from "@/lib/richEditorCommands";
 import {
   editorDomToSlackMrkdwn,
@@ -76,9 +76,12 @@ export function useComposerEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId, threadTs, initialDraft]);
 
-  useEffect(() => () => {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    },
+    [],
+  );
 
   const refreshSelectionState = () => {
     const el = editorRef.current;

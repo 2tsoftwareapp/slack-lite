@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { MessageFile } from "@/types";
-import { classifyFileKind } from "./fileKind";
 import { FileKindIcon } from "./FileKindIcon";
+import { classifyFileKind } from "./fileKind";
 import { getCachedImageBlobUrl } from "./imagePreviewCache";
 
 interface GalleryEdgeArrowsProps {

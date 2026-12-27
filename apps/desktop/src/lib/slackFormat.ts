@@ -21,10 +21,7 @@ export interface SlackBlock {
 }
 
 export function unescapeSlackEntities(raw: string): string {
-  return raw
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">");
+  return raw.replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">");
 }
 
 /**
@@ -91,12 +88,7 @@ export function splitSlackBlocks(raw: string): SlackBlock[] {
     }
 
     const prev = blocks[blocks.length - 1];
-    if (
-      prev &&
-      prev.kind === kind &&
-      kind !== "heading" &&
-      kind !== "divider"
-    ) {
+    if (prev && prev.kind === kind && kind !== "heading" && kind !== "divider") {
       prev.content = `${prev.content}\n${content}`;
     } else {
       blocks.push({ kind, content });

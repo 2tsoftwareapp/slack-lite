@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import { Check, Copy, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import {
   copyImageToClipboard,
@@ -108,9 +108,7 @@ export function ImageLightboxViewer({ src, alt, zoomed }: ImageLightboxViewerPro
       }}
       onDoubleClick={() =>
         setTx((p) =>
-          p.scale > 1
-            ? { ...p, scale: 1, panX: 0, panY: 0 }
-            : { ...p, scale: 2, panX: 0, panY: 0 },
+          p.scale > 1 ? { ...p, scale: 1, panX: 0, panY: 0 } : { ...p, scale: 2, panX: 0, panY: 0 },
         )
       }
       className={`relative flex h-full w-full select-none items-center justify-center overflow-hidden p-4 ${

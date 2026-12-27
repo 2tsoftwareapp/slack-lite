@@ -11,7 +11,14 @@ const SKIN_TONE_LABELS = [
   "Dark",
 ] as const;
 
-const PREVIEW_TONE_MODIFIERS = ["", "\u{1F3FB}", "\u{1F3FC}", "\u{1F3FD}", "\u{1F3FE}", "\u{1F3FF}"] as const;
+const PREVIEW_TONE_MODIFIERS = [
+  "",
+  "\u{1F3FB}",
+  "\u{1F3FC}",
+  "\u{1F3FD}",
+  "\u{1F3FE}",
+  "\u{1F3FF}",
+] as const;
 const PREVIEW_BASES = ["👍", "🙌", "👏", "🙏", "👌"] as const;
 
 /** Official Slack-style Default Skin Tone selector persisted in localStorage & synced with the emoji picker. */

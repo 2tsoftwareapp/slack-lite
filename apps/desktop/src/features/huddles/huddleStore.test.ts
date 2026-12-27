@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  buildSlackHuddleUrl,
-  formatHuddleDuration,
-  useHuddleStore,
-} from "./huddleStore";
+import { buildSlackHuddleUrl, formatHuddleDuration, useHuddleStore } from "./huddleStore";
 
 describe("huddleStore", () => {
   test("builds Slack huddle URLs and formats elapsed timer", () => {

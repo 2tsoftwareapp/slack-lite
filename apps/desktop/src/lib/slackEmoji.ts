@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
 import {
   EMOJI_CATEGORY_META,
+  type EmojiCategoryId,
+  type EmojiEntry,
   FAST_EMOJIS,
   QUICK_REACTIONS,
   SKIN_TONE_SWATCHES,
-  type EmojiCategoryId,
-  type EmojiEntry,
 } from "./slackEmojiCatalog";
 
 export {
   EMOJI_CATEGORY_META,
-  QUICK_REACTIONS,
-  SKIN_TONE_SWATCHES,
   type EmojiCategoryId,
   type EmojiEntry,
+  QUICK_REACTIONS,
+  SKIN_TONE_SWATCHES,
 };
 
 interface RawEmojiMartEmoji {
@@ -137,7 +137,10 @@ export function formatReactionLabel(name: string): string {
   return resolveSlackEmoji(name) ?? `:${name}:`;
 }
 
-export function applySkinTone(entry: EmojiEntry, toneIndex: number): {
+export function applySkinTone(
+  entry: EmojiEntry,
+  toneIndex: number,
+): {
   shortcode: string;
   unicode: string;
 } {
@@ -177,7 +180,10 @@ export function searchSlackEmojis(query: string, limit = 64): EmojiEntry[] {
     else if (e.id.startsWith(q)) prefix.push(e);
     else if (e.id.includes(q) || e.name.toLowerCase().includes(q)) partial.push(e);
     else if (e.keywords.some((k) => k.includes(q))) keyword.push(e);
-    if (exact.length + prefix.length >= limit && exact.length + prefix.length + partial.length >= limit * 2) {
+    if (
+      exact.length + prefix.length >= limit &&
+      exact.length + prefix.length + partial.length >= limit * 2
+    ) {
       break;
     }
   }

@@ -1,18 +1,18 @@
-import { useMemo, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
 import { Clock, Search, Sparkles } from "lucide-react";
+import { type RefObject, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAnchoredPosition } from "@/hooks/useAnchoredPosition";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import {
   applySkinTone,
   EMOJI_CATEGORY_META,
   EMOJIS_BY_CATEGORY,
+  type EmojiCategoryId,
+  type EmojiEntry,
   getRecentEmojis,
   recordRecentEmoji,
   searchSlackEmojis,
   useFullEmojiReady,
-  type EmojiCategoryId,
-  type EmojiEntry,
 } from "@/lib/slackEmoji";
 import { useAppStore } from "@/stores/useAppStore";
 import { EmojiPickerFooter } from "./EmojiPickerFooter";
@@ -41,7 +41,9 @@ export function EmojiPickerPopover({
   const [tab, setTab] = useState<PickerTab>("people");
   const skinTone = useAppStore((s) => s.defaultSkinTone);
   const setSkinTone = useAppStore((s) => s.setDefaultSkinTone);
-  const [hovered, setHovered] = useState<{ label: string; glyph?: string; url?: string } | null>(null);
+  const [hovered, setHovered] = useState<{ label: string; glyph?: string; url?: string } | null>(
+    null,
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   useDismissibleLayer(true, onClose, containerRef);
@@ -141,7 +143,9 @@ export function EmojiPickerPopover({
               title={c.label}
               onClick={() => setTab(c.id)}
               className={`rounded px-1 py-0.5 text-sm transition-colors ${
-                tab === c.id ? "bg-[var(--sl-link)]/15" : "opacity-75 hover:bg-[var(--sl-canvas-hover)] hover:opacity-100"
+                tab === c.id
+                  ? "bg-[var(--sl-link)]/15"
+                  : "opacity-75 hover:bg-[var(--sl-canvas-hover)] hover:opacity-100"
               }`}
             >
               {c.icon}
@@ -205,7 +209,12 @@ export function EmojiPickerPopover({
                   }}
                   className="flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--sl-canvas-hover)]"
                 >
-                  <img src={url} alt={`:${name}:`} loading="lazy" className="h-5 w-5 object-contain" />
+                  <img
+                    src={url}
+                    alt={`:${name}:`}
+                    loading="lazy"
+                    className="h-5 w-5 object-contain"
+                  />
                 </button>
               ))}
             </div>

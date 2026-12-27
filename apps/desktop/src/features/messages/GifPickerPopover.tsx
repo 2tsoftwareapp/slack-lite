@@ -1,10 +1,10 @@
-import { useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Search } from "lucide-react";
+import { type RefObject, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAnchoredPosition } from "@/hooks/useAnchoredPosition";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
-import { GIF_QUICK_CATEGORIES, searchGifs, type GifItem } from "@/lib/gifSearch";
+import { GIF_QUICK_CATEGORIES, type GifItem, searchGifs } from "@/lib/gifSearch";
 
 interface GifPickerPopoverProps {
   anchorRef: RefObject<HTMLElement | null>;
@@ -44,7 +44,13 @@ export function GifPickerPopover({ anchorRef, onSelect, onClose }: GifPickerPopo
     <div
       ref={containerRef}
       data-gif-picker="true"
-      style={{ position: "fixed", top: coords.top, left: coords.left, width: PICKER_WIDTH, height: PICKER_HEIGHT }}
+      style={{
+        position: "fixed",
+        top: coords.top,
+        left: coords.left,
+        width: PICKER_WIDTH,
+        height: PICKER_HEIGHT,
+      }}
       className="z-[120] flex flex-col overflow-hidden rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] shadow-2xl"
     >
       <div className="border-b border-[var(--sl-canvas-border)] p-2.5">

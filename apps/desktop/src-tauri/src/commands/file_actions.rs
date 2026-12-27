@@ -4,8 +4,8 @@ use serde_json::Value;
 use tauri::State;
 
 use crate::commands::channel_admin::build_client;
-use crate::models::CachedUser;
 use crate::error::{AppError, AppResult};
+use crate::models::CachedUser;
 use crate::models_extras::{FileCommentItem, FileDetailsInfo};
 use crate::state::AppState;
 
@@ -19,10 +19,13 @@ pub fn validate_file_title(raw: &str) -> AppResult<String> {
     Ok(trimmed.to_string())
 }
 
-pub fn parse_file_details(data: &Value, users: &HashMap<String, CachedUser>) -> AppResult<FileDetailsInfo> {
-    let f = data
-        .get("file")
-        .ok_or_else(|| AppError::Internal("Slack files.info response missing file object.".into()))?;
+pub fn parse_file_details(
+    data: &Value,
+    users: &HashMap<String, CachedUser>,
+) -> AppResult<FileDetailsInfo> {
+    let f = data.get("file").ok_or_else(|| {
+        AppError::Internal("Slack files.info response missing file object.".into())
+    })?;
     let id = f
         .get("id")
         .and_then(Value::as_str)
@@ -79,13 +82,22 @@ pub fn parse_file_details(data: &Value, users: &HashMap<String, CachedUser>) -> 
         id,
         name,
         title,
-        mimetype: f.get("mimetype").and_then(Value::as_str).map(str::to_string),
-        filetype: f.get("filetype").and_then(Value::as_str).map(str::to_string),
+        mimetype: f
+            .get("mimetype")
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        filetype: f
+            .get("filetype")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         size: f.get("size").and_then(Value::as_i64),
         created: f.get("created").and_then(Value::as_i64).unwrap_or(0),
         user_id,
         user_name,
-        permalink: f.get("permalink").and_then(Value::as_str).map(str::to_string),
+        permalink: f
+            .get("permalink")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         channels,
         comments,
     })
@@ -128,7 +140,11 @@ pub async fn get_file_details(
 ) -> AppResult<FileDetailsInfo> {
     let client = build_client(&state, &workspace_id)?;
     let data = client.call("files.info", &[("file", file_id)]).await?;
-    let users = state.db.get_users_map(&workspace_id).await.unwrap_or_default();
+    let users = state
+        .db
+        .get_users_map(&workspace_id)
+        .await
+        .unwrap_or_default();
     parse_file_details(&data, &users)
 }
 
@@ -153,7 +169,10 @@ pub async fn share_file_to_channel(
     if share_res.is_ok() {
         if !note.is_empty() {
             let _ = client
-                .call("chat.postMessage", &[("channel", channel_id), ("text", note)])
+                .call(
+                    "chat.postMessage",
+                    &[("channel", channel_id), ("text", note)],
+                )
                 .await;
         }
         return Ok(());
@@ -169,7 +188,10 @@ pub async fn share_file_to_channel(
         format!("{note}\n{link}")
     };
     client
-        .call("chat.postMessage", &[("channel", channel_id), ("text", text)])
+        .call(
+            "chat.postMessage",
+            &[("channel", channel_id), ("text", text)],
+        )
         .await?;
     Ok(())
 }

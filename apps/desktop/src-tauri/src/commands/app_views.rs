@@ -16,7 +16,10 @@ fn text_of(val: Option<&Value>) -> Option<String> {
         .map(str::to_string)
 }
 
-fn parse_input_element(el: &Value, block_id: &str) -> Option<(BlockActionElement, bool, Option<String>)> {
+fn parse_input_element(
+    el: &Value,
+    block_id: &str,
+) -> Option<(BlockActionElement, bool, Option<String>)> {
     let element_type = el.get("type").and_then(Value::as_str)?;
     let action_id = el
         .get("action_id")
@@ -24,7 +27,10 @@ fn parse_input_element(el: &Value, block_id: &str) -> Option<(BlockActionElement
         .filter(|s| !s.is_empty())
         .unwrap_or("input")
         .to_string();
-    let multiline = el.get("multiline").and_then(Value::as_bool).unwrap_or(false);
+    let multiline = el
+        .get("multiline")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let placeholder = text_of(el.get("placeholder"));
     let initial_value = el
         .get("initial_value")
@@ -204,7 +210,10 @@ pub fn parse_app_view_surface(view: &Value) -> Option<AppViewSurface> {
             .get("callback_id")
             .and_then(Value::as_str)
             .map(str::to_string),
-        app_id: view.get("app_id").and_then(Value::as_str).map(str::to_string),
+        app_id: view
+            .get("app_id")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         blocks,
     })
 }

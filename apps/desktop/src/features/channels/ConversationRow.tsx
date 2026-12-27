@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
 import { BellOff, Bot, Hash, Loader2, Lock, Pencil, Star, Users } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { cn, initialsFrom } from "@/components/ui";
 import { useRealtimeStore } from "@/lib/realtimeStore";
-import { formatConversationName } from "./formatConversationName";
 import type { Conversation } from "@/types";
+import { formatConversationName } from "./formatConversationName";
 
 interface ConversationRowProps {
   conversation: Conversation;

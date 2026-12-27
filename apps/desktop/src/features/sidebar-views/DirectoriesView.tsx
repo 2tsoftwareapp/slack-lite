@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import { BookUser, Hash, Loader2, Search, Users } from "lucide-react";
-import { useAsyncAction } from "@/hooks/useAsyncAction";
+import { useEffect, useState } from "react";
 import { cn, initialsFrom } from "@/components/ui";
+import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { normalizeText } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -36,7 +36,9 @@ export function DirectoriesView() {
   const people = (usersReq.data ?? []).filter((u) => {
     if (u.isBot) return false;
     if (!q) return true;
-    return normalizeText(`${u.displayName ?? ""} ${u.realName ?? ""} ${u.username ?? ""}`).includes(q);
+    return normalizeText(`${u.displayName ?? ""} ${u.realName ?? ""} ${u.username ?? ""}`).includes(
+      q,
+    );
   });
   const channels = (channelsReq.data ?? []).filter(
     (c) => !q || normalizeText(`${c.name} ${c.purpose ?? ""}`).includes(q),
@@ -109,16 +111,24 @@ export function DirectoriesView() {
                     className="flex items-center gap-3 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-3 text-left hover:border-[var(--sl-link)]"
                   >
                     {user.avatarUrl ? (
-                      <img src={user.avatarUrl} alt={name} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                      <img
+                        src={user.avatarUrl}
+                        alt={name}
+                        className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                      />
                     ) : (
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">
                         {initialsFrom(name)}
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-[var(--sl-text-primary)]">{name}</p>
+                      <p className="truncate text-xs font-bold text-[var(--sl-text-primary)]">
+                        {name}
+                      </p>
                       {user.username && (
-                        <p className="truncate text-[11px] text-[var(--sl-text-muted)]">@{user.username}</p>
+                        <p className="truncate text-[11px] text-[var(--sl-text-muted)]">
+                          @{user.username}
+                        </p>
                       )}
                     </div>
                   </button>

@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { type DragEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { tauriApi } from "@/services/tauri";
 
 function guessMimeFromName(name: string): string {
@@ -55,9 +55,7 @@ export function useFileDropZone(enabled: boolean, onFiles: (files: File[]) => vo
               try {
                 const res = await tauriApi.readLocalFileForUpload(filePath);
                 const bytes = new Uint8Array(res.bytes);
-                dropped.push(
-                  new File([bytes], res.name, { type: guessMimeFromName(res.name) }),
-                );
+                dropped.push(new File([bytes], res.name, { type: guessMimeFromName(res.name) }));
               } catch {
                 // Skip unreadable paths or folders.
               }

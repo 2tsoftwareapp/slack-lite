@@ -1,6 +1,6 @@
-import { useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { type RefObject, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { initialsFrom } from "@/components/ui";
 import { useAnchoredPosition } from "@/hooks/useAnchoredPosition";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";

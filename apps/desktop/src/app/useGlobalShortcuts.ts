@@ -1,12 +1,8 @@
 import { useMemo } from "react";
-import { useAppStore } from "@/stores/useAppStore";
 import { useKeyBindings } from "@/hooks/useKeyListener";
-import {
-  KEYS,
-  createNumberShortcutBindings,
-  type KeyBinding,
-} from "@/lib/keyboard";
+import { createNumberShortcutBindings, KEYS, type KeyBinding } from "@/lib/keyboard";
 import { findNextUnreadChannelId } from "@/lib/keyboard/powerShortcuts";
+import { useAppStore } from "@/stores/useAppStore";
 
 export function useGlobalShortcuts(): void {
   const {

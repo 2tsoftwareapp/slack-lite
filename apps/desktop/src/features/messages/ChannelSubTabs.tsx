@@ -1,17 +1,20 @@
-import { Bookmark, FileEdit, FileText, Home, ListChecks, MessageSquare, Pin, Plus } from "lucide-react";
+import {
+  Bookmark,
+  FileEdit,
+  FileText,
+  Home,
+  ListChecks,
+  MessageSquare,
+  Pin,
+  Plus,
+} from "lucide-react";
 import { cn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/i18nStore";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import type { CanvasDocument } from "@/types";
 
 export type ChannelSubTab =
-  | "app_home"
-  | "messages"
-  | "canvas"
-  | "lists"
-  | "files"
-  | "pins"
-  | "bookmarks";
+  "app_home" | "messages" | "canvas" | "lists" | "files" | "pins" | "bookmarks";
 
 interface ChannelSubTabsProps {
   activeTab: ChannelSubTab;
@@ -22,7 +25,11 @@ interface ChannelSubTabsProps {
   onSelectCanvas?: (canvasId: string | null) => void;
 }
 
-const CORE_TABS: ReadonlyArray<{ id: ChannelSubTab; labelKey: TranslationKey; icon: typeof MessageSquare }> = [
+const CORE_TABS: ReadonlyArray<{
+  id: ChannelSubTab;
+  labelKey: TranslationKey;
+  icon: typeof MessageSquare;
+}> = [
   { id: "messages", labelKey: "tabs.messages", icon: MessageSquare },
   { id: "files", labelKey: "tabs.files", icon: FileText },
   { id: "pins", labelKey: "tabs.pins", icon: Pin },

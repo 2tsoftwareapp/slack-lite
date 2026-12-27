@@ -1,5 +1,7 @@
-import { Activity } from "react";
 import { ArrowDown, History, MessageSquare } from "lucide-react";
+import { Activity } from "react";
+import { CatchupSummaryPanel } from "@/features/ai-catchup/CatchupSummaryPanel";
+import { WorkflowsModal } from "@/features/workflows/WorkflowsModal";
 import type { CommandError, Conversation, Message } from "@/types";
 import { ChannelDetailsPanel } from "./ChannelDetailsPanel";
 import { ExportArchiveModal } from "./ExportArchiveModal";
@@ -72,7 +74,7 @@ export function MessagePaneSidePanels({
   workspaceId,
   channel,
   channelLabel,
-  messageCount,
+  messages,
   detailsOpen,
   exportOpen,
   forwardingMsg,
@@ -80,11 +82,14 @@ export function MessagePaneSidePanels({
   onCloseDetails,
   onCloseExport,
   onCloseForward,
+  onCloseWorkflows,
+  onCloseCatchup,
+  onOpenSettings,
 }: {
   workspaceId: string | null;
   channel: Conversation;
   channelLabel: string;
-  messageCount: number;
+  messages: Message[];
   detailsOpen: boolean;
   exportOpen: boolean;
   forwardingMsg: Message | null;
@@ -92,13 +97,16 @@ export function MessagePaneSidePanels({
   onCloseDetails: () => void;
   onCloseExport: () => void;
   onCloseForward: () => void;
+  onCloseWorkflows?: () => void;
+  onCloseCatchup?: () => void;
+  onOpenSettings: () => void;
 }) {
   return (
     <>
       <Activity mode={detailsOpen ? "visible" : "hidden"}>
         <ChannelDetailsPanel
           channel={channel}
-          messageCount={messageCount}
+          messageCount={messages.length}
           onSync={onSync}
           onClose={onCloseDetails}
         />
@@ -116,6 +124,27 @@ export function MessagePaneSidePanels({
           message={forwardingMsg}
           sourceChannelName={channelLabel}
           onClose={onCloseForward}
+        />
+      )}
+      {onCloseWorkflows && workspaceId && (
+        <WorkflowsModal
+          workspaceId={workspaceId}
+          channelId={channel.id}
+          channelLabel={channelLabel}
+          onClose={onCloseWorkflows}
+        />
+      )}
+
+      {onCloseCatchup && (
+        <CatchupSummaryPanel
+          scopeLabel={channelLabel}
+          messages={messages.map((m) => ({
+            author: m.userName || m.userId || "User",
+            text: m.text,
+            ts: m.ts,
+          }))}
+          onOpenSettings={onOpenSettings}
+          onClose={onCloseCatchup}
         />
       )}
     </>

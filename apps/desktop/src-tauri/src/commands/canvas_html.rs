@@ -1,117 +1,11 @@
-fn decode_html_entities(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
-    let bytes = input.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'&' {
-            if let Some(semi_rel) = input[i..].find(';') {
-                let entity = &input[i + 1..i + semi_rel];
-                let decoded = match entity {
-                    "amp" => Some("&".to_string()),
-                    "lt" => Some("<".to_string()),
-                    "gt" => Some(">".to_string()),
-                    "quot" => Some("\"".to_string()),
-                    "#39" | "apos" => Some("'".to_string()),
-                    "nbsp" => Some(" ".to_string()),
-                    _ if entity.starts_with("#x") || entity.starts_with("#X") => {
-                        u32::from_str_radix(&entity[2..], 16)
-                            .ok()
-                            .and_then(char::from_u32)
-                            .map(|c| c.to_string())
-                    }
-                    _ if entity.starts_with('#') => entity[1..]
-                        .parse::<u32>()
-                        .ok()
-                        .and_then(char::from_u32)
-                        .map(|c| c.to_string()),
-                    _ => None,
-                };
-                if let Some(ch) = decoded {
-                    out.push_str(&ch);
-                    i += semi_rel + 1;
-                    continue;
-                }
-            }
-        }
-        let ch = input[i..].chars().next().unwrap_or(' ');
-        out.push(ch);
-        i += ch.len_utf8();
-    }
-    out
-}
+mod parsing;
+#[cfg(test)]
+mod tests;
 
-fn extract_attr(tag: &str, attr_name: &str) -> Option<String> {
-    let lower = tag.to_ascii_lowercase();
-    let bytes = lower.as_bytes();
-    let needle = attr_name.as_bytes();
-    let mut search_from = 0;
-
-    while let Some(rel) = lower[search_from..].find(attr_name) {
-        let pos = search_from + rel;
-        let boundary_ok = pos > 0 && bytes[pos - 1].is_ascii_whitespace();
-        let after_name = pos + needle.len();
-        search_from = after_name;
-        if !boundary_ok {
-            continue;
-        }
-        let rest_after_name = tag[after_name..].trim_start();
-        let Some(after_eq) = rest_after_name.strip_prefix('=') else {
-            continue;
-        };
-        let rest = after_eq.trim_start();
-        let (quote, after) = if let Some(s) = rest.strip_prefix('"') {
-            ('"', s)
-        } else if let Some(s) = rest.strip_prefix('\'') {
-            ('\'', s)
-        } else {
-            let end = rest
-                .find(|c: char| c.is_whitespace() || c == '>')
-                .unwrap_or(rest.len());
-            return Some(decode_html_entities(&rest[..end]));
-        };
-        let end = after.find(quote)?;
-        return Some(decode_html_entities(&after[..end]));
-    }
-    None
-}
-
-fn push_inline(
-    target_link: &mut String,
-    has_link: bool,
-    target_cell: &mut String,
-    in_cell: bool,
-    target_out: &mut String,
-    s: &str,
-) {
-    if has_link {
-        target_link.push_str(s);
-    } else if in_cell {
-        target_cell.push_str(s);
-    } else {
-        target_out.push_str(s);
-    }
-}
-
-fn strip_ignored_blocks(html: &str) -> String {
-    let mut out = html.to_string();
-    for tag in ["head", "style", "script", "svg"] {
-        let open_pat = format!("<{tag}");
-        let close_pat = format!("</{tag}>");
-        loop {
-            let lower = out.to_ascii_lowercase();
-            let Some(start) = lower.find(&open_pat) else {
-                break;
-            };
-            if let Some(end_rel) = lower[start..].find(&close_pat) {
-                out.replace_range(start..start + end_rel + close_pat.len(), "");
-            } else {
-                out.truncate(start);
-                break;
-            }
-        }
-    }
-    out
-}
+use parsing::{
+    decode_html_entities, extract_attr, extract_link_href, looks_like_html, push_inline,
+    render_link, strip_ignored_blocks,
+};
 
 /// Converts Slack Canvas (Quip) HTML into clean GFM Markdown while leaving plain Markdown untouched.
 pub fn canvas_html_to_markdown(raw: &str) -> String {
@@ -119,14 +13,7 @@ pub fn canvas_html_to_markdown(raw: &str) -> String {
     if trimmed.is_empty() {
         return String::new();
     }
-    let lower_check = trimmed.to_ascii_lowercase();
-    let looks_html = [
-        "<html", "<body", "<h1", "<h2", "<h3", "<p", "<div", "<ul", "<ol", "<li", "<br", "<pre",
-        "<table", "<span", "<lnk", "<a ",
-    ]
-    .iter()
-    .any(|pat| lower_check.contains(pat));
-    if !looks_html {
+    if !looks_like_html(trimmed) {
         return trimmed.to_string();
     }
 
@@ -178,36 +65,41 @@ pub fn canvas_html_to_markdown(raw: &str) -> String {
                 }
                 ("hr", _) => out.push_str("\n\n---\n\n"),
                 ("b" | "strong", _) => {
-                    push_inline(&mut link_text, link_href.is_some(), &mut cell_buf, in_cell, &mut out, "**");
+                    push_inline(
+                        &mut link_text,
+                        link_href.is_some(),
+                        &mut cell_buf,
+                        in_cell,
+                        &mut out,
+                        "**",
+                    );
                 }
                 ("i" | "em", _) => {
-                    push_inline(&mut link_text, link_href.is_some(), &mut cell_buf, in_cell, &mut out, "*");
+                    push_inline(
+                        &mut link_text,
+                        link_href.is_some(),
+                        &mut cell_buf,
+                        in_cell,
+                        &mut out,
+                        "*",
+                    );
                 }
                 ("s" | "del" | "strike", _) => {
-                    push_inline(&mut link_text, link_href.is_some(), &mut cell_buf, in_cell, &mut out, "~~");
+                    push_inline(
+                        &mut link_text,
+                        link_href.is_some(),
+                        &mut cell_buf,
+                        in_cell,
+                        &mut out,
+                        "~~",
+                    );
                 }
                 ("a" | "lnk", false) => {
-                    link_href = extract_attr(tag, "href")
-                        .or_else(|| extract_attr(tag, "url"))
-                        .or_else(|| extract_attr(tag, "data-href"))
-                        .or_else(|| extract_attr(tag, "data-url"))
-                        .map(|u| u.trim().to_string())
-                        .filter(|u| !u.is_empty());
+                    link_href = extract_link_href(tag);
                     link_text.clear();
                 }
                 ("a" | "lnk", true) => {
-                    let clean_label = link_text
-                        .trim()
-                        .replace('\n', " ")
-                        .replace('[', "\\[")
-                        .replace(']', "\\]");
-                    let rendered = match link_href.take() {
-                        Some(href) if !clean_label.is_empty() => {
-                            format!("[{clean_label}](<{href}>)")
-                        }
-                        Some(href) => format!("[{href}](<{href}>)"),
-                        None => clean_label,
-                    };
+                    let rendered = render_link(link_href.take(), &link_text);
                     if in_cell {
                         cell_buf.push_str(&rendered);
                     } else {
@@ -216,7 +108,9 @@ pub fn canvas_html_to_markdown(raw: &str) -> String {
                     link_text.clear();
                 }
                 ("img", false) => {
-                    if let Some(src) = extract_attr(tag, "src").filter(|s| s.starts_with("https://")) {
+                    if let Some(src) =
+                        extract_attr(tag, "src").filter(|s| s.starts_with("https://"))
+                    {
                         let alt = extract_attr(tag, "alt").unwrap_or_default();
                         out.push_str(&format!("\n![{alt}]({src})\n"));
                     }
@@ -264,7 +158,14 @@ pub fn canvas_html_to_markdown(raw: &str) -> String {
                     out.push_str("\n```\n");
                 }
                 ("code", _) if !in_pre => {
-                    push_inline(&mut link_text, link_href.is_some(), &mut cell_buf, in_cell, &mut out, "`");
+                    push_inline(
+                        &mut link_text,
+                        link_href.is_some(),
+                        &mut cell_buf,
+                        in_cell,
+                        &mut out,
+                        "`",
+                    );
                 }
                 ("table", false) => {
                     table_header_emitted = false;
@@ -339,47 +240,4 @@ pub fn canvas_html_to_markdown(raw: &str) -> String {
         }
     }
     normalized.join("\n").trim().to_string()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn converts_slack_quip_html_with_inline_formatting_links_and_tables() {
-        let html = r#"<!DOCTYPE html><html><head><style>body{color:red}</style></head><body>
-            <h1 id='a'>Release Checklist</h1>
-            <p>Ship <b>SlackLite</b> &amp; read <a href="https://slack.com">docs</a>.</p>
-            <ul class='checklist'>
-              <li class='checked'>Build binary</li>
-              <li class='unchecked'>Smoke test</li>
-            </ul>
-            <table><tr><th>Item</th><th>Status</th></tr><tr><td>Canvas</td><td>Done</td></tr></table>
-        </body></html>"#;
-        let md = canvas_html_to_markdown(html);
-        assert!(md.contains("# Release Checklist"));
-        assert!(md.contains("Ship **SlackLite** & read [docs](<https://slack.com>)."));
-        assert!(md.contains("- [x] Build binary"));
-        assert!(md.contains("- [ ] Smoke test"));
-        assert!(md.contains("| Item | Status |"));
-        assert!(md.contains("| --- | --- |"));
-        assert!(md.contains("| Canvas | Done |"));
-    }
-
-    #[test]
-    fn preserves_bold_links_bare_url_links_and_data_href_preceded_attrs() {
-        let html = r#"<ul>
-            <li>Trang chủ: <a href="http://10.1.7.150:9000/">http://10.1.7.150:9000/</a></li>
-            <li><a data-href="" href="http://10.1.7.150:9000/bd"><b>BD Compare</b></a> — So sánh (<code>.xlsx</code>).</li>
-            <li><b><a href="https://team.slack.com/docs/T1/F2_(v1)">Seminar: Kiến trúc &amp; DB</a></b></li>
-            <li><b><lnk href="http://10.1.7.150:9000/explorer">DB Explorer</lnk></b> — Tra cứu bảng.</li>
-            <li><lnk href="https://team.slack.com/docs/T1/F3"><b>Danh mục Docs PaaS</b></lnk></li>
-        </ul>"#;
-        let md = canvas_html_to_markdown(html);
-        assert!(md.contains("[http://10.1.7.150:9000/](<http://10.1.7.150:9000/>)"));
-        assert!(md.contains("[**BD Compare**](<http://10.1.7.150:9000/bd>) — So sánh (`.xlsx`)."));
-        assert!(md.contains("**[Seminar: Kiến trúc & DB](<https://team.slack.com/docs/T1/F2_(v1)>)**"));
-        assert!(md.contains("**[DB Explorer](<http://10.1.7.150:9000/explorer>)** — Tra cứu bảng."));
-        assert!(md.contains("[**Danh mục Docs PaaS**](<https://team.slack.com/docs/T1/F3>)"));
-    }
 }

@@ -1,14 +1,14 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Loader2, Play, Plus, Search, X, Zap } from "lucide-react";
+import { useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
-import { KEYS } from "@/lib/keyboard";
 import { openExternalUrl } from "@/lib/externalLink";
+import { KEYS } from "@/lib/keyboard";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import type { WorkflowShortcut } from "@/types";
-import { loadLocalWorkflows, saveLocalWorkflows } from "./workflowsStore";
 import { WorkflowAddForm } from "./WorkflowAddForm";
+import { loadLocalWorkflows, saveLocalWorkflows } from "./workflowsStore";
 
 interface WorkflowsModalProps {
   workspaceId: string;
@@ -71,9 +71,7 @@ export function WorkflowsModal({
   const q = search.trim().toLowerCase();
   const visible = (workflowsQuery.data ?? []).filter(
     (w) =>
-      !q ||
-      w.title.toLowerCase().includes(q) ||
-      (w.description ?? "").toLowerCase().includes(q),
+      !q || w.title.toLowerCase().includes(q) || (w.description ?? "").toLowerCase().includes(q),
   );
 
   return (

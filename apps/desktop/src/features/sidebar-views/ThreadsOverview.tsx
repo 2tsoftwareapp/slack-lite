@@ -1,6 +1,6 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { useMemo } from "react";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { ThreadOverviewCard } from "./ThreadOverviewCard";
@@ -17,10 +17,7 @@ export function ThreadsOverview() {
     staleTime: 60_000,
   });
 
-  const channelsById = useMemo(
-    () => new Map(conversations.map((c) => [c.id, c])),
-    [conversations],
-  );
+  const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
   const threads = threadsQuery.data ?? [];
 
   return (

@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Hash, Loader2, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { formatFileSize, formatSlackDate } from "@/components/ui";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
@@ -110,22 +110,30 @@ export function FileDetailsSidebar({
           {info?.userName && (
             <div className="flex justify-between gap-2">
               <dt>Uploaded by</dt>
-              <dd className="truncate font-medium text-[var(--sl-text-secondary)]">{info.userName}</dd>
+              <dd className="truncate font-medium text-[var(--sl-text-secondary)]">
+                {info.userName}
+              </dd>
             </div>
           )}
           {info?.created ? (
             <div className="flex justify-between gap-2">
               <dt>Date</dt>
-              <dd className="text-[var(--sl-text-secondary)]">{formatSlackDate(`${info.created}.000000`)}</dd>
+              <dd className="text-[var(--sl-text-secondary)]">
+                {formatSlackDate(`${info.created}.000000`)}
+              </dd>
             </div>
           ) : null}
           <div className="flex justify-between gap-2">
             <dt>Size</dt>
-            <dd className="text-[var(--sl-text-secondary)]">{formatFileSize(info?.size ?? file.size) || "—"}</dd>
+            <dd className="text-[var(--sl-text-secondary)]">
+              {formatFileSize(info?.size ?? file.size) || "—"}
+            </dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt>Type</dt>
-            <dd className="truncate text-[var(--sl-text-secondary)]">{(info?.filetype ?? file.filetype)?.toUpperCase() || "FILE"}</dd>
+            <dd className="truncate text-[var(--sl-text-secondary)]">
+              {(info?.filetype ?? file.filetype)?.toUpperCase() || "FILE"}
+            </dd>
           </div>
         </dl>
 
@@ -150,13 +158,21 @@ export function FileDetailsSidebar({
             onClick={copyPermalink}
             className="mt-1 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
           >
-            {ui.copiedLink ? <Check className="h-3 w-3 text-[var(--sl-presence-online)]" /> : <Copy className="h-3 w-3" />}
+            {ui.copiedLink ? (
+              <Check className="h-3 w-3 text-[var(--sl-presence-online)]" />
+            ) : (
+              <Copy className="h-3 w-3" />
+            )}
             {ui.copiedLink ? "Link copied" : "Copy file link"}
           </button>
         )}
       </div>
 
-      <FileShareForm workspaceId={workspaceId} fileId={file.id} permalink={info?.permalink ?? null} />
+      <FileShareForm
+        workspaceId={workspaceId}
+        fileId={file.id}
+        permalink={info?.permalink ?? null}
+      />
 
       <div className="space-y-2 border-t border-[var(--sl-canvas-border)] pt-3">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
@@ -190,7 +206,9 @@ export function FileDetailsSidebar({
       {isOwnFile && (
         <div className="mt-auto border-t border-[var(--sl-canvas-border)] pt-3">
           {deleteMutation.error instanceof Error && (
-            <p className="mb-1.5 text-[11px] text-[var(--sl-danger-text)]">{deleteMutation.error.message}</p>
+            <p className="mb-1.5 text-[11px] text-[var(--sl-danger-text)]">
+              {deleteMutation.error.message}
+            </p>
           )}
           {ui.confirmDelete ? (
             <div className="flex items-center gap-1.5">
@@ -203,12 +221,21 @@ export function FileDetailsSidebar({
               >
                 Confirm delete
               </button>
-              <button type="button" onClick={() => setUi((p) => ({ ...p, confirmDelete: false }))} className="rounded-md border border-[var(--sl-canvas-border)] px-2.5 py-1.5 text-[var(--sl-text-muted)]">
+              <button
+                type="button"
+                onClick={() => setUi((p) => ({ ...p, confirmDelete: false }))}
+                className="rounded-md border border-[var(--sl-canvas-border)] px-2.5 py-1.5 text-[var(--sl-text-muted)]"
+              >
                 Cancel
               </button>
             </div>
           ) : (
-            <button type="button" data-file-delete-btn="true" onClick={() => setUi((p) => ({ ...p, confirmDelete: true }))} className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 font-medium text-[var(--sl-danger-text)] hover:bg-[var(--sl-canvas-hover)]">
+            <button
+              type="button"
+              data-file-delete-btn="true"
+              onClick={() => setUi((p) => ({ ...p, confirmDelete: true }))}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 font-medium text-[var(--sl-danger-text)] hover:bg-[var(--sl-canvas-hover)]"
+            >
               <Trash2 className="h-3.5 w-3.5" />
               Delete file
             </button>

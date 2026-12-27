@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { tauriApi } from "@/services/tauri";
 import {
   ACCEPTED_EMOJI_TYPES,
@@ -113,8 +113,16 @@ export function CustomEmojiUploadForm({
         >
           {fileState.previewUrl ? (
             <>
-              <img src={fileState.previewUrl} alt="Preview" className="h-8 w-8 rounded object-contain" />
-              <img src={fileState.previewUrl} alt="Inline preview" className="h-5 w-5 rounded object-contain" />
+              <img
+                src={fileState.previewUrl}
+                alt="Preview"
+                className="h-8 w-8 rounded object-contain"
+              />
+              <img
+                src={fileState.previewUrl}
+                alt="Inline preview"
+                className="h-5 w-5 rounded object-contain"
+              />
               <span className="truncate font-medium text-[var(--sl-text-primary)]">
                 {fileState.file?.name}
               </span>

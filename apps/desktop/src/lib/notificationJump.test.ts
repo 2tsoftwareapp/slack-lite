@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   jumpToNotificationTarget,
-  useNotificationToastStore,
   type NotificationNavigator,
+  useNotificationToastStore,
 } from "./notificationJump";
 
 describe("notificationJump", () => {
@@ -75,7 +75,11 @@ describe("notificationJump", () => {
     store.push({ title: "3", body: "c", subtitle: null, target: null });
     const id4 = store.push({ title: "4", body: "d", subtitle: null, target: null });
 
-    expect(useNotificationToastStore.getState().toasts.map((t) => t.title)).toEqual(["2", "3", "4"]);
+    expect(useNotificationToastStore.getState().toasts.map((t) => t.title)).toEqual([
+      "2",
+      "3",
+      "4",
+    ]);
     expect(id1).not.toBe(id4);
 
     store.dismiss(id4);

@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Hash, Lock } from "lucide-react";
+import { useState } from "react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { MessageComposer } from "@/features/messages/MessageComposer";
 import { MessageItem } from "@/features/messages/MessageItem";
@@ -84,8 +84,7 @@ export function ThreadOverviewCard({
   const visibleReplies = expanded ? replies : replies.slice(-2);
 
   const isPrivate = conversation?.conversationType === "private_channel";
-  const isDm =
-    conversation?.conversationType === "im" || conversation?.conversationType === "mpim";
+  const isDm = conversation?.conversationType === "im" || conversation?.conversationType === "mpim";
   const channelName = conversation ? formatConversationName(conversation) : rootMessage.channelId;
   const participants = formatParticipants(rootMessage, replies);
 

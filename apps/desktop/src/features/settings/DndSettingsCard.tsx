@@ -1,16 +1,16 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellOff, BellRing, Clock, Loader2 } from "lucide-react";
+import { useState } from "react";
 import {
   computeSnoozeMinutes,
   DND_SNOOZE_PRESETS,
+  type DndSchedule,
+  type DndSnoozePresetId,
   formatSnoozeUntil,
   isDndScheduleQuietNow,
   loadDndSchedule,
   saveDndSchedule,
   WEEKDAY_OPTIONS,
-  type DndSchedule,
-  type DndSnoozePresetId,
 } from "@/lib/dndSchedule";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
@@ -106,7 +106,9 @@ export function DndSettingsCard() {
               type="button"
               data-dnd-preset={preset.id}
               disabled={dndMutation.isPending}
-              onClick={() => dndMutation.mutate(computeSnoozeMinutes(preset.id as DndSnoozePresetId))}
+              onClick={() =>
+                dndMutation.mutate(computeSnoozeMinutes(preset.id as DndSnoozePresetId))
+              }
               className="rounded-full border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--sl-text-secondary)] hover:border-[var(--sl-link)] hover:text-[var(--sl-text-primary)] disabled:opacity-50"
             >
               {preset.label}

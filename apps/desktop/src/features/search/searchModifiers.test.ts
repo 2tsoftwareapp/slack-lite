@@ -2,19 +2,23 @@ import { describe, expect, test } from "bun:test";
 import type { SearchHit } from "@/lib/searchHits";
 import type { Conversation, Message, WorkspaceUser } from "@/types";
 import {
+  appendModifierPrefix,
+  applyModifierSuggestion,
+  getModifierSuggestions,
+} from "./modifierAutocomplete";
+import {
   addModifierToQuery,
   clearModifiersFromQuery,
   matchesSearchModifiers,
   parseSearchQuery,
   removeModifierFromQuery,
 } from "./searchModifiers";
-import {
-  appendModifierPrefix,
-  applyModifierSuggestion,
-  getModifierSuggestions,
-} from "./modifierAutocomplete";
 
-const makeChannel = (id: string, name: string, conversationType: Conversation["conversationType"]): Conversation => ({
+const makeChannel = (
+  id: string,
+  name: string,
+  conversationType: Conversation["conversationType"],
+): Conversation => ({
   id,
   workspaceId: "W1",
   name,
@@ -40,8 +44,24 @@ const CHANNELS: Conversation[] = [
 ];
 
 const USERS: WorkspaceUser[] = [
-  { id: "U_BOB", workspaceId: "W1", username: "bob", displayName: "Bob", realName: "Bob Smith", avatarUrl: null, isBot: false },
-  { id: "U_ALICE", workspaceId: "W1", username: "alice", displayName: "Alice", realName: "Alice Nguyen", avatarUrl: null, isBot: false },
+  {
+    id: "U_BOB",
+    workspaceId: "W1",
+    username: "bob",
+    displayName: "Bob",
+    realName: "Bob Smith",
+    avatarUrl: null,
+    isBot: false,
+  },
+  {
+    id: "U_ALICE",
+    workspaceId: "W1",
+    username: "alice",
+    displayName: "Alice",
+    realName: "Alice Nguyen",
+    avatarUrl: null,
+    isBot: false,
+  },
 ];
 
 const makeHit = (overrides: Partial<Message> = {}): SearchHit => ({
@@ -101,7 +121,9 @@ describe("searchModifiers", () => {
     expect(
       matchesSearchModifiers(
         hit,
-        parseSearchQuery("in:#alpha-dev from:@bob has:file has:link has:reaction is:thread is:saved").modifiers,
+        parseSearchQuery(
+          "in:#alpha-dev from:@bob has:file has:link has:reaction is:thread is:saved",
+        ).modifiers,
         channelsById,
         usersById,
         savedKeys,
@@ -109,19 +131,39 @@ describe("searchModifiers", () => {
     ).toBe(true);
 
     expect(
-      matchesSearchModifiers(hit, parseSearchQuery("in:#zebra-ops").modifiers, channelsById, usersById),
+      matchesSearchModifiers(
+        hit,
+        parseSearchQuery("in:#zebra-ops").modifiers,
+        channelsById,
+        usersById,
+      ),
     ).toBe(false);
 
     expect(
-      matchesSearchModifiers(hit, parseSearchQuery("after:2026-06-10 before:2026-06-20").modifiers, channelsById, usersById),
+      matchesSearchModifiers(
+        hit,
+        parseSearchQuery("after:2026-06-10 before:2026-06-20").modifiers,
+        channelsById,
+        usersById,
+      ),
     ).toBe(true);
 
     expect(
-      matchesSearchModifiers(hit, parseSearchQuery("on:2026-06-15").modifiers, channelsById, usersById),
+      matchesSearchModifiers(
+        hit,
+        parseSearchQuery("on:2026-06-15").modifiers,
+        channelsById,
+        usersById,
+      ),
     ).toBe(true);
 
     expect(
-      matchesSearchModifiers(hit, parseSearchQuery("after:2026-06-16").modifiers, channelsById, usersById),
+      matchesSearchModifiers(
+        hit,
+        parseSearchQuery("after:2026-06-16").modifiers,
+        channelsById,
+        usersById,
+      ),
     ).toBe(false);
 
     expect(
@@ -153,7 +195,9 @@ describe("modifierAutocomplete", () => {
   });
 
   test("applies modifier suggestions and prefixes without losing prior query", () => {
-    expect(applyModifierSuggestion("deploy in:alp", "in:#alpha-dev ")).toBe("deploy in:#alpha-dev ");
+    expect(applyModifierSuggestion("deploy in:alp", "in:#alpha-dev ")).toBe(
+      "deploy in:#alpha-dev ",
+    );
     expect(applyModifierSuggestion("fr", "from:")).toBe("from:");
     expect(appendModifierPrefix("release", "has")).toBe("release has:");
   });

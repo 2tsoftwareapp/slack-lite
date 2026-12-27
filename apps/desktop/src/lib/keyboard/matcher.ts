@@ -22,10 +22,7 @@ function normalizeKey(key: string): string {
   return key.length === 1 ? key.toLowerCase() : key;
 }
 
-function matchesKeyOrCode(
-  event: Pick<KeyboardEvent, "key" | "code">,
-  binding: KeyCombo,
-): boolean {
+function matchesKeyOrCode(event: Pick<KeyboardEvent, "key" | "code">, binding: KeyCombo): boolean {
   if (binding.code && event.code === binding.code) {
     return true;
   }

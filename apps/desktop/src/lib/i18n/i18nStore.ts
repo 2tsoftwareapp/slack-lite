@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { translate, type LocaleId, type TranslationKey } from "./translations";
+import { type LocaleId, type TranslationKey, translate } from "./translations";
 
 const LOCALE_STORAGE_KEY = "slacklite:i18n:locale";
 

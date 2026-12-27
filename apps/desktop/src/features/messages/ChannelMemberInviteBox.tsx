@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
 import { Loader2, Search } from "lucide-react";
+import { useMemo, useState } from "react";
 import type { WorkspaceUser } from "@/types";
 
 interface ChannelMemberInviteBoxProps {
@@ -74,7 +74,9 @@ export function ChannelMemberInviteBox({
                 {busyUserId === u.id ? (
                   <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--sl-text-muted)]" />
                 ) : (
-                  <span className="shrink-0 text-[10px] font-medium text-[var(--sl-link)]">Add</span>
+                  <span className="shrink-0 text-[10px] font-medium text-[var(--sl-link)]">
+                    Add
+                  </span>
                 )}
               </button>
             </li>

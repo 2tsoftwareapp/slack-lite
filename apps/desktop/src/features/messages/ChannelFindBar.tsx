@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useKeyBindings, useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 
@@ -53,10 +53,7 @@ export function ChannelFindBar({
   );
 
   // Close from anywhere (input, Prev/Next buttons, or timeline) on Escape.
-  useKeyListener(
-    { key: KEYS.ESCAPE, allowInInput: true, handler: onClose },
-    { enabled: true },
-  );
+  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: onClose }, { enabled: true });
 
   const hasQuery = query.trim().length > 0;
   const counterText = !hasQuery

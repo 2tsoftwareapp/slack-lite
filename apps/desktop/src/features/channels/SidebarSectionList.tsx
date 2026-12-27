@@ -1,4 +1,4 @@
-import { Bot, Hash, MessageCircle, Star, type LucideIcon } from "lucide-react";
+import { Bot, Hash, type LucideIcon, MessageCircle, Star } from "lucide-react";
 import type { Conversation, SidebarSectionInfo } from "@/types";
 import { ConversationRow } from "./ConversationRow";
 import { SidebarSection } from "./SidebarSection";

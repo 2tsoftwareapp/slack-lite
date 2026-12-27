@@ -1,7 +1,7 @@
 import { MessageSquare, Plus } from "lucide-react";
-import { useAppStore } from "@/stores/useAppStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { useAppStore } from "@/stores/useAppStore";
 
 export { ActivityView } from "./ActivityView";
 
@@ -37,7 +37,11 @@ export function DmsView() {
                 className="flex w-full items-center gap-3 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-4 py-3 text-left hover:border-[var(--sl-link)]"
               >
                 {dm.avatarUrl ? (
-                  <img src={dm.avatarUrl} alt={name} className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+                  <img
+                    src={dm.avatarUrl}
+                    alt={name}
+                    className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                  />
                 ) : (
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">
                     {initialsFrom(name)}

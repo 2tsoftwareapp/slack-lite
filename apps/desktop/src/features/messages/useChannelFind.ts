@@ -21,11 +21,7 @@ const INITIAL_FIND: FindState = {
 };
 
 /** Manages in-channel Find (`Cmd/Ctrl+F`) state, match navigation, and highlight tokens. */
-export function useChannelFind(
-  channelId: string | null,
-  messages: Message[],
-  onOpen?: () => void,
-) {
+export function useChannelFind(channelId: string | null, messages: Message[], onOpen?: () => void) {
   const [state, setState] = useState<FindState>(INITIAL_FIND);
 
   useEffect(() => {

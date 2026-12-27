@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { CheckCircle2, Download, FolderOpen, Loader2, X } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/components/ui";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
@@ -30,7 +30,10 @@ export function ExportArchiveModal({
   channelLabel,
   onClose,
 }: ExportArchiveModalProps) {
-  const [outcome, setOutcome] = useState<{ result: ExportArchiveResult | null; error: string | null }>({
+  const [outcome, setOutcome] = useState<{
+    result: ExportArchiveResult | null;
+    error: string | null;
+  }>({
     result: null,
     error: null,
   });
@@ -88,7 +91,12 @@ export function ExportArchiveModal({
               {channelLabel} · ~/Downloads/SlackLite/exports
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-md p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+          >
             <X className="h-4 w-4" />
           </button>
         </header>
@@ -103,7 +111,9 @@ export function ExportArchiveModal({
           <form.Field name="format">
             {(field) => (
               <div className="space-y-1.5">
-                <span className="block text-xs font-semibold text-[var(--sl-text-secondary)]">Format</span>
+                <span className="block text-xs font-semibold text-[var(--sl-text-secondary)]">
+                  Format
+                </span>
                 <div className="grid grid-cols-3 gap-2">
                   {EXPORT_FORMAT_OPTIONS.map((opt) => {
                     const selected = field.state.value === opt.id;
@@ -123,7 +133,9 @@ export function ExportArchiveModal({
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold">{opt.label}</span>
-                          <span className="font-mono text-[10px] text-[var(--sl-text-muted)]">{opt.ext}</span>
+                          <span className="font-mono text-[10px] text-[var(--sl-text-muted)]">
+                            {opt.ext}
+                          </span>
                         </div>
                         <p className="mt-1 text-[11px] leading-snug text-[var(--sl-text-muted)]">
                           {opt.description}
@@ -154,7 +166,9 @@ export function ExportArchiveModal({
             <form.Field name="afterDate">
               {(field) => (
                 <label className="space-y-1 text-xs">
-                  <span className="block font-medium text-[var(--sl-text-secondary)]">From date</span>
+                  <span className="block font-medium text-[var(--sl-text-secondary)]">
+                    From date
+                  </span>
                   <input
                     type="date"
                     value={field.state.value}
@@ -219,13 +233,26 @@ export function ExportArchiveModal({
           )}
 
           <footer className="flex items-center justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="rounded-md border border-[var(--sl-canvas-border)] px-3 py-1.5 text-xs font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-[var(--sl-canvas-border)] px-3 py-1.5 text-xs font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
+            >
               Close
             </button>
             <form.Subscribe selector={(s) => s.isSubmitting}>
               {(submitting) => (
-                <button type="submit" data-export-submit-btn="true" disabled={submitting} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--sl-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-50">
-                  {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                <button
+                  type="submit"
+                  data-export-submit-btn="true"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--sl-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-50"
+                >
+                  {submitting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
                   Export archive
                 </button>
               )}

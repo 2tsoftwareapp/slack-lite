@@ -1,5 +1,5 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { queryKeys } from "@/lib/queryClient";
 import { normalizeText, type SearchHit } from "@/lib/searchHits";

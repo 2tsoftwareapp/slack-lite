@@ -20,21 +20,22 @@ export function slackInlineTokenToHtml(
   token: string,
   customEmojis?: Record<string, string> | null,
 ): string {
-  const m = token.match(/^<(@[A-Z0-9]+(?:\|[^>]+)?|#[A-Z0-9]+(?:\|[^>]+)?|!(?:here|channel|everyone)(?:\|[^>]+)?)>$/i);
+  const m = token.match(
+    /^<(@[A-Z0-9]+(?:\|[^>]+)?|#[A-Z0-9]+(?:\|[^>]+)?|!(?:here|channel|everyone)(?:\|[^>]+)?)>$/i,
+  );
   if (m) {
     const inner = m[1];
     const [, label] = inner.slice(1).split("|");
-    if (inner.startsWith("@")) return buildChipHtml(token, `@${label ?? inner.slice(1)}`, "mention");
-    if (inner.startsWith("#")) return buildChipHtml(token, `#${label ?? inner.slice(1)}`, "channel");
+    if (inner.startsWith("@"))
+      return buildChipHtml(token, `@${label ?? inner.slice(1)}`, "mention");
+    if (inner.startsWith("#"))
+      return buildChipHtml(token, `#${label ?? inner.slice(1)}`, "channel");
     return buildChipHtml(token, `@${label ?? inner.slice(1)}`, "broadcast");
   }
   return inlineMrkdwnToHtml(token, customEmojis);
 }
 
-function inlineMrkdwnToHtml(
-  text: string,
-  customEmojis?: Record<string, string> | null,
-): string {
+function inlineMrkdwnToHtml(text: string, customEmojis?: Record<string, string> | null): string {
   return parseSlackText(text)
     .map((tok) => {
       switch (tok.type) {

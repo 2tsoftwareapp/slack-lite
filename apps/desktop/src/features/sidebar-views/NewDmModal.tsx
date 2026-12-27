@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { initialsFrom } from "@/components/ui";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { normalizeText } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
-import { initialsFrom } from "@/components/ui";
 import { useAppStore } from "@/stores/useAppStore";
 
 export function NewDmModal() {
@@ -39,7 +39,9 @@ export function NewDmModal() {
   const users = (usersReq.data ?? []).filter((u) => {
     if (u.isBot) return false;
     if (!q) return true;
-    return normalizeText(`${u.displayName ?? ""} ${u.realName ?? ""} ${u.username ?? ""}`).includes(q);
+    return normalizeText(`${u.displayName ?? ""} ${u.realName ?? ""} ${u.username ?? ""}`).includes(
+      q,
+    );
   });
 
   return (
@@ -96,14 +98,20 @@ export function NewDmModal() {
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-[var(--sl-canvas-hover)]"
                 >
                   {user.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={name} className="h-7 w-7 shrink-0 rounded-md object-cover" />
+                    <img
+                      src={user.avatarUrl}
+                      alt={name}
+                      className="h-7 w-7 shrink-0 rounded-md object-cover"
+                    />
                   ) : (
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--sl-badge-bg)] text-[10px] font-bold text-[var(--sl-text-primary)]">
                       {initialsFrom(name)}
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-[var(--sl-text-primary)]">{name}</p>
+                    <p className="truncate text-xs font-bold text-[var(--sl-text-primary)]">
+                      {name}
+                    </p>
                     {user.username && (
                       <p className="truncate text-[11px] text-[var(--sl-text-muted)]">
                         @{user.username}

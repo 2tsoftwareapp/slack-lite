@@ -1,5 +1,5 @@
-import { Activity, useState } from "react";
 import { Hash, Lock, MessageSquare, Users, X } from "lucide-react";
+import { Activity, useState } from "react";
 import { initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { useKeyListener } from "@/hooks/useKeyListener";
@@ -38,8 +38,7 @@ export function ChannelDetailsPanel({
   const [tab, setTab] = useState<DetailsTab>("about");
 
   const isChannel =
-    channel.conversationType === "public_channel" ||
-    channel.conversationType === "private_channel";
+    channel.conversationType === "public_channel" || channel.conversationType === "private_channel";
   const activeTab: DetailsTab = isChannel ? tab : "about";
 
   useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: onClose });
@@ -93,7 +92,11 @@ export function ChannelDetailsPanel({
       <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           {channel.conversationType === "im" && channel.avatarUrl ? (
-            <img src={channel.avatarUrl} alt={displayName} className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+            <img
+              src={channel.avatarUrl}
+              alt={displayName}
+              className="h-9 w-9 shrink-0 rounded-lg object-cover"
+            />
           ) : channel.conversationType === "im" ? (
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">
               {initialsFrom(displayName)}
@@ -105,7 +108,9 @@ export function ChannelDetailsPanel({
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h2 className="truncate text-sm font-bold text-[var(--sl-text-primary)]">{displayName}</h2>
+              <h2 className="truncate text-sm font-bold text-[var(--sl-text-primary)]">
+                {displayName}
+              </h2>
               {channel.isExtShared && (
                 <span className="shrink-0 rounded bg-[var(--sl-link)]/20 px-1 py-0.2 text-[9px] font-bold text-[var(--sl-link)]">
                   EXT

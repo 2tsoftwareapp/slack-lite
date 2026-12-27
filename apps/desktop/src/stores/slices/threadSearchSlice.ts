@@ -30,8 +30,7 @@ export const createThreadSearchSlice: AppSliceCreator<ThreadSearchSlice> = (set,
           .markThreadSeen(activeWorkspaceId, activeChannelId, threadTs, seenTs);
         set({ threadMessages: page.messages, threadReq, loadingThread: false });
       },
-      onError: (err, threadReq) =>
-        set({ threadReq, loadingThread: false, messageError: err }),
+      onError: (err, threadReq) => set({ threadReq, loadingThread: false, messageError: err }),
     });
   },
 

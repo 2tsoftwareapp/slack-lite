@@ -1,6 +1,6 @@
 import { useForm } from "@tanstack/react-form";
-import { createPortal } from "react-dom";
 import { FileCode2, Loader2, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { snippetSchema } from "@/lib/formSchemas";
 import { KEYS } from "@/lib/keyboard";
@@ -129,7 +129,9 @@ export function ComposerSnippetModal({ onCreate, onClose }: ComposerSnippetModal
           </form.Field>
         </div>
 
-        <form.Subscribe selector={(s) => [s.isSubmitting, s.values.content.trim().length > 0] as const}>
+        <form.Subscribe
+          selector={(s) => [s.isSubmitting, s.values.content.trim().length > 0] as const}
+        >
           {([isSubmitting, hasContent]) => (
             <div className="flex justify-end gap-2 border-t border-[var(--sl-canvas-border)] px-4 py-2.5">
               <button

@@ -1,4 +1,4 @@
-import { saveSkinTone, SKIN_TONE_SWATCHES } from "@/lib/slackEmoji";
+import { SKIN_TONE_SWATCHES, saveSkinTone } from "@/lib/slackEmoji";
 
 interface EmojiPickerFooterProps {
   hovered: { label: string; glyph?: string; url?: string } | null;
@@ -7,11 +7,7 @@ interface EmojiPickerFooterProps {
 }
 
 /** Hover preview + skin-tone selector footer for `EmojiPickerPopover`. */
-export function EmojiPickerFooter({
-  hovered,
-  skinTone,
-  onSelectSkinTone,
-}: EmojiPickerFooterProps) {
+export function EmojiPickerFooter({ hovered, skinTone, onSelectSkinTone }: EmojiPickerFooterProps) {
   return (
     <div className="flex items-center justify-between border-t border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1.5">
       <div className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--sl-text-muted)]">

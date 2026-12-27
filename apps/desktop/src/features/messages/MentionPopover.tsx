@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { AtSign, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
 import { tauriApi } from "@/services/tauri";
 import type { WorkspaceUser } from "@/types";

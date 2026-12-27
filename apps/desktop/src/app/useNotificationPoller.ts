@@ -1,21 +1,15 @@
 import { useEffect, useRef } from "react";
-import { useAppStore } from "@/stores/useAppStore";
-import { useRealtimeStore } from "@/lib/realtimeStore";
-import { tauriApi } from "@/services/tauri";
 import { formatConversationName } from "@/features/channels/formatConversationName";
+import { dispatchClickableNotification, jumpToNotificationTarget } from "@/lib/notificationJump";
+import { loadNotificationKeywords, matchNotificationKeyword } from "@/lib/notificationKeywords";
 import {
   getChannelNotificationOverride,
   getNotificationPrefs,
   shouldDeliverChannelNotification,
 } from "@/lib/notificationPrefs";
-import {
-  dispatchClickableNotification,
-  jumpToNotificationTarget,
-} from "@/lib/notificationJump";
-import {
-  loadNotificationKeywords,
-  matchNotificationKeyword,
-} from "@/lib/notificationKeywords";
+import { useRealtimeStore } from "@/lib/realtimeStore";
+import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation } from "@/types";
 
 const POLL_INTERVAL_MS = 15_000;
@@ -109,7 +103,9 @@ export function useNotificationPoller(): void {
 
         for (const conv of fresh) {
           const prev = snapshotsRef.current.get(conv.id);
-          const tsChanged = Boolean(conv.lastMessageTs && conv.lastMessageTs !== prev?.lastMessageTs);
+          const tsChanged = Boolean(
+            conv.lastMessageTs && conv.lastMessageTs !== prev?.lastMessageTs,
+          );
           snapshotsRef.current.set(conv.id, {
             lastMessageTs: conv.lastMessageTs,
             mentionCount: conv.mentionCount,

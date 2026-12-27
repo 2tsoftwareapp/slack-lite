@@ -1,5 +1,5 @@
-import type { RefObject } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
+import type { RefObject } from "react";
 import { formatSlackTs, initialsFrom } from "@/components/ui";
 import { extractDirectGifUrl, stripDirectGifUrl } from "@/lib/gifSearch";
 import type { Message } from "@/types";

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   buildClipFileName,
-  pickSupportedRecorderMime,
   type ClipKind,
+  pickSupportedRecorderMime,
 } from "@/features/files/mediaClipUtils";
 
 export type CaptureSource = "mic" | "camera" | "screen";
@@ -30,7 +30,14 @@ export function useClipRecorder(source: CaptureSource) {
     blobUrl: string | null;
     clipFile: File | null;
     transcript: string;
-  }>({ status: "idle", elapsedSecs: 0, error: null, blobUrl: null, clipFile: null, transcript: "" });
+  }>({
+    status: "idle",
+    elapsedSecs: 0,
+    error: null,
+    blobUrl: null,
+    clipFile: null,
+    transcript: "",
+  });
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);

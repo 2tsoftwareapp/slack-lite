@@ -1,17 +1,17 @@
-import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck } from "lucide-react";
+import { useMemo, useState } from "react";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
+import { ActivityItemRow } from "./ActivityItemRow";
 import {
+  type ActivityFilter,
+  type ActivityItem,
   buildActivityItems,
   filterActivityItems,
   readActivityReadIds,
   saveActivityReadIds,
-  type ActivityFilter,
-  type ActivityItem,
 } from "./activityFeed";
-import { ActivityItemRow } from "./ActivityItemRow";
 
 const FILTERS: ReadonlyArray<{ id: ActivityFilter; label: string }> = [
   { id: "all", label: "All" },
@@ -169,9 +169,7 @@ export function ActivityView() {
         {FILTERS.map((f) => {
           const active = filter === f.id;
           const count =
-            f.id === "all"
-              ? allItems.length
-              : allItems.filter((i) => i.category === f.id).length;
+            f.id === "all" ? allItems.length : allItems.filter((i) => i.category === f.id).length;
           return (
             <button
               key={f.id}

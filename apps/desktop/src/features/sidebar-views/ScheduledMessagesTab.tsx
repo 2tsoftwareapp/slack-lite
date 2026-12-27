@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Loader2, Pencil, RefreshCw, Send, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
@@ -50,7 +50,13 @@ export function ScheduledMessagesTab({
   const [error, setError] = useState<string | null>(null);
 
   const actionMutation = useMutation({
-    mutationFn: async ({ item, action }: { item: ScheduledMessageItem; action: "send" | "cancel" }) => {
+    mutationFn: async ({
+      item,
+      action,
+    }: {
+      item: ScheduledMessageItem;
+      action: "send" | "cancel";
+    }) => {
       if (action === "send") {
         await tauriApi.sendScheduledNow(workspaceId, item.channelId, item.id, item.text);
       } else {
@@ -66,17 +72,28 @@ export function ScheduledMessagesTab({
       void qc.invalidateQueries({ queryKey: queryKeys.sentMessages(workspaceId) });
     },
     onError: (err, vars) =>
-      setError(errMsg(err, vars.action === "send" ? "Could not send now" : "Could not cancel message")),
+      setError(
+        errMsg(err, vars.action === "send" ? "Could not send now" : "Could not cancel message"),
+      ),
   });
 
   const rescheduleMutation = useMutation({
-    mutationFn: async ({ target, text, postAt }: { target: ScheduledMessageItem; text: string; postAt: number }) =>
-      tauriApi.rescheduleMessage(workspaceId, target.channelId, target.id, text, postAt),
+    mutationFn: async ({
+      target,
+      text,
+      postAt,
+    }: {
+      target: ScheduledMessageItem;
+      text: string;
+      postAt: number;
+    }) => tauriApi.rescheduleMessage(workspaceId, target.channelId, target.id, text, postAt),
     onSuccess: (updated, vars) => {
       setError(null);
       setEditing(null);
       qc.setQueryData<ScheduledMessageItem[]>(queryKeys.scheduledMessages(workspaceId), (prev) =>
-        [...(prev ?? []).filter((i) => i.id !== vars.target.id), updated].sort((a, b) => a.postAt - b.postAt),
+        [...(prev ?? []).filter((i) => i.id !== vars.target.id), updated].sort(
+          (a, b) => a.postAt - b.postAt,
+        ),
       );
     },
     onError: (err) => setError(errMsg(err, "Could not reschedule message")),
@@ -148,7 +165,10 @@ export function ScheduledMessagesTab({
                       type="button"
                       title="Edit & reschedule"
                       disabled={busy}
-                      onClick={() => { setError(null); setEditing(item); }}
+                      onClick={() => {
+                        setError(null);
+                        setEditing(item);
+                      }}
                       className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -172,7 +192,10 @@ export function ScheduledMessagesTab({
                   initialText={item.text}
                   initialPostAtIso={toLocalDatetimeValue(item.postAt)}
                   busy={rescheduleMutation.isPending}
-                  onCancel={() => { setEditing(null); setError(null); }}
+                  onCancel={() => {
+                    setEditing(null);
+                    setError(null);
+                  }}
                   onSubmit={async (text, postAtIso) => {
                     const postAt = Math.floor(new Date(postAtIso).getTime() / 1000);
                     if (!Number.isFinite(postAt) || postAt <= Math.floor(Date.now() / 1000)) {
@@ -183,7 +206,9 @@ export function ScheduledMessagesTab({
                   }}
                 />
               ) : (
-                <p className="whitespace-pre-wrap text-xs text-[var(--sl-text-secondary)]">{item.text}</p>
+                <p className="whitespace-pre-wrap text-xs text-[var(--sl-text-secondary)]">
+                  {item.text}
+                </p>
               )}
             </div>
           );

@@ -1,7 +1,7 @@
+import { Check, Code2, Copy, Eye } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Check, Code2, Copy, Eye } from "lucide-react";
 import { openExternalUrl } from "@/lib/externalLink";
 
 interface MarkdownPreviewProps {
@@ -92,9 +92,13 @@ export function MarkdownPreview({ text }: MarkdownPreviewProps) {
                   </a>
                 ),
                 strong: ({ children }) => (
-                  <strong className="font-semibold text-[var(--sl-text-primary)]">{children}</strong>
+                  <strong className="font-semibold text-[var(--sl-text-primary)]">
+                    {children}
+                  </strong>
                 ),
-                ul: ({ children }) => <ul className="my-1.5 list-disc space-y-1 pl-6">{children}</ul>,
+                ul: ({ children }) => (
+                  <ul className="my-1.5 list-disc space-y-1 pl-6">{children}</ul>
+                ),
                 ol: ({ children }) => (
                   <ol className="my-1.5 list-decimal space-y-1 pl-6">{children}</ol>
                 ),

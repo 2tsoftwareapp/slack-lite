@@ -1,23 +1,23 @@
-import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import { useMemo, useState } from "react";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { SearchFilterChips } from "./SearchFilterChips";
-import { matchesFileModifiers, parseSearchQuery } from "./searchModifiers";
 import { SearchResultCard } from "./SearchResultCard";
 import { SearchScopeTabs } from "./SearchScopeTabs";
+import { matchesFileModifiers, parseSearchQuery } from "./searchModifiers";
 import { UnifiedEntityResults } from "./UnifiedEntityResults";
+import { UnifiedSearchTabs } from "./UnifiedSearchTabs";
 import {
+  type SearchEntityTab,
+  type SearchSortMode,
   searchChannelsUnified,
   searchFilesUnified,
   searchPeopleUnified,
   sortSearchHits,
-  type SearchEntityTab,
-  type SearchSortMode,
 } from "./unifiedSearch";
-import { UnifiedSearchTabs } from "./UnifiedSearchTabs";
 import { useSearchHits } from "./useSearchHits";
 
 /** Full-pane Slack-style unified search results page across Messages, Files, Channels, People & Canvases. */
@@ -41,10 +41,7 @@ export function SearchResultsView() {
 
   const { modifiers, freeText } = useMemo(() => parseSearchQuery(query), [query]);
   const { hits, counts, tokens } = useSearchHits();
-  const channelsById = useMemo(
-    () => new Map(conversations.map((c) => [c.id, c])),
-    [conversations],
-  );
+  const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
 
   const usersQuery = useQuery({
     queryKey: queryKeys.workspaceUsers(activeWorkspaceId ?? ""),
@@ -110,7 +107,10 @@ export function SearchResultsView() {
   const liveError = liveReq.status === "error" ? liveReq.error : null;
 
   return (
-    <main data-search-results-view="true" className="flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]">
+    <main
+      data-search-results-view="true"
+      className="flex min-w-0 flex-1 flex-col bg-[var(--sl-canvas-bg)]"
+    >
       <header className="shrink-0 space-y-2.5 border-b border-[var(--sl-canvas-border)] px-6 py-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -174,7 +174,8 @@ export function SearchResultsView() {
         <div className="flex items-center gap-2 border-b border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-6 py-2.5 text-xs text-[var(--sl-danger-text)]">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           <span>
-            Official Slack search unavailable ({liveError.message}). Showing local FTS5 archive results.
+            Official Slack search unavailable ({liveError.message}). Showing local FTS5 archive
+            results.
           </span>
         </div>
       )}
@@ -213,7 +214,12 @@ export function SearchResultsView() {
                   channel={channel}
                   onOpen={
                     channel
-                      ? () => void openSearchHit(hit.message.channelId, hit.message.ts, hit.message.threadTs)
+                      ? () =>
+                          void openSearchHit(
+                            hit.message.channelId,
+                            hit.message.ts,
+                            hit.message.threadTs,
+                          )
                       : null
                   }
                 />

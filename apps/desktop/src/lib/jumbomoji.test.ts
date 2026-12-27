@@ -6,7 +6,9 @@ describe("jumbomoji", () => {
     expect(isJumbomojiMessage("🎉")).toBe(true);
     expect(isJumbomojiMessage("🎉 🔥 🚀")).toBe(true);
     expect(isJumbomojiMessage(":tada: :rocket:")).toBe(true);
-    expect(isJumbomojiMessage(":party_parrot:", { party_parrot: "https://example.com/p.gif" })).toBe(true);
+    expect(
+      isJumbomojiMessage(":party_parrot:", { party_parrot: "https://example.com/p.gif" }),
+    ).toBe(true);
     expect(isJumbomojiMessage("👍🏾 🙌🏾")).toBe(true);
   });
 

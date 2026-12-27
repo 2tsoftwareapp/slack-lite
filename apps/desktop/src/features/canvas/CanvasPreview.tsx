@@ -74,9 +74,7 @@ export function CanvasPreview({ markdown, onToggleTask }: CanvasPreviewProps) {
       li: ({ className, children }) => (
         <li
           className={
-            className?.includes("task-list-item")
-              ? "flex items-start gap-2 leading-7"
-              : "leading-7"
+            className?.includes("task-list-item") ? "flex items-start gap-2 leading-7" : "leading-7"
           }
         >
           {children}
@@ -153,10 +151,7 @@ export function CanvasPreview({ markdown, onToggleTask }: CanvasPreviewProps) {
 
   if (!markdown.trim()) {
     return (
-      <div
-        data-canvas-preview="true"
-        className="py-8 text-sm italic text-[var(--sl-text-muted)]"
-      >
+      <div data-canvas-preview="true" className="py-8 text-sm italic text-[var(--sl-text-muted)]">
         This canvas is empty. Click Edit to start writing.
       </div>
     );

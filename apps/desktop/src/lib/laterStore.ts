@@ -36,12 +36,7 @@ function writeMetaMap(workspaceId: string, map: Record<string, LaterMetaOverride
 interface LaterStore {
   overridesByWorkspace: Record<string, Record<string, LaterMetaOverride>>;
   getWorkspaceOverrides: (workspaceId: string) => Record<string, LaterMetaOverride>;
-  patchItem: (
-    workspaceId: string,
-    channelId: string,
-    ts: string,
-    patch: LaterMetaOverride,
-  ) => void;
+  patchItem: (workspaceId: string, channelId: string, ts: string, patch: LaterMetaOverride) => void;
 }
 
 export const useLaterStore = create<LaterStore>((set, get) => ({
@@ -105,8 +100,7 @@ export function mergeLaterItems(
       ...item,
       state: ov?.state ?? item.state,
       dateDue: ov && "dateDue" in ov ? (ov.dateDue ?? null) : item.dateDue,
-      dateCompleted:
-        ov && "dateCompleted" in ov ? (ov.dateCompleted ?? null) : item.dateCompleted,
+      dateCompleted: ov && "dateCompleted" in ov ? (ov.dateCompleted ?? null) : item.dateCompleted,
     });
   }
 
@@ -120,9 +114,21 @@ export interface LaterDuePreset {
 }
 
 export const LATER_DUE_PRESETS: ReadonlyArray<LaterDuePreset> = [
-  { id: "20m", label: "In 20 minutes", computeUnixSecs: (now = Date.now()) => Math.floor(now / 1000) + 20 * 60 },
-  { id: "1h", label: "In 1 hour", computeUnixSecs: (now = Date.now()) => Math.floor(now / 1000) + 3600 },
-  { id: "3h", label: "In 3 hours", computeUnixSecs: (now = Date.now()) => Math.floor(now / 1000) + 3 * 3600 },
+  {
+    id: "20m",
+    label: "In 20 minutes",
+    computeUnixSecs: (now = Date.now()) => Math.floor(now / 1000) + 20 * 60,
+  },
+  {
+    id: "1h",
+    label: "In 1 hour",
+    computeUnixSecs: (now = Date.now()) => Math.floor(now / 1000) + 3600,
+  },
+  {
+    id: "3h",
+    label: "In 3 hours",
+    computeUnixSecs: (now = Date.now()) => Math.floor(now / 1000) + 3 * 3600,
+  },
   {
     id: "tomorrow",
     label: "Tomorrow at 9:00 AM",
@@ -138,7 +144,7 @@ export const LATER_DUE_PRESETS: ReadonlyArray<LaterDuePreset> = [
     label: "Next Monday at 9:00 AM",
     computeUnixSecs: (now = Date.now()) => {
       const d = new Date(now);
-      const daysUntilMon = ((8 - d.getDay()) % 7) || 7;
+      const daysUntilMon = (8 - d.getDay()) % 7 || 7;
       d.setDate(d.getDate() + daysUntilMon);
       d.setHours(9, 0, 0, 0);
       return Math.floor(d.getTime() / 1000);

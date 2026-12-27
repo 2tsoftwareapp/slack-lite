@@ -1,5 +1,5 @@
 import type { CommandError } from "@/types";
-import { runAsyncAction, type ConcurrencyMode } from "./runner";
+import { type ConcurrencyMode, runAsyncAction } from "./runner";
 
 export interface OptimisticMutationOptions<TData, TSnapshot> {
   key: string;

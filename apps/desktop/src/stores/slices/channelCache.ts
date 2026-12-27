@@ -43,11 +43,18 @@ export function saveLastChannelMap(map: Record<string, string>): void {
   }
 }
 
-export function getCachedChannelPage(workspaceId: string, channelId: string): MessagePage | undefined {
+export function getCachedChannelPage(
+  workspaceId: string,
+  channelId: string,
+): MessagePage | undefined {
   return channelPageCache.get(`${workspaceId}:${channelId}`);
 }
 
-export function setCachedChannelPage(workspaceId: string, channelId: string, page: MessagePage): void {
+export function setCachedChannelPage(
+  workspaceId: string,
+  channelId: string,
+  page: MessagePage,
+): void {
   const key = `${workspaceId}:${channelId}`;
   channelPageCache.delete(key);
   channelPageCache.set(key, page);

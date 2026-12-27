@@ -1,7 +1,6 @@
-import { useEffect, useRef } from "react";
 import { Archive, Cloud, Database } from "lucide-react";
-import { cn } from "@/components/ui";
-import { formatSlackDate, formatSlackTs } from "@/components/ui";
+import { useEffect, useRef } from "react";
+import { cn, formatSlackDate, formatSlackTs } from "@/components/ui";
 import { highlightSegments, type SearchHit } from "@/lib/searchHits";
 
 interface SearchResultRowProps {

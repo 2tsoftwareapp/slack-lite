@@ -21,16 +21,30 @@ describe("gifSearch", () => {
   });
 
   test("extracts direct HTTPS gif URLs from messages", () => {
-    expect(
-      extractDirectGifUrl("https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif"),
-    ).toBe("https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif");
+    expect(extractDirectGifUrl("https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif")).toBe(
+      "https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif",
+    );
     expect(extractDirectGifUrl("Check out https://example.com/page")).toBeNull();
-    expect(isStandaloneGifMessage("https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif")).toBe(true);
-    expect(isStandaloneGifMessage("<https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif>")).toBe(true);
-    expect(isStandaloneGifMessage("<https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif|giphy.gif>\u200b")).toBe(true);
-    expect(isStandaloneGifMessage("Nice! https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif")).toBe(false);
+    expect(isStandaloneGifMessage("https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif")).toBe(
+      true,
+    );
+    expect(isStandaloneGifMessage("<https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif>")).toBe(
+      true,
+    );
+    expect(
+      isStandaloneGifMessage(
+        "<https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif|giphy.gif>\u200b",
+      ),
+    ).toBe(true);
+    expect(
+      isStandaloneGifMessage("Nice! https://media.giphy.com/media/12R2bKfxceemNq/giphy.gif"),
+    ).toBe(false);
     expect(stripDirectGifUrl("https://media.giphy.com/media/111ebonMs90YLu/giphy.gif")).toBe("");
-    expect(stripDirectGifUrl("<https://media.giphy.com/media/111ebonMs90YLu/giphy.gif|giphy.gif>")).toBe("");
-    expect(stripDirectGifUrl("Nice! https://media.giphy.com/media/111ebonMs90YLu/giphy.gif")).toBe("Nice!");
+    expect(
+      stripDirectGifUrl("<https://media.giphy.com/media/111ebonMs90YLu/giphy.gif|giphy.gif>"),
+    ).toBe("");
+    expect(stripDirectGifUrl("Nice! https://media.giphy.com/media/111ebonMs90YLu/giphy.gif")).toBe(
+      "Nice!",
+    );
   });
 });

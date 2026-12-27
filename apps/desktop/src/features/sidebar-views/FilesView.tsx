@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
 import { Check, Download, Loader2, MessageSquare, Search } from "lucide-react";
-import { useAsyncAction } from "@/hooks/useAsyncAction";
-import { useAppStore } from "@/stores/useAppStore";
-import { tauriApi } from "@/services/tauri";
+import { useEffect, useMemo, useState } from "react";
 import { formatFileSize, formatSlackDate } from "@/components/ui";
-import { normalizeText } from "@/lib/searchHits";
 import { formatConversationName } from "@/features/channels/formatConversationName";
-import { classifyFileKind } from "@/features/files/fileKind";
 import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
+import { classifyFileKind } from "@/features/files/fileKind";
+import { useAsyncAction } from "@/hooks/useAsyncAction";
+import { normalizeText } from "@/lib/searchHits";
+import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import type { MessageFile } from "@/types";
 
 export function FilesView() {
@@ -43,14 +43,13 @@ export function FilesView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeWorkspaceId]);
 
-  const channelsById = useMemo(
-    () => new Map(conversations.map((c) => [c.id, c])),
-    [conversations],
-  );
+  const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
   const q = normalizeText(filter.trim());
   const items = (filesReq.data ?? []).filter((item) => {
     if (!q) return true;
-    return normalizeText(`${item.file.title ?? ""} ${item.file.name} ${item.userName ?? ""}`).includes(q);
+    return normalizeText(
+      `${item.file.title ?? ""} ${item.file.name} ${item.userName ?? ""}`,
+    ).includes(q);
   });
 
   return (
@@ -126,7 +125,11 @@ export function FilesView() {
                       <button
                         type="button"
                         disabled={downloadReq.loading}
-                        title={saved ? `Saved to ${saved} — click to reveal` : `Download ${item.file.name}`}
+                        title={
+                          saved
+                            ? `Saved to ${saved} — click to reveal`
+                            : `Download ${item.file.name}`
+                        }
                         onClick={() =>
                           saved
                             ? void tauriApi.revealInFileManager(saved)

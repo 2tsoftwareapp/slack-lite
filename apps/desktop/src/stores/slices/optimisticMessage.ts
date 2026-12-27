@@ -96,7 +96,10 @@ export function toggleReactionInList(
     if (m.ts !== ts) return m;
     const existing = m.reactions.find((r) => r.name === cleanName);
     if (!existing) {
-      return { ...m, reactions: [...m.reactions, { name: cleanName, count: 1, users: [ownUserId] }] };
+      return {
+        ...m,
+        reactions: [...m.reactions, { name: cleanName, count: 1, users: [ownUserId] }],
+      };
     }
     const already = existing.users.includes(ownUserId);
     const nextUsers = already

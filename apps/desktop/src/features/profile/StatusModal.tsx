@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Smile, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { EmojiPickerPopover } from "@/features/messages/EmojiPickerPopover";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
@@ -14,9 +14,9 @@ import {
   MAX_STATUS_TEXT,
   STATUS_EXPIRY_OPTIONS,
   STATUS_SUGGESTIONS,
+  type StatusExpiryId,
   statusFormSchema,
   toStatusEmojiCode,
-  type StatusExpiryId,
 } from "./statusPresets";
 
 interface StatusModalProps {
@@ -45,7 +45,8 @@ export function StatusModal({ workspaceId, userId, onClose }: StatusModalProps) 
     mutationFn: (args: { text: string; emoji: string; expiration: number }) =>
       tauriApi.setUserStatus(workspaceId, args.text, args.emoji, args.expiration),
     onSuccess: () => {
-      if (userId) void qc.invalidateQueries({ queryKey: queryKeys.userProfile(workspaceId, userId) });
+      if (userId)
+        void qc.invalidateQueries({ queryKey: queryKeys.userProfile(workspaceId, userId) });
       onClose();
     },
   });
@@ -93,7 +94,12 @@ export function StatusModal({ workspaceId, userId, onClose }: StatusModalProps) 
       >
         <div className="flex items-center justify-between border-b border-[var(--sl-canvas-border)] px-5 py-3.5">
           <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Set a status</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)]"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -110,7 +116,11 @@ export function StatusModal({ workspaceId, userId, onClose }: StatusModalProps) 
                     onClick={() => setPickerOpen((v) => !v)}
                     className="flex h-8 w-8 items-center justify-center rounded text-lg hover:bg-[var(--sl-canvas-hover)]"
                   >
-                    {emoji ? (resolveSlackEmoji(emoji) ?? emoji) : <Smile className="h-4 w-4 text-[var(--sl-text-muted)]" />}
+                    {emoji ? (
+                      (resolveSlackEmoji(emoji) ?? emoji)
+                    ) : (
+                      <Smile className="h-4 w-4 text-[var(--sl-text-muted)]" />
+                    )}
                   </button>
                   {pickerOpen && (
                     <EmojiPickerPopover
@@ -143,7 +153,9 @@ export function StatusModal({ workspaceId, userId, onClose }: StatusModalProps) 
           </form.Subscribe>
 
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold text-[var(--sl-text-muted)]">For example</p>
+            <p className="mb-1.5 text-[11px] font-semibold text-[var(--sl-text-muted)]">
+              For example
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {STATUS_SUGGESTIONS.map((s) => (
                 <button
@@ -167,7 +179,9 @@ export function StatusModal({ workspaceId, userId, onClose }: StatusModalProps) 
           <form.Field name="expiry">
             {(field) => (
               <div>
-                <p className="mb-1.5 text-[11px] font-semibold text-[var(--sl-text-muted)]">Clear after</p>
+                <p className="mb-1.5 text-[11px] font-semibold text-[var(--sl-text-muted)]">
+                  Clear after
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {STATUS_EXPIRY_OPTIONS.map((opt) => (
                     <button
@@ -223,7 +237,11 @@ export function StatusModal({ workspaceId, userId, onClose }: StatusModalProps) 
             Clear status
           </button>
           <div className="flex gap-2">
-            <button type="button" onClick={onClose} className="rounded-md border border-[var(--sl-canvas-border)] px-3 py-1.5 text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-[var(--sl-canvas-border)] px-3 py-1.5 text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
+            >
               Cancel
             </button>
             <button

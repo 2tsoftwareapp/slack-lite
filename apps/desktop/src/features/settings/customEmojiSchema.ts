@@ -54,8 +54,7 @@ export function filterCustomEmojiEntries(
     if (tab === "aliases" && !entry.aliasFor) return false;
     if (!q) return true;
     return (
-      entry.name.includes(q) ||
-      Boolean(entry.aliasFor && entry.aliasFor.toLowerCase().includes(q))
+      entry.name.includes(q) || Boolean(entry.aliasFor && entry.aliasFor.toLowerCase().includes(q))
     );
   });
 }

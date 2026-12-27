@@ -1,4 +1,4 @@
-export { KEYS } from "./keys";
+export { createNumberShortcutBindings, defineCommand, formatShortcut } from "./commands";
 export type {
   KeyBinding,
   KeyCombo,
@@ -7,6 +7,6 @@ export type {
   KeyListenerTarget,
   KeyModifiers,
 } from "./keys";
-export { isEditableElement, isMacPlatform, matchesKeyBinding } from "./matcher";
-export { createNumberShortcutBindings, defineCommand, formatShortcut } from "./commands";
+export { KEYS } from "./keys";
 export { registerKeyListeners } from "./listener";
+export { isEditableElement, isMacPlatform, matchesKeyBinding } from "./matcher";

@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { tauriApi } from "@/services/tauri";
+import { useState } from "react";
 import { RemindMessageModal } from "@/features/messages/RemindMessageModal";
+import { tauriApi } from "@/services/tauri";
 import type { ReminderItem } from "@/types";
 
 interface RemindersTabProps {
@@ -99,7 +99,9 @@ export function RemindersTab({ workspaceId }: RemindersTabProps) {
                 <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--sl-text-muted)]">
                   <Clock className="h-3 w-3" />
                   <span>{formatReminderTime(r.time)}</span>
-                  {r.recurring && <span className="rounded bg-[var(--sl-badge-bg)] px-1.5">Recurring</span>}
+                  {r.recurring && (
+                    <span className="rounded bg-[var(--sl-badge-bg)] px-1.5">Recurring</span>
+                  )}
                   {completed && <span className="text-[var(--sl-presence-online)]">Completed</span>}
                 </div>
               </div>

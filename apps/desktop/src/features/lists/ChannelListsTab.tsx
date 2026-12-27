@@ -1,20 +1,28 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cloud, HardDrive, Kanban, Loader2, RefreshCw, Search, TableProperties } from "lucide-react";
+import {
+  Cloud,
+  HardDrive,
+  Kanban,
+  Loader2,
+  RefreshCw,
+  Search,
+  TableProperties,
+} from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/components/ui";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import type { SlackListBoard, SlackListItem, SlackListStatus } from "@/types";
-import {
-  LIST_STATUSES,
-  createDefaultBoard,
-  filterListItems,
-  loadLocalLists,
-  saveLocalLists,
-} from "./listsStore";
 import { ListAddItemForm } from "./ListAddItemForm";
 import { ListBoardView } from "./ListBoardView";
 import { ListTableView } from "./ListTableView";
+import {
+  createDefaultBoard,
+  filterListItems,
+  LIST_STATUSES,
+  loadLocalLists,
+  saveLocalLists,
+} from "./listsStore";
 
 interface ChannelListsTabProps {
   workspaceId: string;
@@ -66,8 +74,7 @@ export function ChannelListsTab({ workspaceId, channelId, channelLabel }: Channe
   };
 
   const upsertMutation = useMutation({
-    mutationFn: (item: SlackListItem) =>
-      tauriApi.upsertListItem(workspaceId, activeBoard.id, item),
+    mutationFn: (item: SlackListItem) => tauriApi.upsertListItem(workspaceId, activeBoard.id, item),
     onMutate: (item) => {
       const exists = activeBoard.items.some((i) => i.id === item.id);
       const next = exists
@@ -83,8 +90,7 @@ export function ChannelListsTab({ workspaceId, channelId, channelLabel }: Channe
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (itemId: string) =>
-      tauriApi.deleteListItem(workspaceId, activeBoard.id, itemId),
+    mutationFn: (itemId: string) => tauriApi.deleteListItem(workspaceId, activeBoard.id, itemId),
     onMutate: (itemId) => {
       updateBoardItems(activeBoard.items.filter((i) => i.id !== itemId));
     },
@@ -102,7 +108,10 @@ export function ChannelListsTab({ workspaceId, channelId, channelLabel }: Channe
   const visibleItems = filterListItems(activeBoard.items, view.search, view.statusFilter);
 
   return (
-    <div data-lists-view="true" className="flex flex-1 flex-col overflow-hidden bg-[var(--sl-canvas-bg)]">
+    <div
+      data-lists-view="true"
+      className="flex flex-1 flex-col overflow-hidden bg-[var(--sl-canvas-bg)]"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sl-canvas-border)] px-6 py-2.5">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">{activeBoard.title}</h2>
@@ -190,7 +199,9 @@ export function ChannelListsTab({ workspaceId, channelId, channelLabel }: Channe
         <div className="flex flex-wrap items-center gap-1.5">
           {(["all", ...LIST_STATUSES.map((s) => s.id)] as const).map((st) => {
             const label =
-              st === "all" ? `All (${activeBoard.items.length})` : LIST_STATUSES.find((s) => s.id === st)?.label;
+              st === "all"
+                ? `All (${activeBoard.items.length})`
+                : LIST_STATUSES.find((s) => s.id === st)?.label;
             return (
               <button
                 key={st}

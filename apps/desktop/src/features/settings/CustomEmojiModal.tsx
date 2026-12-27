@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { ImagePlus, Link2, X } from "lucide-react";
+import { useState } from "react";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import type { CustomEmojiEntry } from "@/types";

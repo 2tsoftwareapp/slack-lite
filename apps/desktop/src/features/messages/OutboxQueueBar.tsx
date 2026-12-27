@@ -1,6 +1,6 @@
 import { CloudOff, RefreshCw, X } from "lucide-react";
-import { useOutboxStore } from "@/lib/outboxStore";
 import { flushWorkspaceOutbox } from "@/app/useOutboxFlusher";
+import { useOutboxStore } from "@/lib/outboxStore";
 
 interface OutboxQueueBarProps {
   workspaceId: string;

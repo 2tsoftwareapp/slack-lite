@@ -12,7 +12,9 @@ export function ThemePicker({ activeThemeId, onSelect }: ThemePickerProps) {
       <div className="mb-4 flex items-center gap-2">
         <Palette className="h-4 w-4 text-[var(--sl-link)]" />
         <div>
-          <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">Appearance &amp; theme</h2>
+          <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">
+            Appearance &amp; theme
+          </h2>
           <p className="text-xs text-[var(--sl-text-muted)]">
             Slack-inspired desktop color palettes persisted locally
           </p>

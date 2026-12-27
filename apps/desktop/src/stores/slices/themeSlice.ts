@@ -2,20 +2,15 @@ import {
   DEFAULT_QUICK_REACTIONS,
   loadQuickReactions,
   loadQuickReactionsEnabled,
+  type QuickReactionSlotIndex,
   saveQuickReactions,
   saveQuickReactionsEnabled,
   updateQuickReactionSlot,
-  type QuickReactionSlotIndex,
 } from "@/lib/quickReactionsPrefs";
 import { getSavedSkinTone, saveSkinTone } from "@/lib/slackEmoji";
 import { tauriApi } from "@/services/tauri";
 import { applyTheme, loadSavedThemeId, type ThemeId } from "@/theme";
-import type {
-  AppSliceCreator,
-  ComposerEnterBehavior,
-  MessageDensity,
-  ThemeSlice,
-} from "./types";
+import type { AppSliceCreator, ComposerEnterBehavior, MessageDensity, ThemeSlice } from "./types";
 
 const DENSITY_KEY = "slacklite:message-density";
 const ENTER_BEHAVIOR_KEY = "slacklite:composer-enter-behavior";

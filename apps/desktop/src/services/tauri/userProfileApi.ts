@@ -17,12 +17,7 @@ export const userProfileApi = {
       tz: payload.tz ?? null,
     }),
 
-  uploadUserAvatar: (
-    workspaceId: string,
-    fileName: string,
-    mimeType: string,
-    bytes: number[],
-  ) =>
+  uploadUserAvatar: (workspaceId: string, fileName: string, mimeType: string, bytes: number[]) =>
     invokeRust<void>("upload_user_avatar", {
       workspaceId,
       fileName,

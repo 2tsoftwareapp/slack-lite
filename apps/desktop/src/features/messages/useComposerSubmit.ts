@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { tauriApi } from "@/services/tauri";
-import { useAttachmentQueue, type PendingAttachment } from "./useAttachmentQueue";
+import { type PendingAttachment, useAttachmentQueue } from "./useAttachmentQueue";
 
 export type { PendingAttachment };
 
@@ -53,7 +53,14 @@ export function useComposerSubmit({
           }
           queue.patchStatus(item.id, { progress: 65 });
           const comment = item.caption.trim() || (i === 0 ? draft.trim() : "") || undefined;
-          await tauriApi.uploadFileBytes(workspaceId, channelId, item.file.name, bytes, comment, threadTs);
+          await tauriApi.uploadFileBytes(
+            workspaceId,
+            channelId,
+            item.file.name,
+            bytes,
+            comment,
+            threadTs,
+          );
           anyUploaded = true;
           queue.patchStatus(item.id, { status: "done", progress: 100 });
         } catch (err) {

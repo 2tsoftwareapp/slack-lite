@@ -168,7 +168,10 @@ async fn load_canvas_document(
                     }
                 }
                 Err(err) => {
-                    tracing::warn!("Canvas {} download via {url_key} failed: {err}", cand.file_id);
+                    tracing::warn!(
+                        "Canvas {} download via {url_key} failed: {err}",
+                        cand.file_id
+                    );
                 }
             }
         }
@@ -267,10 +270,7 @@ pub async fn save_channel_canvas(
             match client
                 .call(
                     "canvases.edit",
-                    &[
-                        ("canvas_id", existing_id.to_string()),
-                        ("changes", changes),
-                    ],
+                    &[("canvas_id", existing_id.to_string()), ("changes", changes)],
                 )
                 .await
             {

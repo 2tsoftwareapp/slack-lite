@@ -1,22 +1,16 @@
-import { useAppStore } from "@/stores/useAppStore";
-import { useRealtimeStore } from "@/lib/realtimeStore";
-import { tauriApi } from "@/services/tauri";
+import { formatConversationName } from "@/features/channels/formatConversationName";
+import { dispatchClickableNotification, jumpToNotificationTarget } from "@/lib/notificationJump";
+import { loadNotificationKeywords, matchNotificationKeyword } from "@/lib/notificationKeywords";
 import {
   getChannelNotificationOverride,
   getNotificationPrefs,
   shouldDeliverChannelNotification,
 } from "@/lib/notificationPrefs";
-import {
-  dispatchClickableNotification,
-  jumpToNotificationTarget,
-} from "@/lib/notificationJump";
-import {
-  loadNotificationKeywords,
-  matchNotificationKeyword,
-} from "@/lib/notificationKeywords";
+import { useRealtimeStore } from "@/lib/realtimeStore";
 import { useThreadFollowStore } from "@/lib/threadFollowStore";
-import { formatConversationName } from "@/features/channels/formatConversationName";
+import { tauriApi } from "@/services/tauri";
 import { mergeWithPendingOptimistic } from "@/stores/slices/optimisticMessage";
+import { useAppStore } from "@/stores/useAppStore";
 import type { Message, RealtimeEvent } from "@/types";
 
 function summarizeRealtimeText(raw: string): string {
@@ -137,7 +131,13 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
       const added = event.kind === "reaction_added";
       if (state.activeChannelId === event.channelId) {
         useAppStore.setState({
-          messages: patchMessageReactions(state.messages, event.ts, event.reaction, event.userId, added),
+          messages: patchMessageReactions(
+            state.messages,
+            event.ts,
+            event.reaction,
+            event.userId,
+            added,
+          ),
           threadMessages: patchMessageReactions(
             state.threadMessages,
             event.ts,
@@ -171,7 +171,8 @@ export function handleRealtimeEvent(event: RealtimeEvent): void {
         });
       }
 
-      if (isOwn || (isOpenChannel && typeof document !== "undefined" && document.hasFocus())) return;
+      if (isOwn || (isOpenChannel && typeof document !== "undefined" && document.hasFocus()))
+        return;
 
       const muted = new Set(state.mutedByWorkspace[wsId] ?? []);
       const prefs = getNotificationPrefs();

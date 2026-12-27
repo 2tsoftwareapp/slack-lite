@@ -1,14 +1,4 @@
-import {
-  Check,
-  Cloud,
-  Copy,
-  Edit3,
-  Eye,
-  HardDrive,
-  Loader2,
-  RefreshCw,
-  Save,
-} from "lucide-react";
+import { Check, Cloud, Copy, Edit3, Eye, HardDrive, Loader2, RefreshCw, Save } from "lucide-react";
 import type { CanvasDocument } from "@/types";
 
 export type CanvasMode = "view" | "edit";

@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
-import { useAppStore } from "@/stores/useAppStore";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
-import { KEYS, formatShortcut } from "@/lib/keyboard";
+import { formatShortcut, KEYS } from "@/lib/keyboard";
+import { useAppStore } from "@/stores/useAppStore";
 import { appendModifierPrefix, applyModifierSuggestion } from "./modifierAutocomplete";
-import { removeModifierFromQuery, type SearchModifierKey } from "./searchModifiers";
 import { SearchDropdown } from "./SearchDropdown";
-import { useSearchItems, type SearchItem } from "./useSearchItems";
+import { removeModifierFromQuery, type SearchModifierKey } from "./searchModifiers";
+import { type SearchItem, useSearchItems } from "./useSearchItems";
 
 /** Slack-style inline quick-find box in the top bar (Mode 1). */
 export function TopSearchBox() {
@@ -28,10 +28,7 @@ export function TopSearchBox() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const { items, tokens, modifiers } = useSearchItems();
-  const channelsById = useMemo(
-    () => new Map(conversations.map((c) => [c.id, c])),
-    [conversations],
-  );
+  const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
 
   useEffect(() => {
     if (open) {

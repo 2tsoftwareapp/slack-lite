@@ -1,12 +1,7 @@
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import type { Conversation, Message, SlackConnectInvite } from "@/types";
 
-export type ActivityCategory =
-  | "mentions"
-  | "threads"
-  | "reactions"
-  | "apps"
-  | "invitations";
+export type ActivityCategory = "mentions" | "threads" | "reactions" | "apps" | "invitations";
 
 export type ActivityFilter = "all" | ActivityCategory;
 
@@ -82,7 +77,8 @@ export function buildActivityItems(params: {
         category: "apps",
         title: label,
         subtitle: "App notification",
-        preview: conv.mentionCount > 0 ? `${conv.mentionCount} unread alert(s)` : "Recent app activity",
+        preview:
+          conv.mentionCount > 0 ? `${conv.mentionCount} unread alert(s)` : "Recent app activity",
         ts: conv.lastMessageTs ?? "",
         sortKey: tsToNum(conv.lastMessageTs),
         unread: conv.hasUnreads || conv.mentionCount > 0,

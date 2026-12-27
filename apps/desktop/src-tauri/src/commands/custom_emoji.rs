@@ -172,7 +172,10 @@ mod tests {
 
     #[test]
     fn validates_and_normalizes_emoji_names() {
-        assert_eq!(validate_emoji_name(":Party_Parrot-1:").unwrap(), "party_parrot-1");
+        assert_eq!(
+            validate_emoji_name(":Party_Parrot-1:").unwrap(),
+            "party_parrot-1"
+        );
         assert!(validate_emoji_name("").is_err());
         assert!(validate_emoji_name("bad name!").is_err());
     }

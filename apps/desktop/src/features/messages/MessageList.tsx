@@ -1,13 +1,13 @@
-import { useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Loader2 } from "lucide-react";
+import { useMemo, useRef } from "react";
 import { formatSlackDate } from "@/components/ui";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Message } from "@/types";
-import { MessageItem } from "./MessageItem";
 import type { DateJumpOption } from "./MessageDateDivider";
+import { MessageItem } from "./MessageItem";
 import { useMessageScroll } from "./useMessageScroll";
 
 const GROUP_WINDOW_SECS = 300;
@@ -70,7 +70,9 @@ export function MessageList({
     if (!wsId) return;
     useRealtimeStore.getState().setUnreadMarker(channelId, ts);
     useAppStore.setState((s) => ({
-      conversations: s.conversations.map((c) => (c.id === channelId ? { ...c, hasUnreads: true } : c)),
+      conversations: s.conversations.map((c) =>
+        c.id === channelId ? { ...c, hasUnreads: true } : c,
+      ),
     }));
     void tauriApi.markChannelUnread(wsId, channelId, ts, previousTs).catch(() => {});
   };
@@ -173,10 +175,7 @@ export function MessageList({
         </div>
       )}
 
-      <div
-        className="relative w-full"
-        style={{ height: `${virtualizer.getTotalSize()}px` }}
-      >
+      <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
         {virtualItems.map((vRow) => {
           const idx = vRow.index;
           const msg = messages[idx];

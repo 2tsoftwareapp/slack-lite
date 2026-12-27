@@ -1,11 +1,11 @@
-import { useState } from "react";
 import { Bell, Send, Volume2, VolumeX } from "lucide-react";
+import { useState } from "react";
+import { useNotificationToastStore } from "@/lib/notificationJump";
 import {
   getNotificationPrefs,
-  saveNotificationPrefs,
   type NotificationMode,
+  saveNotificationPrefs,
 } from "@/lib/notificationPrefs";
-import { useNotificationToastStore } from "@/lib/notificationJump";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { DndSettingsCard } from "./DndSettingsCard";
@@ -133,9 +133,7 @@ export function NotificationSettingsCard() {
         </button>
       </div>
 
-      {testStatus && (
-        <p className="mt-2 text-[11px] text-[var(--sl-link)]">{testStatus}</p>
-      )}
+      {testStatus && <p className="mt-2 text-[11px] text-[var(--sl-link)]">{testStatus}</p>}
 
       <NotificationKeywordsCard />
       <DndSettingsCard />

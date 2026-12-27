@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { useAppStore } from "@/stores/useAppStore";
 import { isExternalHref, openExternalUrl } from "@/lib/externalLink";
 import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import { useNotificationPoller } from "./useNotificationPoller";
-import { useRealtimeEvents } from "./useRealtimeEvents";
 import { useOutboxFlusher } from "./useOutboxFlusher";
+import { useRealtimeEvents } from "./useRealtimeEvents";
 import { useTraySync } from "./useTraySync";
 
 const METRICS_POLL_INTERVAL_MS = 30_000;
@@ -53,11 +53,7 @@ export function useAppLifecycle(): void {
     const onContextMenu = (e: MouseEvent) => {
       if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
-      if (
-        target?.closest(
-          'input, textarea, [contenteditable="true"], [contenteditable=""]',
-        )
-      ) {
+      if (target?.closest('input, textarea, [contenteditable="true"], [contenteditable=""]')) {
         return;
       }
       e.preventDefault();

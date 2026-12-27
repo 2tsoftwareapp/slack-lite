@@ -4,9 +4,7 @@ import { buildChipHtml, slackMrkdwnToEditorHtml } from "./slackRichText";
 
 describe("slackRichText", () => {
   test("renders mentions, channels, and broadcasts as non-editable chips", () => {
-    const html = slackMrkdwnToEditorHtml(
-      "Hi <@U0AQRGY8KDW|Tuan be> check <#C123|general> <!here>",
-    );
+    const html = slackMrkdwnToEditorHtml("Hi <@U0AQRGY8KDW|Tuan be> check <#C123|general> <!here>");
     expect(html).toContain('data-slack-token="&lt;@U0AQRGY8KDW|Tuan be&gt;"');
     expect(html).toContain(">@Tuan be</span>");
     expect(html).toContain('data-slack-token="&lt;#C123|general&gt;"');

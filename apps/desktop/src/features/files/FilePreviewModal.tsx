@@ -5,16 +5,16 @@ import { KEYS } from "@/lib/keyboard";
 import { tauriApi } from "@/services/tauri";
 import type { MessageFile } from "@/types";
 import { FileDetailsSidebar } from "./FileDetailsSidebar";
-import { resolveGalleryItems, stepGalleryIndex } from "./fileGallery";
 import { GalleryEdgeArrows, GalleryFilmstrip } from "./FileGalleryControls";
+import { FilePreviewBody } from "./FilePreviewBody";
+import { FilePreviewHeader } from "./FilePreviewHeader";
+import { resolveGalleryItems, stepGalleryIndex } from "./fileGallery";
 import {
   classifyFileKind,
   decodeBase64ToBytes,
   decodeBytesToText,
   resolvePreviewMime,
 } from "./fileKind";
-import { FilePreviewBody } from "./FilePreviewBody";
-import { FilePreviewHeader } from "./FilePreviewHeader";
 
 function errMsg(err: unknown, fallback: string): string {
   return err && typeof err === "object" && "message" in err
@@ -41,8 +41,13 @@ interface PreviewState {
 }
 
 const INITIAL_PREVIEW: PreviewState = {
-  loading: true, error: null, bytes: null, blobUrl: null,
-  zoomed: false, fullscreen: false, reloadNonce: 0,
+  loading: true,
+  error: null,
+  bytes: null,
+  blobUrl: null,
+  zoomed: false,
+  fullscreen: false,
+  reloadNonce: 0,
 };
 
 export function FilePreviewModal({ workspaceId, file, files, onClose }: FilePreviewModalProps) {
@@ -70,9 +75,15 @@ export function FilePreviewModal({ workspaceId, file, files, onClose }: FilePrev
   }>({ downloading: false, savedPath: null, error: null });
 
   const goPrev = () =>
-    setModalUi((p) => ({ ...p, activeIndex: stepGalleryIndex(p.activeIndex, -1, gallery.items.length) }));
+    setModalUi((p) => ({
+      ...p,
+      activeIndex: stepGalleryIndex(p.activeIndex, -1, gallery.items.length),
+    }));
   const goNext = () =>
-    setModalUi((p) => ({ ...p, activeIndex: stepGalleryIndex(p.activeIndex, 1, gallery.items.length) }));
+    setModalUi((p) => ({
+      ...p,
+      activeIndex: stepGalleryIndex(p.activeIndex, 1, gallery.items.length),
+    }));
 
   useKeyBindings([
     { key: KEYS.ESCAPE, allowInInput: true, handler: onClose },
@@ -115,12 +126,18 @@ export function FilePreviewModal({ workspaceId, file, files, onClose }: FilePrev
         const decoded = decodeBase64ToBytes(res.bytesBase64);
         if (kind === "image" || kind === "pdf" || kind === "audio" || kind === "video") {
           const mime = resolvePreviewMime(activeFile, res.contentType);
-          objectUrl = URL.createObjectURL(new Blob([decoded.buffer as ArrayBuffer], { type: mime }));
+          objectUrl = URL.createObjectURL(
+            new Blob([decoded.buffer as ArrayBuffer], { type: mime }),
+          );
         }
         setPreview((p) => ({ ...p, loading: false, bytes: decoded, blobUrl: objectUrl }));
       } catch (err) {
         if (!cancelled) {
-          setPreview((p) => ({ ...p, loading: false, error: errMsg(err, "Failed to load file preview") }));
+          setPreview((p) => ({
+            ...p,
+            loading: false,
+            error: errMsg(err, "Failed to load file preview"),
+          }));
         }
       }
     };
@@ -148,7 +165,11 @@ export function FilePreviewModal({ workspaceId, file, files, onClose }: FilePrev
     }
     setDownload((d) => ({ ...d, downloading: true, error: null }));
     try {
-      const saved = await tauriApi.downloadFile(workspaceId, activeFile.urlPrivate, activeFile.name);
+      const saved = await tauriApi.downloadFile(
+        workspaceId,
+        activeFile.urlPrivate,
+        activeFile.name,
+      );
       setDownload({ downloading: false, savedPath: saved.path, error: null });
       void tauriApi.revealInFileManager(saved.path);
     } catch (err) {
@@ -177,7 +198,9 @@ export function FilePreviewModal({ workspaceId, file, files, onClose }: FilePrev
           file={displayFile}
           kind={kind}
           galleryLabel={
-            gallery.items.length > 1 ? `${modalUi.activeIndex + 1} of ${gallery.items.length}` : null
+            gallery.items.length > 1
+              ? `${modalUi.activeIndex + 1} of ${gallery.items.length}`
+              : null
           }
           detailsOpen={modalUi.detailsOpen}
           hasBlobUrl={Boolean(preview.blobUrl)}

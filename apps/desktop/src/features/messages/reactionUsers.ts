@@ -16,9 +16,7 @@ export function resolveReactors(
   const list = userIds.map((uid) => {
     const u = usersById.get(uid);
     const isSelf = Boolean(ownUserId && uid === ownUserId);
-    const name = isSelf
-      ? "You"
-      : u?.displayName || u?.realName || u?.username || uid;
+    const name = isSelf ? "You" : u?.displayName || u?.realName || u?.username || uid;
     return {
       userId: uid,
       name,
@@ -32,10 +30,7 @@ export function resolveReactors(
 }
 
 /** Formats Slack-style reactor list ("You, Bob, and 2 others"). */
-export function formatReactorNames(
-  reactors: ResolvedReactor[],
-  totalCount: number,
-): string {
+export function formatReactorNames(reactors: ResolvedReactor[], totalCount: number): string {
   const names = reactors.map((r) => r.name);
   const effectiveTotal = Math.max(totalCount, names.length);
   if (names.length === 0) {

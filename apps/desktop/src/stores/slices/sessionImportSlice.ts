@@ -32,8 +32,7 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
           ...(nextId ? {} : { profiles: [], selectedProfileDir: null }),
         });
       },
-      onError: (err, browsersReq) =>
-        set({ browsersReq, loadingBrowsers: false, importError: err }),
+      onError: (err, browsersReq) => set({ browsersReq, loadingBrowsers: false, importError: err }),
     });
 
     if (result.ok && result.data?.[0]?.id) {
@@ -67,8 +66,7 @@ export const createSessionImportSlice: AppSliceCreator<SessionImportSlice> = (se
           loadingProfiles: false,
         });
       },
-      onError: (err, profilesReq) =>
-        set({ profilesReq, loadingProfiles: false, importError: err }),
+      onError: (err, profilesReq) => set({ profilesReq, loadingProfiles: false, importError: err }),
     });
   },
 

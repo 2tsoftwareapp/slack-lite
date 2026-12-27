@@ -106,7 +106,13 @@ export function createSendMessageAction(
               sendReq,
               sendingMessage: stillSending,
               ...(state.activeThreadTs === threadTs
-                ? { threadMessages: reconcileOptimisticSuccess(state.threadMessages, tempTs, created) }
+                ? {
+                    threadMessages: reconcileOptimisticSuccess(
+                      state.threadMessages,
+                      tempTs,
+                      created,
+                    ),
+                  }
                 : {}),
               messages: nextMessages,
             };

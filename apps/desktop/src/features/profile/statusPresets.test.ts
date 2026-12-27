@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  computeStatusExpiration,
-  statusFormSchema,
-  toStatusEmojiCode,
-} from "./statusPresets";
+import { computeStatusExpiration, statusFormSchema, toStatusEmojiCode } from "./statusPresets";
 
 describe("statusPresets", () => {
   const now = new Date(2026, 11, 23, 10, 0, 0); // Wed Dec 23 2026, local
@@ -26,10 +22,20 @@ describe("statusPresets", () => {
   });
 
   test("validates status text and normalizes emoji codes", () => {
-    const ok = statusFormSchema.safeParse({ emoji: ":x:", text: "  Heads down ", expiry: "1h", customMinutes: "" });
+    const ok = statusFormSchema.safeParse({
+      emoji: ":x:",
+      text: "  Heads down ",
+      expiry: "1h",
+      customMinutes: "",
+    });
     expect(ok.success && ok.data.text).toBe("Heads down");
     expect(
-      statusFormSchema.safeParse({ emoji: "", text: "a".repeat(101), expiry: "never", customMinutes: "" }).success,
+      statusFormSchema.safeParse({
+        emoji: "",
+        text: "a".repeat(101),
+        expiry: "never",
+        customMinutes: "",
+      }).success,
     ).toBe(false);
     expect(toStatusEmojiCode("+1::skin-tone-3")).toBe(":+1::skin-tone-3:");
     expect(toStatusEmojiCode("  ")).toBe("");

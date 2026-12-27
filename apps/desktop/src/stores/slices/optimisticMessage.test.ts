@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { Message } from "@/types";
 import {
   createOptimisticMessage,
   markOptimisticFailed,
@@ -7,7 +8,6 @@ import {
   reconcileOptimisticSuccess,
   removeOptimisticMessage,
 } from "./optimisticMessage";
-import type { Message } from "@/types";
 
 const baseState = {
   workspaces: [{ id: "W1", userId: "U_ME", userName: "Alice" }],

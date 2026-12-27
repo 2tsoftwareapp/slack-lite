@@ -1,10 +1,10 @@
-import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
-import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
   CheckSquare,
@@ -45,7 +45,9 @@ export default function CanvasMarkdownEditor({ value, onChange }: CanvasMarkdown
       TableRow,
       TableHeader,
       TableCell,
-      Placeholder.configure({ placeholder: "Start writing notes, headings, checklists, or tables…" }),
+      Placeholder.configure({
+        placeholder: "Start writing notes, headings, checklists, or tables…",
+      }),
       Markdown,
     ],
     content: value,
@@ -76,12 +78,7 @@ export default function CanvasMarkdownEditor({ value, onChange }: CanvasMarkdown
     editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
   };
 
-  const btn = (
-    active: boolean,
-    label: string,
-    onClick: () => void,
-    icon: React.ReactNode,
-  ) => (
+  const btn = (active: boolean, label: string, onClick: () => void, icon: React.ReactNode) => (
     <button
       key={label}
       type="button"
@@ -106,26 +103,106 @@ export default function CanvasMarkdownEditor({ value, onChange }: CanvasMarkdown
       <EditorContent editor={editor} />
 
       <div className="sticky bottom-4 z-10 mx-auto mt-4 flex flex-wrap items-center gap-0.5 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] px-2 py-1.5 shadow-lg">
-        {btn(editor.isActive("heading", { level: 1 }), "Heading 1", () => editor.chain().focus().toggleHeading({ level: 1 }).run(), <Heading1 className="h-4 w-4" />)}
-        {btn(editor.isActive("heading", { level: 2 }), "Heading 2", () => editor.chain().focus().toggleHeading({ level: 2 }).run(), <Heading2 className="h-4 w-4" />)}
-        {btn(editor.isActive("heading", { level: 3 }), "Heading 3", () => editor.chain().focus().toggleHeading({ level: 3 }).run(), <Heading3 className="h-4 w-4" />)}
+        {btn(
+          editor.isActive("heading", { level: 1 }),
+          "Heading 1",
+          () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
+          <Heading1 className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("heading", { level: 2 }),
+          "Heading 2",
+          () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+          <Heading2 className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("heading", { level: 3 }),
+          "Heading 3",
+          () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+          <Heading3 className="h-4 w-4" />,
+        )}
         <span className="mx-1 h-4 w-px bg-[var(--sl-canvas-border)]" />
-        {btn(editor.isActive("bold"), "Bold", () => editor.chain().focus().toggleBold().run(), <Bold className="h-4 w-4" />)}
-        {btn(editor.isActive("italic"), "Italic", () => editor.chain().focus().toggleItalic().run(), <Italic className="h-4 w-4" />)}
-        {btn(editor.isActive("strike"), "Strikethrough", () => editor.chain().focus().toggleStrike().run(), <Strikethrough className="h-4 w-4" />)}
-        {btn(editor.isActive("code"), "Inline code", () => editor.chain().focus().toggleCode().run(), <Code className="h-4 w-4" />)}
+        {btn(
+          editor.isActive("bold"),
+          "Bold",
+          () => editor.chain().focus().toggleBold().run(),
+          <Bold className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("italic"),
+          "Italic",
+          () => editor.chain().focus().toggleItalic().run(),
+          <Italic className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("strike"),
+          "Strikethrough",
+          () => editor.chain().focus().toggleStrike().run(),
+          <Strikethrough className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("code"),
+          "Inline code",
+          () => editor.chain().focus().toggleCode().run(),
+          <Code className="h-4 w-4" />,
+        )}
         {btn(editor.isActive("link"), "Insert link", setLink, <Link2 className="h-4 w-4" />)}
         <span className="mx-1 h-4 w-px bg-[var(--sl-canvas-border)]" />
-        {btn(editor.isActive("bulletList"), "Bulleted list", () => editor.chain().focus().toggleBulletList().run(), <List className="h-4 w-4" />)}
-        {btn(editor.isActive("orderedList"), "Numbered list", () => editor.chain().focus().toggleOrderedList().run(), <ListOrdered className="h-4 w-4" />)}
-        {btn(editor.isActive("taskList"), "Checklist", () => editor.chain().focus().toggleTaskList().run(), <CheckSquare className="h-4 w-4" />)}
-        {btn(editor.isActive("blockquote"), "Quote", () => editor.chain().focus().toggleBlockquote().run(), <Quote className="h-4 w-4" />)}
-        {btn(editor.isActive("codeBlock"), "Code block", () => editor.chain().focus().toggleCodeBlock().run(), <FileCode2 className="h-4 w-4" />)}
-        {btn(editor.isActive("table"), "Insert table", () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), <Table2 className="h-4 w-4" />)}
-        {btn(false, "Divider", () => editor.chain().focus().setHorizontalRule().run(), <Minus className="h-4 w-4" />)}
+        {btn(
+          editor.isActive("bulletList"),
+          "Bulleted list",
+          () => editor.chain().focus().toggleBulletList().run(),
+          <List className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("orderedList"),
+          "Numbered list",
+          () => editor.chain().focus().toggleOrderedList().run(),
+          <ListOrdered className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("taskList"),
+          "Checklist",
+          () => editor.chain().focus().toggleTaskList().run(),
+          <CheckSquare className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("blockquote"),
+          "Quote",
+          () => editor.chain().focus().toggleBlockquote().run(),
+          <Quote className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("codeBlock"),
+          "Code block",
+          () => editor.chain().focus().toggleCodeBlock().run(),
+          <FileCode2 className="h-4 w-4" />,
+        )}
+        {btn(
+          editor.isActive("table"),
+          "Insert table",
+          () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+          <Table2 className="h-4 w-4" />,
+        )}
+        {btn(
+          false,
+          "Divider",
+          () => editor.chain().focus().setHorizontalRule().run(),
+          <Minus className="h-4 w-4" />,
+        )}
         <span className="mx-1 h-4 w-px bg-[var(--sl-canvas-border)]" />
-        {btn(false, "Undo", () => editor.chain().focus().undo().run(), <Undo2 className="h-4 w-4" />)}
-        {btn(false, "Redo", () => editor.chain().focus().redo().run(), <Redo2 className="h-4 w-4" />)}
+        {btn(
+          false,
+          "Undo",
+          () => editor.chain().focus().undo().run(),
+          <Undo2 className="h-4 w-4" />,
+        )}
+        {btn(
+          false,
+          "Redo",
+          () => editor.chain().focus().redo().run(),
+          <Redo2 className="h-4 w-4" />,
+        )}
       </div>
     </div>
   );

@@ -1,13 +1,5 @@
 export type FormatAction =
-  | "bold"
-  | "italic"
-  | "strike"
-  | "link"
-  | "ordered"
-  | "bullet"
-  | "quote"
-  | "code"
-  | "codeblock";
+  "bold" | "italic" | "strike" | "link" | "ordered" | "bullet" | "quote" | "code" | "codeblock";
 
 export function applyMarkdownFormat(
   value: string,

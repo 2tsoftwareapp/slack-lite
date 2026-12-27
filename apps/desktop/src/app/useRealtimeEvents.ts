@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { useAppStore } from "@/stores/useAppStore";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import { handleRealtimeEvent } from "./realtimeEventHandler";
 
 export function useRealtimeEvents(): void {

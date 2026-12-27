@@ -4,8 +4,8 @@ import {
   isDefaultQuickReactions,
   normalizeShortcode,
   parseQuickReactions,
-  updateQuickReactionSlot,
   type QuickReactionTuple,
+  updateQuickReactionSlot,
 } from "./quickReactionsPrefs";
 
 describe("quickReactionsPrefs", () => {
@@ -30,9 +30,11 @@ describe("quickReactionsPrefs", () => {
   });
 
   it("parses valid custom quick-reaction tuples including skin tones", () => {
-    expect(
-      parseQuickReactions(JSON.stringify([":fire:", "clap::skin-tone-3", "shipit"])),
-    ).toEqual(["fire", "clap::skin-tone-3", "shipit"]);
+    expect(parseQuickReactions(JSON.stringify([":fire:", "clap::skin-tone-3", "shipit"]))).toEqual([
+      "fire",
+      "clap::skin-tone-3",
+      "shipit",
+    ]);
   });
 
   it("updates a single slot and swaps when choosing an emoji already in another slot", () => {

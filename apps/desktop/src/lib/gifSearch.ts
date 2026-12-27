@@ -118,7 +118,9 @@ interface GiphyResult {
 export async function searchGifs(query: string, signal?: AbortSignal): Promise<GifItem[]> {
   const trimmed = query.trim();
   const apiKey =
-    typeof window !== "undefined" ? (window.localStorage.getItem(GIPHY_KEY_STORAGE) ?? "").trim() : "";
+    typeof window !== "undefined"
+      ? (window.localStorage.getItem(GIPHY_KEY_STORAGE) ?? "").trim()
+      : "";
 
   if (!apiKey) return filterCuratedGifs(trimmed);
 
@@ -138,8 +140,7 @@ export async function searchGifs(query: string, signal?: AbortSignal): Promise<G
     const data = (await res.json()) as { data?: GiphyResult[] };
     const parsed: GifItem[] = [];
     for (const item of data.data ?? []) {
-      const previewUrl =
-        item.images?.fixed_width_small?.url || item.images?.fixed_height?.url;
+      const previewUrl = item.images?.fixed_width_small?.url || item.images?.fixed_height?.url;
       const url = item.images?.fixed_height?.url || item.images?.original?.url || previewUrl;
       if (!item.id || !previewUrl || !url) continue;
       parsed.push({

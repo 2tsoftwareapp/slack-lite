@@ -82,7 +82,10 @@ pub fn parse_deep_link(raw: &str) -> Option<DeepLinkTarget> {
     if (scheme == "https" || scheme == "http")
         && parsed
             .host_str()
-            .map(|h| h.eq_ignore_ascii_case("slack.com") || h.to_ascii_lowercase().ends_with(".slack.com"))
+            .map(|h| {
+                h.eq_ignore_ascii_case("slack.com")
+                    || h.to_ascii_lowercase().ends_with(".slack.com")
+            })
             .unwrap_or(false)
     {
         let segs: Vec<&str> = parsed.path_segments()?.filter(|s| !s.is_empty()).collect();
@@ -131,8 +134,7 @@ pub async fn take_pending_deep_link() -> AppResult<Option<DeepLinkTarget>> {
 
 #[tauri::command]
 pub async fn parse_deep_link_url(url: String) -> AppResult<DeepLinkTarget> {
-    parse_deep_link(&url)
-        .ok_or_else(|| AppError::Internal("Unsupported Slack link format.".into()))
+    parse_deep_link(&url).ok_or_else(|| AppError::Internal("Unsupported Slack link format.".into()))
 }
 
 #[cfg(test)]

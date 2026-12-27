@@ -90,9 +90,7 @@ export function updateQuickReactionSlot(
   return next;
 }
 
-export function isDefaultQuickReactions(
-  reactions: Readonly<QuickReactionTuple>,
-): boolean {
+export function isDefaultQuickReactions(reactions: Readonly<QuickReactionTuple>): boolean {
   return (
     reactions[0] === DEFAULT_QUICK_REACTIONS[0] &&
     reactions[1] === DEFAULT_QUICK_REACTIONS[1] &&

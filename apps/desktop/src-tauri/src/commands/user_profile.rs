@@ -23,10 +23,14 @@ pub fn validate_profile_update(
         ));
     }
     if t.len() > 120 {
-        return Err(AppError::Internal("Title must be 120 characters or fewer.".into()));
+        return Err(AppError::Internal(
+            "Title must be 120 characters or fewer.".into(),
+        ));
     }
     if p.len() > 50 {
-        return Err(AppError::Internal("Pronouns must be 50 characters or fewer.".into()));
+        return Err(AppError::Internal(
+            "Pronouns must be 50 characters or fewer.".into(),
+        ));
     }
     Ok((dn.to_string(), t.to_string(), p.to_string()))
 }
@@ -39,9 +43,9 @@ fn opt_str(val: Option<&Value>) -> Option<String> {
 }
 
 pub fn parse_user_profile(data: &Value) -> AppResult<UserProfileDetails> {
-    let user = data
-        .get("user")
-        .ok_or_else(|| AppError::Internal("Slack users.info response missing user object.".into()))?;
+    let user = data.get("user").ok_or_else(|| {
+        AppError::Internal("Slack users.info response missing user object.".into())
+    })?;
     let id = opt_str(user.get("id")).unwrap_or_default();
     let profile = user.get("profile");
 
@@ -80,7 +84,10 @@ pub fn parse_user_profile(data: &Value) -> AppResult<UserProfileDetails> {
             .or_else(|| opt_str(profile.and_then(|p| p.get("image_192"))))
             .or_else(|| opt_str(profile.and_then(|p| p.get("image_72")))),
         is_bot: user.get("is_bot").and_then(Value::as_bool).unwrap_or(false),
-        is_admin: user.get("is_admin").and_then(Value::as_bool).unwrap_or(false),
+        is_admin: user
+            .get("is_admin")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         custom_fields,
     })
 }
@@ -93,7 +100,10 @@ pub async fn get_user_profile(
 ) -> AppResult<UserProfileDetails> {
     let client = build_client(&state, &workspace_id)?;
     let data = client
-        .call("users.info", &[("user", user_id), ("include_locale", "true".to_string())])
+        .call(
+            "users.info",
+            &[("user", user_id), ("include_locale", "true".to_string())],
+        )
         .await?;
     parse_user_profile(&data)
 }
@@ -137,7 +147,9 @@ pub async fn upload_user_avatar(
         return Err(AppError::Internal("Avatar image file is empty.".into()));
     }
     if bytes.len() > MAX_AVATAR_BYTES {
-        return Err(AppError::Internal("Avatar image must be smaller than 5 MB.".into()));
+        return Err(AppError::Internal(
+            "Avatar image must be smaller than 5 MB.".into(),
+        ));
     }
     let safe_mime = match mime_type.as_str() {
         "image/png" | "image/jpeg" | "image/gif" | "image/webp" => mime_type.as_str(),
@@ -154,7 +166,9 @@ pub async fn upload_user_avatar(
         mime_type: safe_mime,
         bytes: &bytes,
     };
-    client.call_multipart("users.setPhoto", &[], Some(&file)).await?;
+    client
+        .call_multipart("users.setPhoto", &[], Some(&file))
+        .await?;
     Ok(())
 }
 
@@ -202,7 +216,10 @@ mod tests {
     #[test]
     fn validates_profile_update_fields() {
         let (dn, t, p) = validate_profile_update("  Alice ", " Staff Eng ", " she/her ").unwrap();
-        assert_eq!((dn.as_str(), t.as_str(), p.as_str()), ("Alice", "Staff Eng", "she/her"));
+        assert_eq!(
+            (dn.as_str(), t.as_str(), p.as_str()),
+            ("Alice", "Staff Eng", "she/her")
+        );
         assert!(validate_profile_update("   ", "Eng", "").is_err());
     }
 }

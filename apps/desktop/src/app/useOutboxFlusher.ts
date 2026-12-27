@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { useAppStore } from "@/stores/useAppStore";
 import { useOutboxStore } from "@/lib/outboxStore";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import type { Message, OutboxItem } from "@/types";
 
 export async function flushWorkspaceOutbox(workspaceId: string): Promise<number> {
@@ -10,15 +10,13 @@ export async function flushWorkspaceOutbox(workspaceId: string): Promise<number>
   return useOutboxStore.getState().flush(
     workspaceId,
     (item: OutboxItem) =>
-      tauriApi.sendMessage(
-        item.workspaceId,
-        item.channelId,
-        item.text,
-        item.threadTs ?? undefined,
-      ),
+      tauriApi.sendMessage(item.workspaceId, item.channelId, item.text, item.threadTs ?? undefined),
     (created: Message, item: OutboxItem) => {
       const state = useAppStore.getState();
-      if (state.activeWorkspaceId !== item.workspaceId || state.activeChannelId !== item.channelId) {
+      if (
+        state.activeWorkspaceId !== item.workspaceId ||
+        state.activeChannelId !== item.channelId
+      ) {
         return;
       }
       if (item.threadTs) {

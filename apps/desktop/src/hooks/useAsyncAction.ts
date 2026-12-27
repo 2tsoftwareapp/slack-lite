@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  type AsyncState,
+  type ConcurrencyMode,
   cancelAsyncActions,
   getActiveIpcCount,
   idleState,
   runAsyncAction,
   subscribeActiveIpc,
-  type AsyncState,
-  type ConcurrencyMode,
 } from "@/lib/asyncState";
 import type { CommandError } from "@/types";
 

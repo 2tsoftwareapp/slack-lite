@@ -110,8 +110,7 @@ impl SlackApiClient {
         {
             Ok(resp) => resp,
             Err(e) => {
-                NETWORK_TELEMETRY
-                    .record_failure(sent_bytes, started.elapsed().as_millis() as u64);
+                NETWORK_TELEMETRY.record_failure(sent_bytes, started.elapsed().as_millis() as u64);
                 return Err(AppError::Network(format!("Slack API {method} failed: {e}")));
             }
         };
@@ -120,8 +119,7 @@ impl SlackApiClient {
         let body_text = match response.text().await {
             Ok(t) => t,
             Err(e) => {
-                NETWORK_TELEMETRY
-                    .record_failure(sent_bytes, started.elapsed().as_millis() as u64);
+                NETWORK_TELEMETRY.record_failure(sent_bytes, started.elapsed().as_millis() as u64);
                 return Err(AppError::Network(format!(
                     "Failed reading Slack response: {e}"
                 )));
@@ -171,7 +169,9 @@ mod tests {
             Some(&file),
         );
         let text = String::from_utf8_lossy(&bytes);
-        assert!(text.contains("--TESTBOUNDARY\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\ndata\r\n"));
+        assert!(text.contains(
+            "--TESTBOUNDARY\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\ndata\r\n"
+        ));
         assert!(text.contains("filename=\"party.png\"\r\nContent-Type: image/png\r\n\r\n"));
         assert!(text.ends_with("--TESTBOUNDARY--\r\n"));
     }

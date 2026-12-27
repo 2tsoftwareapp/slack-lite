@@ -109,7 +109,10 @@ mod tests {
         assert_eq!(mention.len(), 16 * 16 * 4);
         // Center pixel (8, 8) should be opaque crimson.
         let center_idx = (8 * 16 + 8) * 4;
-        assert_eq!(&mention[center_idx..center_idx + 4], &[0xE0, 0x1E, 0x5A, 255]);
+        assert_eq!(
+            &mention[center_idx..center_idx + 4],
+            &[0xE0, 0x1E, 0x5A, 255]
+        );
         // Corner pixel (0, 0) should be transparent.
         assert_eq!(mention[3], 0);
     }

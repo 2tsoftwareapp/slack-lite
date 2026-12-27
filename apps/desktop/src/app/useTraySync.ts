@@ -1,11 +1,7 @@
 import { useEffect } from "react";
 import { navigateToDeepLink } from "@/lib/deepLink";
 import { isDndScheduleQuietNow, loadDndSchedule } from "@/lib/dndSchedule";
-import {
-  computeTrayUnreadSummary,
-  formatWindowBadgeTitle,
-  loadTrayPrefs,
-} from "@/lib/trayPrefs";
+import { computeTrayUnreadSummary, formatWindowBadgeTitle, loadTrayPrefs } from "@/lib/trayPrefs";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -18,9 +14,7 @@ function pushTrayAndDockState(
   if (typeof document !== "undefined") {
     document.title = formatWindowBadgeTitle(unreadCount, hasUnreads, showDockBadge);
   }
-  void tauriApi
-    .updateTrayState(unreadCount, hasUnreads, dndActive, showDockBadge)
-    .catch(() => {});
+  void tauriApi.updateTrayState(unreadCount, hasUnreads, dndActive, showDockBadge).catch(() => {});
 }
 
 /** Keeps the native System Tray / Menu Bar and OS Dock / Taskbar unread badge in sync. */

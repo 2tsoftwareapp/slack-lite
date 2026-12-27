@@ -1,6 +1,6 @@
-import { Activity, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PencilLine, Trash2 } from "lucide-react";
+import { Activity, useMemo, useState } from "react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
@@ -11,8 +11,15 @@ import { SentMessagesTab } from "./SentMessagesTab";
 type DraftsTab = "drafts" | "scheduled" | "sent";
 
 export function DraftsView() {
-  const { activeWorkspaceId, workspaces, drafts, conversations, selectChannel, openSearchHit, saveDraft } =
-    useAppStore();
+  const {
+    activeWorkspaceId,
+    workspaces,
+    drafts,
+    conversations,
+    selectChannel,
+    openSearchHit,
+    saveDraft,
+  } = useAppStore();
   const [tab, setTab] = useState<DraftsTab>("drafts");
 
   const ownUserId = workspaces.find((w) => w.id === activeWorkspaceId)?.userId ?? null;

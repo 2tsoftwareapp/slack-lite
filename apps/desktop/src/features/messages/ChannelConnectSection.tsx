@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { Check, Globe, Loader2, Send, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { connectInviteSchema } from "@/lib/formSchemas";
 import { tauriApi } from "@/services/tauri";
 import type { Conversation, SlackConnectInvite } from "@/types";
@@ -32,8 +32,7 @@ export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
   });
 
   const isChannel =
-    channel.conversationType === "public_channel" ||
-    channel.conversationType === "private_channel";
+    channel.conversationType === "public_channel" || channel.conversationType === "private_channel";
 
   useEffect(() => {
     if (!isChannel) return;
@@ -76,7 +75,12 @@ export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
     setUi((prev) => ({ ...prev, busyId: invite.id, status: null, error: null }));
     try {
       if (accept) {
-        await tauriApi.acceptConnectInvite(channel.workspaceId, invite.id, invite.channelName, false);
+        await tauriApi.acceptConnectInvite(
+          channel.workspaceId,
+          invite.id,
+          invite.channelName,
+          false,
+        );
       } else {
         await tauriApi.declineConnectInvite(channel.workspaceId, invite.id);
       }
@@ -140,7 +144,11 @@ export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
                       disabled={isSubmitting}
                       className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--sl-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sl-accent-fg)] disabled:opacity-50"
                     >
-                      {isSubmitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                      {isSubmitting ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Send className="h-3 w-3" />
+                      )}
                       Invite
                     </button>
                   )}

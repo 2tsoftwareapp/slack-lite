@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import mammoth from "mammoth";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import mammoth from "mammoth";
+import { useEffect, useState } from "react";
 
 interface DocxPreviewProps {
   bytes: Uint8Array;
@@ -18,11 +18,16 @@ export function DocxPreview({ bytes, fileName }: DocxPreviewProps) {
 
     const ext = fileName.split(".").pop()?.toLowerCase();
     if (ext !== "docx") {
-      setError(`Inline preview supports .docx Word documents (this file is .${ext ?? "doc"}). Download to open locally.`);
+      setError(
+        `Inline preview supports .docx Word documents (this file is .${ext ?? "doc"}). Download to open locally.`,
+      );
       return;
     }
 
-    const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const arrayBuffer = bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    ) as ArrayBuffer;
     void mammoth
       .convertToHtml({ arrayBuffer })
       .then((res) => {

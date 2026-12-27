@@ -25,4 +25,7 @@ export const customEmojiApi = {
 
   removeCustomEmoji: (workspaceId: string, name: string) =>
     invokeRust<void>("remove_custom_emoji", { workspaceId, name }),
+
+  listCustomEmojis: (workspaceId: string) =>
+    invokeRust<Record<string, string>>("list_custom_emojis", { workspaceId }, { silent: true }),
 };

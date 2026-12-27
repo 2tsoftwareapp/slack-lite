@@ -43,7 +43,12 @@ fn format_iso(created_at: i64) -> String {
 
 fn format_date_and_time(created_at: i64) -> (String, String) {
     DateTime::<Utc>::from_timestamp(created_at, 0)
-        .map(|dt| (dt.format("%Y-%m-%d").to_string(), dt.format("%H:%M UTC").to_string()))
+        .map(|dt| {
+            (
+                dt.format("%Y-%m-%d").to_string(),
+                dt.format("%H:%M UTC").to_string(),
+            )
+        })
         .unwrap_or_else(|| ("Unknown date".to_string(), String::new()))
 }
 
@@ -176,7 +181,13 @@ pub async fn export_channel_archive(
 
     let messages = state
         .db
-        .list_messages_for_export(&workspace_id, &channel_id, include_threads, after_sec, before_sec)
+        .list_messages_for_export(
+            &workspace_id,
+            &channel_id,
+            include_threads,
+            after_sec,
+            before_sec,
+        )
         .await?;
 
     let now = Utc::now();
@@ -208,7 +219,11 @@ pub async fn export_channel_archive(
         path: dest.to_string_lossy().to_string(),
         bytes: content.len() as u64,
         message_count: messages.len(),
-        format: if ext == "md" { "markdown".into() } else { ext.into() },
+        format: if ext == "md" {
+            "markdown".into()
+        } else {
+            ext.into()
+        },
     })
 }
 
@@ -264,7 +279,9 @@ mod tests {
         assert!(md.contains(":tada: (2)"));
 
         let csv = render_csv(&msgs);
-        assert!(csv.starts_with("ts,iso_time,user_id,user_name,thread_ts,reply_count,text,files,reactions\n"));
+        assert!(csv.starts_with(
+            "ts,iso_time,user_id,user_name,thread_ts,reply_count,text,files,reactions\n"
+        ));
         assert!(csv.contains("\"Hello, \"\"world\"\"\nline 2\""));
 
         let json_str = render_json("C1", "#alpha-dev", &msgs, "2026-12-27T08:00:00Z").unwrap();

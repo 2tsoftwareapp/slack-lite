@@ -1,6 +1,6 @@
-import type { Message } from "@/types";
-import { tauriApi } from "@/services/tauri";
 import { useLaterStore } from "@/lib/laterStore";
+import { tauriApi } from "@/services/tauri";
+import type { Message } from "@/types";
 import { createSidebarChannelActions } from "./sidebarChannelActions";
 import { createSidebarNavActions } from "./sidebarNavActions";
 import type { AppSliceCreator, SidebarSlice } from "./types";
@@ -107,7 +107,12 @@ export const createSidebarSlice: AppSliceCreator<SidebarSlice> = (set, get) => (
     writeJson(SAVED_KEY, get().savedByWorkspace);
     useLaterStore
       .getState()
-      .patchItem(wsId, message.channelId, message.ts, removed ? { deleted: true } : { deleted: false, state: "in_progress" });
+      .patchItem(
+        wsId,
+        message.channelId,
+        message.ts,
+        removed ? { deleted: true } : { deleted: false, state: "in_progress" },
+      );
     void tauriApi
       .updateSavedLater(wsId, message.channelId, message.ts, removed ? "delete" : "save")
       .catch(() => {});

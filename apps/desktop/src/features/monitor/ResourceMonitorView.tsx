@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
 import { Activity, Check, Copy, Pause, Play, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 import { getIpcStats } from "@/lib/asyncState/tracker";
 import { useAppStore } from "@/stores/useAppStore";
+import { buildDiagnosticsJson } from "./formatMetrics";
 import { ProcessTreeTable } from "./ProcessTreeTable";
 import { ResourceSummaryStrip } from "./ResourceSummaryStrip";
 import { ResourceTimelineChart } from "./ResourceTimelineChart";
 import { StorageAndNetworkPanel } from "./StorageAndNetworkPanel";
-import { buildDiagnosticsJson } from "./formatMetrics";
 
 const INTERVAL_OPTIONS: ReadonlyArray<{ label: string; ms: 1000 | 2000 | 5000 }> = [
   { label: "1s", ms: 1000 },
@@ -42,9 +42,7 @@ export function ResourceMonitorView() {
   const handleCopyDiagnostics = async () => {
     if (!detailedMetrics) return;
     try {
-      await navigator.clipboard.writeText(
-        buildDiagnosticsJson(detailedMetrics, getIpcStats()),
-      );
+      await navigator.clipboard.writeText(buildDiagnosticsJson(detailedMetrics, getIpcStats()));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -59,9 +57,7 @@ export function ResourceMonitorView() {
           <div>
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-[var(--sl-presence-online)]" />
-              <h1 className="text-lg font-bold text-[var(--sl-text-primary)]">
-                Resource monitor
-              </h1>
+              <h1 className="text-lg font-bold text-[var(--sl-text-primary)]">Resource monitor</h1>
               <span className="inline-flex items-center gap-1 rounded bg-[var(--sl-canvas-surface)] px-2 py-0.5 text-[11px] text-[var(--sl-text-muted)]">
                 <span
                   className="h-1.5 w-1.5 rounded-full"

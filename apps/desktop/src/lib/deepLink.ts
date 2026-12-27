@@ -44,7 +44,14 @@ export function parseSlackDeepLink(raw: string): DeepLinkTarget | null {
       return { workspaceId: team, channelId: id, userId: null, ts, threadTs, rawUrl: trimmed };
     }
     if (host === "user") {
-      return { workspaceId: team, channelId: null, userId: id, ts: null, threadTs: null, rawUrl: trimmed };
+      return {
+        workspaceId: team,
+        channelId: null,
+        userId: id,
+        ts: null,
+        threadTs: null,
+        rawUrl: trimmed,
+      };
     }
     return null;
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { translate } from "./translations";
 import { useI18nStore } from "./i18nStore";
+import { translate } from "./translations";
 
 describe("i18n", () => {
   it("translates keys accurately across English, Vietnamese, and Japanese", () => {

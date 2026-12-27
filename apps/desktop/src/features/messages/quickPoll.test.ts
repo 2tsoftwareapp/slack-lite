@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  formatQuickPoll,
-  parseQuickPoll,
-  parseSlashPollArgs,
-  quickPollSchema,
-} from "./quickPoll";
+import { formatQuickPoll, parseQuickPoll, parseSlashPollArgs, quickPollSchema } from "./quickPoll";
 
 describe("quickPoll", () => {
   test("formats and round-trip parses a Slack-native poll message", () => {
@@ -46,7 +41,8 @@ describe("quickPoll", () => {
       }).success,
     ).toBe(true);
     expect(
-      quickPollSchema.safeParse({ question: "", options: ["A", "B"], allowMultiple: false }).success,
+      quickPollSchema.safeParse({ question: "", options: ["A", "B"], allowMultiple: false })
+        .success,
     ).toBe(false);
     expect(
       quickPollSchema.safeParse({

@@ -118,8 +118,8 @@ export function createJumpToDateAction(
         const focusMsg =
           target.kind === "beginning"
             ? page.messages[0]
-            : page.messages.find((m) => Number(m.ts) >= target.unixSecs) ??
-              page.messages[page.messages.length - 1];
+            : (page.messages.find((m) => Number(m.ts) >= target.unixSecs) ??
+              page.messages[page.messages.length - 1]);
         set({
           messages: page.messages,
           messagesCursor: page.nextCursor,

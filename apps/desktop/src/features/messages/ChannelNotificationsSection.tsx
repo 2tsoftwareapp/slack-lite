@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
 import { Bell, BellOff } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
+  type ChannelNotificationOverride,
   getChannelNotificationOverride,
   setChannelNotificationOverride,
-  type ChannelNotificationOverride,
 } from "@/lib/notificationPrefs";
 import { useAppStore } from "@/stores/useAppStore";
 import type { Conversation } from "@/types";
@@ -55,7 +55,11 @@ export function ChannelNotificationsSection({ channel }: ChannelNotificationsSec
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Channel notification override">
+      <div
+        className="grid grid-cols-2 gap-1.5"
+        role="radiogroup"
+        aria-label="Channel notification override"
+      >
         {OPTIONS.map((opt) => {
           const active = override === opt.value;
           return (

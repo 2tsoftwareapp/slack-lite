@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bookmark, RefreshCw } from "lucide-react";
-import { useAppStore } from "@/stores/useAppStore";
-import { tauriApi } from "@/services/tauri";
+import { useMemo, useState } from "react";
 import { mergeLaterItems, useLaterStore } from "@/lib/laterStore";
+import { tauriApi } from "@/services/tauri";
+import { useAppStore } from "@/stores/useAppStore";
 import type { SavedLaterItem, SavedLaterState } from "@/types";
 import { LaterItemCard } from "./LaterItemCard";
 import { RemindersTab } from "./RemindersTab";
@@ -26,10 +26,7 @@ export function SavedView() {
   const patchItem = useLaterStore((s) => s.patchItem);
 
   const localSaved = activeWorkspaceId ? (savedByWorkspace[activeWorkspaceId] ?? []) : [];
-  const channelsById = useMemo(
-    () => new Map(conversations.map((c) => [c.id, c])),
-    [conversations],
-  );
+  const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
 
   const laterQuery = useQuery({
     queryKey: ["later", activeWorkspaceId],
@@ -86,7 +83,12 @@ export function SavedView() {
     });
     const action =
       nextState === "completed" ? "complete" : nextState === "archived" ? "archive" : "reopen";
-    syncLaterMutation.mutate({ channelId: item.channelId, ts: item.ts, action, dateDue: item.dateDue });
+    syncLaterMutation.mutate({
+      channelId: item.channelId,
+      ts: item.ts,
+      action,
+      dateDue: item.dateDue,
+    });
   };
 
   const handleSetDueDate = (item: SavedLaterItem, dateDue: number | null) => {
@@ -181,7 +183,9 @@ export function SavedView() {
                     onSetState={(nextState) => handleSetState(item, nextState)}
                     onSetDueDate={(dateDue) => handleSetDueDate(item, dateDue)}
                     onRemove={() => handleRemove(item)}
-                    onJump={() => void openSearchHit(item.channelId, item.ts, item.message?.threadTs)}
+                    onJump={() =>
+                      void openSearchHit(item.channelId, item.ts, item.message?.threadTs)
+                    }
                   />
                 ))}
               </div>

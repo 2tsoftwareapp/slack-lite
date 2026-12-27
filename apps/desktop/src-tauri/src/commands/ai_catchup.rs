@@ -86,7 +86,12 @@ pub fn parse_ai_summary_text(
 
     let lines: Vec<String> = trimmed
         .lines()
-        .map(|l| l.trim().trim_start_matches(['-', '*', '•', '#']).trim().to_string())
+        .map(|l| {
+            l.trim()
+                .trim_start_matches(['-', '*', '•', '#'])
+                .trim()
+                .to_string()
+        })
         .filter(|l| !l.is_empty())
         .collect();
     let headline = lines
@@ -117,7 +122,9 @@ pub async fn summarize_messages_ai(
     messages: Vec<AiCatchupInputMessage>,
 ) -> AppResult<AiCatchupSummary> {
     if messages.is_empty() {
-        return Err(AppError::Internal("No messages available to summarize.".into()));
+        return Err(AppError::Internal(
+            "No messages available to summarize.".into(),
+        ));
     }
     let clean_url = base_url.trim().trim_end_matches('/');
     let clean_model = model.trim();
@@ -165,9 +172,8 @@ pub async fn summarize_messages_ai(
                 .map(str::trim)
                 .filter(|k| !k.is_empty())
                 .ok_or_else(|| AppError::Internal("Gemini API key is required.".into()))?;
-            let endpoint = format!(
-                "{clean_url}/v1beta/models/{clean_model}:generateContent?key={key}"
-            );
+            let endpoint =
+                format!("{clean_url}/v1beta/models/{clean_model}:generateContent?key={key}");
             let resp = http
                 .post(&endpoint)
                 .json(&json!({
@@ -204,7 +210,10 @@ pub async fn summarize_messages_ai(
                 .await
                 .map_err(|e| AppError::Network(format!("AI endpoint request failed: {e}")))?;
             if !resp.status().is_success() {
-                return Err(AppError::Network(format!("AI endpoint HTTP {}", resp.status())));
+                return Err(AppError::Network(format!(
+                    "AI endpoint HTTP {}",
+                    resp.status()
+                )));
             }
             let body: Value = resp
                 .json()
@@ -217,7 +226,11 @@ pub async fn summarize_messages_ai(
         }
     };
 
-    Ok(parse_ai_summary_text(&raw_text, clean_model, messages.len()))
+    Ok(parse_ai_summary_text(
+        &raw_text,
+        clean_model,
+        messages.len(),
+    ))
 }
 
 #[cfg(test)]

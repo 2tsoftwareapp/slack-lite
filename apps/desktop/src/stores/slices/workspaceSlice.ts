@@ -1,5 +1,5 @@
-import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
 import { clearImagePreviewCache } from "@/features/files/imagePreviewCache";
+import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
 import {
   getCachedChannelPage,

@@ -1,4 +1,4 @@
-import { normalizeText, toPlainSnippet, tokenizeQuery } from "@/lib/searchHits";
+import { normalizeText, tokenizeQuery, toPlainSnippet } from "@/lib/searchHits";
 import type { Message } from "@/types";
 
 /**

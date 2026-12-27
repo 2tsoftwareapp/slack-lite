@@ -19,7 +19,11 @@ pub fn parse_featured_workflows(resp: &Value, channel_id: &str) -> Vec<WorkflowS
             continue;
         };
         for t in triggers {
-            let Some(id) = t.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+            let Some(id) = t
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            else {
                 continue;
             };
             let title = t
@@ -62,9 +66,8 @@ pub fn parse_workflow_bookmarks(resp: &Value, channel_id: &str) -> Vec<WorkflowS
     for b in bookmarks {
         let link = b.get("link").and_then(Value::as_str).unwrap_or("");
         let btype = b.get("type").and_then(Value::as_str).unwrap_or("");
-        let is_workflow = btype == "workflow"
-            || link.contains("/shortcuts/")
-            || link.contains("/workflows/");
+        let is_workflow =
+            btype == "workflow" || link.contains("/shortcuts/") || link.contains("/workflows/");
         if !is_workflow {
             continue;
         }

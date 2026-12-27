@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { resolveThreadFollowed, useThreadFollowStore } from "./threadFollowStore";
 import { shouldDeliverChannelNotification } from "./notificationPrefs";
+import { resolveThreadFollowed, useThreadFollowStore } from "./threadFollowStore";
 
 describe("threadFollowStore", () => {
   test("resolves explicit overrides and falls back to default participation state", () => {

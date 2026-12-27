@@ -1,5 +1,5 @@
-import { useRef } from "react";
 import { CheckCircle2, FileImage, Loader2, Paperclip, UploadCloud, X } from "lucide-react";
+import { useRef } from "react";
 import { formatFileSize } from "@/components/ui";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
@@ -126,9 +126,7 @@ export function FileDropOverlay({ targetLabel }: { targetLabel: string }) {
       className="pointer-events-none absolute inset-3 z-40 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--sl-link)] bg-[var(--sl-canvas-bg)]/90 backdrop-blur-[2px]"
     >
       <UploadCloud className="h-9 w-9 text-[var(--sl-link)]" />
-      <p className="text-sm font-bold text-[var(--sl-text-primary)]">
-        Upload to {targetLabel}
-      </p>
+      <p className="text-sm font-bold text-[var(--sl-text-primary)]">Upload to {targetLabel}</p>
       <p className="text-xs text-[var(--sl-text-muted)]">
         Drop files anywhere to attach them to your message
       </p>

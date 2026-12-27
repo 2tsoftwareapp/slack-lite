@@ -13,9 +13,7 @@ export function ProcessTreeTable({ processes, totalRssMb }: ProcessTreeTableProp
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-[var(--sl-text-secondary)]" />
-          <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">
-            Process tree
-          </h2>
+          <h2 className="text-sm font-semibold text-[var(--sl-text-primary)]">Process tree</h2>
         </div>
         <span className="text-[11px] text-[var(--sl-text-muted)]">
           {processes.length} active process{processes.length === 1 ? "" : "es"}
@@ -40,8 +38,7 @@ export function ProcessTreeTable({ processes, totalRssMb }: ProcessTreeTableProp
             </thead>
             <tbody className="divide-y divide-[var(--sl-canvas-border)]">
               {processes.map((proc) => {
-                const share =
-                  totalRssMb > 0 ? Math.min(100, (proc.rssMb / totalRssMb) * 100) : 0;
+                const share = totalRssMb > 0 ? Math.min(100, (proc.rssMb / totalRssMb) * 100) : 0;
                 return (
                   <tr key={proc.pid} className="text-[var(--sl-text-primary)]">
                     <td className="max-w-[200px] truncate py-2 pr-3 font-medium" title={proc.name}>
