@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
-import { tauriApi } from "@/services/tauri";
+import { useHuddleStore } from "@/features/huddles/huddleStore";
 import { useAppStore } from "@/stores/useAppStore";
 import type { AsyncStatus } from "@/lib/asyncState";
 import type { Conversation } from "@/types";
@@ -77,9 +77,22 @@ export function MessageHeader({
     });
   };
 
-  const handleOpenHuddle = () => {
-    const base = activeWorkspace?.url?.replace(/\/$/, "") || "https://app.slack.com";
-    void tauriApi.openSlackInBrowser(`${base}/huddle/${channel.workspaceId}/${channel.id}`);
+  const activeHuddle = useHuddleStore((s) => s.active);
+  const startHuddle = useHuddleStore((s) => s.startHuddle);
+  const leaveHuddle = useHuddleStore((s) => s.leaveHuddle);
+  const inThisHuddle = activeHuddle?.channelId === channel.id;
+
+  const handleToggleHuddle = () => {
+    if (inThisHuddle) {
+      leaveHuddle();
+    } else {
+      startHuddle({
+        workspaceId: channel.workspaceId,
+        channelId: channel.id,
+        channelName: displayName,
+        workspaceUrl: activeWorkspace?.url,
+      });
+    }
   };
 
   return (
@@ -172,11 +185,18 @@ export function MessageHeader({
 
         <button
           type="button"
-          title="Start or join Huddle in Slack"
-          onClick={handleOpenHuddle}
-          className="rounded-md p-1.5 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
+          data-huddle-start-btn="true"
+          title={inThisHuddle ? "Leave Huddle" : "Start or join Huddle"}
+          onClick={handleToggleHuddle}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-md p-1.5 text-xs transition-colors",
+            inThisHuddle
+              ? "bg-[var(--sl-accent)] px-2 font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)]"
+              : "text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]",
+          )}
         >
           <Headphones className="h-4 w-4" />
+          {inThisHuddle && <span>Huddle</span>}
         </button>
 
         <button

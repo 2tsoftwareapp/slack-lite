@@ -7,6 +7,7 @@ import { ConversationContextMenu } from "./ConversationContextMenu";
 import { SidebarFilterBar } from "./SidebarFilterBar";
 import { SidebarSectionList } from "./SidebarSectionList";
 import { SidebarSectionModal } from "./SidebarSectionModal";
+import { HuddleDockBar } from "@/features/huddles/HuddleDockBar";
 import { SidebarExpiredBanner, SidebarLoadingSkeleton } from "./SidebarStatusChrome";
 import { SidebarTopShortcuts } from "./SidebarTopShortcuts";
 import { useCustomSections } from "./useCustomSections";
@@ -191,6 +192,8 @@ export function ChannelSidebar() {
           }
         />
       )}
+
+      <HuddleDockBar />
 
       <div
         role="separator"
