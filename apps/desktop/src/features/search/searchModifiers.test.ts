@@ -123,6 +123,14 @@ describe("searchModifiers", () => {
     expect(
       matchesSearchModifiers(hit, parseSearchQuery("after:2026-06-16").modifiers, channelsById, usersById),
     ).toBe(false);
+
+    expect(
+      matchesSearchModifiers(hit, parseSearchQuery("-release").modifiers, channelsById, usersById),
+    ).toBe(false);
+
+    expect(
+      matchesSearchModifiers(hit, parseSearchQuery("-draft").modifiers, channelsById, usersById),
+    ).toBe(true);
   });
 });
 

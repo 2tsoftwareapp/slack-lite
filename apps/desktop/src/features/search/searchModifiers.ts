@@ -1,7 +1,7 @@
 import { normalizeText, type SearchHit } from "@/lib/searchHits";
 import type { Conversation, WorkspaceFileItem, WorkspaceUser } from "@/types";
 
-export type SearchModifierKey = "in" | "from" | "has" | "is" | "before" | "after" | "on";
+export type SearchModifierKey = "in" | "from" | "has" | "is" | "before" | "after" | "on" | "exclude";
 
 export interface SearchModifier {
   key: SearchModifierKey;
@@ -47,6 +47,7 @@ export const IS_MODIFIER_OPTIONS: readonly ModifierValueOption[] = [
 ];
 
 const MODIFIER_REGEX = /^(in|from|has|is|before|after|on):(\S+)$/i;
+const EXCLUDE_REGEX = /^-([a-z0-9_@#.-]+)$/i;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Formats a Date as local YYYY-MM-DD for Slack date modifiers. */
@@ -86,6 +87,12 @@ export function parseSearchQuery(query: string): {
       modifiers.push({
         key: match[1].toLowerCase() as SearchModifierKey,
         value: match[2],
+        raw: part,
+      });
+    } else if (EXCLUDE_REGEX.test(part)) {
+      modifiers.push({
+        key: "exclude",
+        value: part.slice(1),
         raw: part,
       });
     } else {
@@ -208,6 +215,8 @@ export function matchesSearchModifiers(
       case "after":
       case "on":
         return matchesDateModifier(m.createdAt, mod);
+      case "exclude":
+        return !normalizeText(m.text).includes(normalizeText(mod.value));
     }
   });
 }
@@ -230,6 +239,10 @@ export function matchesFileModifiers(
       case "after":
       case "on":
         return matchesDateModifier(item.createdAt, mod);
+      case "exclude":
+        return !normalizeText(`${item.file.title ?? ""} ${item.file.name}`).includes(
+          normalizeText(mod.value),
+        );
       default:
         return true;
     }
