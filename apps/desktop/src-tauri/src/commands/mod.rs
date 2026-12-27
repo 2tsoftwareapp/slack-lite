@@ -1,3 +1,4 @@
+pub mod ai_catchup;
 pub mod app_views;
 pub mod block_actions;
 pub mod bookmarks;
@@ -24,3 +25,4 @@ pub mod slack_connect;
 pub mod slash;
 pub mod user_groups;
 pub mod user_profile;
+pub mod workflows;

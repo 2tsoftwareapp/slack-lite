@@ -1,5 +1,7 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  AiCatchupInputMessage,
+  AiCatchupSummary,
   AppViewSurface,
   AutostartState,
   CanvasDocument,
@@ -23,6 +25,8 @@ import type {
   UpdateProgressEvent,
   UploadedFileResult,
   UserDndInfo,
+  WorkflowShortcut,
+  WorkflowTriggerResult,
   WorkspaceFileItem,
 } from "@/types";
 import { invokeRust } from "./invoke";
@@ -215,6 +219,35 @@ export const extrasApi = {
       viewId,
       values,
     }),
+
+  listChannelWorkflows: (workspaceId: string, channelId: string) =>
+    invokeRust<WorkflowShortcut[]>(
+      "list_channel_workflows",
+      { workspaceId, channelId },
+      { silent: true },
+    ),
+
+  triggerWorkflowShortcut: (
+    workspaceId: string,
+    channelId: string,
+    workflowId: string,
+    triggerUrl?: string | null,
+  ) =>
+    invokeRust<WorkflowTriggerResult>("trigger_workflow_shortcut", {
+      workspaceId,
+      channelId,
+      workflowId,
+      triggerUrl: triggerUrl ?? null,
+    }),
+
+  summarizeMessagesAi: (payload: {
+    provider: string;
+    baseUrl: string;
+    model: string;
+    apiKey: string | null;
+    scopeLabel: string;
+    messages: AiCatchupInputMessage[];
+  }) => invokeRust<AiCatchupSummary>("summarize_messages_ai", payload),
 
   listChannelLists: (workspaceId: string, channelId: string) =>
     invokeRust<SlackListBoard[]>("list_channel_lists", { workspaceId, channelId }, { silent: true }),

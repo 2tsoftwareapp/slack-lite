@@ -9,6 +9,8 @@ import { AppHomeView } from "@/features/apps/AppHomeView";
 import { ChannelCanvasTab } from "@/features/canvas/ChannelCanvasTab";
 import { useChannelCanvases } from "@/features/canvas/useChannelCanvases";
 import { ChannelListsTab } from "@/features/lists/ChannelListsTab";
+import { WorkflowsModal } from "@/features/workflows/WorkflowsModal";
+import { CatchupSummaryPanel } from "@/features/ai-catchup/CatchupSummaryPanel";
 import { ChannelSubTabs, type ChannelSubTab } from "./ChannelSubTabs";
 import { ChannelSubTabViews } from "./ChannelSubTabViews";
 import { MessageErrorBanner } from "./MessageErrorBanner";
@@ -41,6 +43,8 @@ export function MessagePane() {
   const [paneUi, setPaneUi] = useState<{
     detailsOpen: boolean;
     exportOpen: boolean;
+    workflowsOpen: boolean;
+    catchupOpen: boolean;
     subTab: ChannelSubTab;
     activeCanvasId: string | null;
     showScrollBottom: boolean;
@@ -48,6 +52,8 @@ export function MessagePane() {
   }>({
     detailsOpen: false,
     exportOpen: false,
+    workflowsOpen: false,
+    catchupOpen: false,
     subTab: "messages",
     activeCanvasId: null,
     showScrollBottom: false,
@@ -127,6 +133,8 @@ export function MessagePane() {
             setSearchInlineOpen(true);
           }}
           onExportArchive={() => setPaneUi((p) => ({ ...p, exportOpen: true }))}
+          onOpenWorkflows={() => setPaneUi((p) => ({ ...p, workflowsOpen: true }))}
+          onOpenCatchup={() => setPaneUi((p) => ({ ...p, catchupOpen: true }))}
         />
 
         <ChannelSubTabs
@@ -298,6 +306,28 @@ export function MessagePane() {
         onCloseExport={() => setPaneUi((p) => ({ ...p, exportOpen: false }))}
         onCloseForward={() => setPaneUi((p) => ({ ...p, forwardingMsg: null }))}
       />
+
+      {paneUi.workflowsOpen && activeWorkspaceId && (
+        <WorkflowsModal
+          workspaceId={activeWorkspaceId}
+          channelId={channel.id}
+          channelLabel={formatConversationName(channel)}
+          onClose={() => setPaneUi((p) => ({ ...p, workflowsOpen: false }))}
+        />
+      )}
+
+      {paneUi.catchupOpen && (
+        <CatchupSummaryPanel
+          scopeLabel={formatConversationName(channel)}
+          messages={messages.map((m) => ({
+            author: m.userName || m.userId || "User",
+            text: m.text,
+            ts: m.ts,
+          }))}
+          onOpenSettings={() => setActivePanel("settings")}
+          onClose={() => setPaneUi((p) => ({ ...p, catchupOpen: false }))}
+        />
+      )}
     </div>
   );
 }

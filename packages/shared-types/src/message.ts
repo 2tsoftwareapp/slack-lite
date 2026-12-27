@@ -106,6 +106,39 @@ export interface SlackListBoard {
   remoteSynced: boolean;
 }
 
+export interface WorkflowShortcut {
+  id: string;
+  title: string;
+  description: string | null;
+  channelId: string | null;
+  triggerUrl: string | null;
+  appName: string | null;
+  isFeatured: boolean;
+}
+
+export interface WorkflowTriggerResult {
+  ok: boolean;
+  message: string;
+  openedUrl: string | null;
+}
+
+export type AiCatchupProvider = "ollama" | "openai_compatible" | "gemini";
+
+export interface AiCatchupInputMessage {
+  author: string;
+  text: string;
+  ts: string;
+}
+
+export interface AiCatchupSummary {
+  headline: string;
+  bullets: string[];
+  actionItems: string[];
+  modelUsed: string;
+  messageCount: number;
+  generatedAt: number;
+}
+
 export interface Message {
   workspaceId: string;
   channelId: string;

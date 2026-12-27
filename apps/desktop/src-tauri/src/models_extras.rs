@@ -312,3 +312,42 @@ pub struct SlackListBoard {
     pub updated_at: i64,
     pub remote_synced: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkflowShortcut {
+    pub id: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub channel_id: Option<String>,
+    pub trigger_url: Option<String>,
+    pub app_name: Option<String>,
+    pub is_featured: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkflowTriggerResult {
+    pub ok: bool,
+    pub message: String,
+    pub opened_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AiCatchupInputMessage {
+    pub author: String,
+    pub text: String,
+    pub ts: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AiCatchupSummary {
+    pub headline: String,
+    pub bullets: Vec<String>,
+    pub action_items: Vec<String>,
+    pub model_used: String,
+    pub message_count: usize,
+    pub generated_at: i64,
+}

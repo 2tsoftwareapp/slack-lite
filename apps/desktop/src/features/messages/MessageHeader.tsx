@@ -9,8 +9,10 @@ import {
   Lock,
   RefreshCw,
   Search,
+  Sparkles,
   Star,
   Users,
+  Zap,
 } from "lucide-react";
 import { cn, initialsFrom } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
@@ -28,6 +30,8 @@ interface MessageHeaderProps {
   onSync: () => void;
   onSearchInChannel: () => void;
   onExportArchive: () => void;
+  onOpenWorkflows?: () => void;
+  onOpenCatchup?: () => void;
 }
 
 export function MessageHeader({
@@ -38,6 +42,8 @@ export function MessageHeader({
   onSync,
   onSearchInChannel,
   onExportArchive,
+  onOpenWorkflows,
+  onOpenCatchup,
 }: MessageHeaderProps) {
   const {
     activeWorkspaceId,
@@ -180,6 +186,30 @@ export function MessageHeader({
               ))}
             </span>
             <span className="tabular-nums">{channel.numMembers}</span>
+          </button>
+        )}
+
+        {onOpenCatchup && (
+          <button
+            type="button"
+            data-ai-catchup-btn="true"
+            title="AI Catch-up summary"
+            onClick={onOpenCatchup}
+            className="rounded-md p-1.5 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-link)]"
+          >
+            <Sparkles className="h-4 w-4" />
+          </button>
+        )}
+
+        {onOpenWorkflows && (
+          <button
+            type="button"
+            data-workflows-open-btn="true"
+            title="Workflows"
+            onClick={onOpenWorkflows}
+            className="rounded-md p-1.5 text-[var(--sl-text-muted)] transition-colors hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-presence-warn)]"
+          >
+            <Zap className="h-4 w-4" />
           </button>
         )}
 

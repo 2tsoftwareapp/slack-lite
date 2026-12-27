@@ -1,4 +1,7 @@
 export type {
+  AiCatchupInputMessage,
+  AiCatchupProvider,
+  AiCatchupSummary,
   AppViewBlock,
   AppViewSurface,
   AutostartState,
@@ -64,4 +67,6 @@ export type {
   Workspace,
   WorkspaceFileItem,
   WorkspaceUser,
+  WorkflowShortcut,
+  WorkflowTriggerResult,
 } from "@slacklite/shared-types";
