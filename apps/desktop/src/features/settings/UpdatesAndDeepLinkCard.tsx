@@ -1,10 +1,8 @@
-import { useForm } from "@tanstack/react-form";
-import { CheckCircle2, Download, Link2, Loader2, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
-import { deepLinkFormSchema, navigateToDeepLink, parseSlackDeepLink } from "@/lib/deepLink";
+import { CheckCircle2, Download, Loader2, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { tauriApi } from "@/services/tauri";
-import { useAppStore } from "@/stores/useAppStore";
 import type { UpdateCheckResult, UpdateProgressEvent } from "@/types";
+import { DeepLinkHandler } from "./DeepLinkHandler";
 
 /** Settings card for in-app Auto-Updater (download, install & restart) and slack:// Deep Link handler. */
 export function UpdatesAndDeepLinkCard() {
@@ -15,30 +13,6 @@ export function UpdatesAndDeepLinkCard() {
     progress: UpdateProgressEvent | null;
     error: string | null;
   }>({ checking: false, installing: false, result: null, progress: null, error: null });
-
-  const [deepLinkMsg, setDeepLinkMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    let unlisten: (() => void) | null = null;
-    void tauriApi
-      .onUpdateProgress((progress) => {
-        if (active) setUpdateState((p) => ({ ...p, progress }));
-      })
-      .then((fn) => {
-        if (active) unlisten = fn;
-        else fn();
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      try {
-        unlisten?.();
-      } catch {
-        // Non-Tauri browser preview environment.
-      }
-    };
-  }, []);
 
   const handleCheckUpdates = async () => {
     setUpdateState((p) => ({ ...p, checking: true, result: null, error: null }));
@@ -61,7 +35,11 @@ export function UpdatesAndDeepLinkCard() {
       error: null,
       progress: { status: "downloading", downloaded: 0, total: null, percent: 0 },
     }));
+    let unlisten: (() => void) | undefined;
     try {
+      unlisten = await tauriApi.onUpdateProgress((progress) => {
+        setUpdateState((p) => ({ ...p, progress }));
+      });
       await tauriApi.installUpdate();
     } catch (err) {
       setUpdateState((p) => ({
@@ -70,31 +48,10 @@ export function UpdatesAndDeepLinkCard() {
         progress: null,
         error: err instanceof Error ? err.message : "Update installation failed.",
       }));
+    } finally {
+      unlisten?.();
     }
   };
-
-  const form = useForm({
-    defaultValues: { url: "" },
-    validators: { onSubmit: deepLinkFormSchema },
-    onSubmit: async ({ value }) => {
-      setDeepLinkMsg(null);
-      const target = parseSlackDeepLink(value.url);
-      if (!target) return;
-      const s = useAppStore.getState();
-      const ok = await navigateToDeepLink(target, {
-        activeWorkspaceId: s.activeWorkspaceId,
-        setActivePanel: s.setActivePanel,
-        setRailView: s.setRailView,
-        setHomeSubView: s.setHomeSubView,
-        setSearchOpen: s.setSearchOpen,
-        selectWorkspace: s.selectWorkspace,
-        selectChannel: s.selectChannel,
-        openSearchHit: s.openSearchHit,
-      });
-      if (ok) form.reset();
-      else setDeepLinkMsg("No matching workspace or channel found for that link.");
-    },
-  });
 
   const progressLabel =
     updateState.progress?.status === "restarting"
@@ -201,61 +158,7 @@ export function UpdatesAndDeepLinkCard() {
         </div>
       )}
 
-      {/* Deep Link Handler (slack://) */}
-      <div className="border-t border-[var(--sl-canvas-border)] pt-4">
-        <div className="mb-2 flex items-center gap-2">
-          <Link2 className="h-3.5 w-3.5 text-[var(--sl-link)]" />
-          <div>
-            <h3 className="text-xs font-semibold text-[var(--sl-text-primary)]">
-              Deep link handler (<code className="font-mono">slack://</code>)
-            </h3>
-            <p className="text-[11px] text-[var(--sl-text-muted)]">
-              Registered for <code className="font-mono">slack://</code> &amp;{" "}
-              <code className="font-mono">slacklite://</code> URLs — or paste any Slack link to jump
-              directly.
-            </p>
-          </div>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-          className="flex items-start gap-2"
-        >
-          <form.Field name="url">
-            {(field) => (
-              <div className="min-w-0 flex-1">
-                <input
-                  data-deeplink-input="true"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  placeholder="slack://channel?team=T123&id=C456 or https://team.slack.com/archives/…"
-                  className="w-full rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 text-xs text-[var(--sl-text-primary)] placeholder-[var(--sl-text-muted)] focus:border-[var(--sl-link)] focus:outline-none"
-                />
-                {field.state.meta.errors[0] && (
-                  <p className="mt-1 text-[11px] text-[var(--sl-danger-text)]">
-                    {typeof field.state.meta.errors[0] === "string"
-                      ? field.state.meta.errors[0]
-                      : (field.state.meta.errors[0] as { message?: string }).message}
-                  </p>
-                )}
-              </div>
-            )}
-          </form.Field>
-          <button
-            type="submit"
-            data-deeplink-open-btn="true"
-            className="shrink-0 rounded-md bg-[var(--sl-accent)] px-3 py-1.5 text-xs font-medium text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)]"
-          >
-            Open link
-          </button>
-        </form>
-        {deepLinkMsg && (
-          <p className="mt-1.5 text-[11px] text-[var(--sl-danger-text)]">{deepLinkMsg}</p>
-        )}
-      </div>
+      <DeepLinkHandler />
     </section>
   );
 }
