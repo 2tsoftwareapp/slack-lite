@@ -159,6 +159,7 @@ pub fn parse_message(
         reactions: parse_reactions(item),
         files: parse_files(item),
         attachments: parse_attachments(item),
+        block_actions: crate::slack::block_actions::extract_block_actions(item),
         created_at,
     })
 }

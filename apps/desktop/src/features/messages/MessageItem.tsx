@@ -6,6 +6,7 @@ import { openProfileFromElement } from "@/lib/userProfileStore";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { SlackMessageText } from "./SlackMessageText";
 import { MessageAttachments } from "./MessageAttachments";
+import { BlockActionsBar } from "./BlockActionsBar";
 import { MessageContextMenu } from "./MessageContextMenu";
 import { MessageEditBox } from "./MessageEditBox";
 import { MessageHoverToolbar } from "./MessageHoverToolbar";
@@ -210,6 +211,9 @@ export const MessageItem = memo(function MessageItem({
             </div>
           )}
 
+          {message.blockActions && message.blockActions.length > 0 && (
+            <BlockActionsBar workspaceId={message.workspaceId} channelId={message.channelId} messageTs={message.ts} actions={message.blockActions} />
+          )}
           <MessageAttachments
             workspaceId={message.workspaceId} messageTs={message.ts} messageText={message.text}
             files={message.files} attachments={message.attachments} highlightTokens={highlightTokens}

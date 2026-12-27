@@ -32,6 +32,24 @@ export interface ThreadParticipant {
   avatarUrl: string | null;
 }
 
+export interface BlockActionOption {
+  text: string;
+  value: string;
+}
+
+export interface BlockActionElement {
+  elementType: "button" | "static_select" | "datepicker" | "timepicker" | "checkboxes" | "overflow";
+  actionId: string;
+  blockId: string;
+  text: string | null;
+  value: string | null;
+  style: string | null;
+  url: string | null;
+  initialValue: string | null;
+  initialValues: string[];
+  options: BlockActionOption[];
+}
+
 export interface Message {
   workspaceId: string;
   channelId: string;
@@ -49,6 +67,7 @@ export interface Message {
   reactions: Reaction[];
   files: MessageFile[];
   attachments: MessageAttachment[];
+  blockActions?: BlockActionElement[];
   createdAt: number;
   /** Client-only optimistic delivery state; never persisted or returned by Rust IPC. */
   optimisticStatus?: "sending" | "failed";

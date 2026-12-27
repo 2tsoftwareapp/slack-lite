@@ -211,6 +211,7 @@ mod tests {
             reactions: vec![],
             files: vec![],
             attachments: vec![],
+            block_actions: vec![],
             created_at: 1700000000,
         };
         db.upsert_messages(&[msg]).await.unwrap();
@@ -282,6 +283,7 @@ mod tests {
             reactions: vec![],
             files: vec![],
             attachments: vec![],
+            block_actions: vec![],
             created_at,
         };
 

@@ -249,6 +249,7 @@ mod tests {
                 text_preview: None,
             }],
             attachments: vec![],
+            block_actions: vec![],
             created_at: 1_700_000_100,
         }
     }

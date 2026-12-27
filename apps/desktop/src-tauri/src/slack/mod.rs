@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod block_actions;
 pub mod blocks;
 mod blocks_table;
 pub mod channel_extras;

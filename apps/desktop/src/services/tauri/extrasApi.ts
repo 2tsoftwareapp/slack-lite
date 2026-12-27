@@ -182,6 +182,22 @@ export const extrasApi = {
 
   installUpdate: () => invokeRust<void>("install_update"),
 
+  invokeBlockAction: (params: {
+    workspaceId: string;
+    channelId: string;
+    messageTs: string;
+    blockId: string;
+    actionId: string;
+    elementType: string;
+    value?: string | null;
+    values?: string[] | null;
+  }) =>
+    invokeRust<void>("invoke_block_action", {
+      ...params,
+      value: params.value ?? null,
+      values: params.values ?? null,
+    }),
+
   setChannelTopic: (workspaceId: string, channelId: string, topic: string) =>
     invokeRust<string>("set_channel_topic", { workspaceId, channelId, topic }),
 

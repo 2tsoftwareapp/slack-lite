@@ -36,6 +36,7 @@ pub(super) fn row_to_message(row: &SqliteRow) -> Message {
         reactions,
         files,
         attachments,
+        block_actions: vec![],
         created_at: row.get("created_at"),
     }
 }

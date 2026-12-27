@@ -155,7 +155,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 
 ### 11. Apps, Interactive Block Kit, Huddles, Canvas, Lists & Workflows
 - [x] Static Block Kit rendering (sections, tables, headers, rich text, code blocks, context, dividers, images)
-- [ ] **Interactive Block Kit actions** (clickable buttons, select menus, date/time pickers, checkboxes, overflow menus)
+- [x] **Interactive Block Kit actions** (clickable buttons, custom select menus, date/time pickers, checkboxes, and overflow menus dispatched via `blocks.actions`)
 - [ ] **App Modals & App Home tabs** (interactive forms and app home surfaces)
 - [ ] **Huddles** (live audio/video drop-in calls, screen share, live reactions — or one-click deep-link handoff)
 - [ ] **Slack Canvas** (view & edit channel/standalone canvases)
@@ -187,7 +187,7 @@ Prioritized phases designed to reach daily-driver parity with Official Slack whi
 | **Phase 4** | ✅ **Done** | **P1** | **Channel & Sidebar Management** | ✅ Create/rename/convert/archive channel, ✅ member list + invite/remove, ✅ Bookmarks CRUD, ✅ drag-and-drop sidebar sections & sort, ✅ Slack Connect (`EXT` badges, external invites), ✅ Split view with inline threads |
 | **Phase 5** | ✅ **Done** | **P1** | **Reminders, Later & Power Search** | ✅ Full Reminders (`/remind` + message menu), ✅ synced Later (`In Progress`/`Archived`/`Completed`), ✅ unified search across Files/Channels/People/Canvases, ✅ search modifier autocomplete & filter chips, ✅ in-channel `⌘F`, ✅ local archive export (Markdown/JSON/CSV), ✅ multi-file gallery carousel, image lightbox, file details & PDF.js search |
 | **Phase 6** | ✅ **Done** | **P2** | **System Tray, Native OS & Distribution** | ✅ Menu bar / system tray with unread dot/count, quick status/DND menu & minimize-to-tray, ✅ Dock / Taskbar unread badge count, ✅ launch-at-login & start minimized, ✅ `slack://` deep link handler, ✅ auto-updater & signed `.dmg`/`.msi`/`.AppImage` CI release workflow |
-| **Phase 7** | 🚧 **In Progress** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`), ✅ custom emoji management, ✅ GIF picker & `/giphy`; remaining: clickable Block Kit buttons/selects/pickers, App Modals & App Home views |
+| **Phase 7** | 🚧 **In Progress** | **P2** | **Interactive Apps & Block Kit** | ✅ Live slash command execution (`chat.command`), ✅ interactive Block Kit actions (buttons/selects/pickers/checkboxes/overflow), ✅ custom emoji management, ✅ GIF picker & `/giphy`; remaining: App Modals & App Home views |
 | **Phase 8** | 🚧 **In Progress** | **P3** | **Media, Collaboration & Enterprise** | ✅ Voice & Video Clips (record + speed/transcript); remaining: Huddles (or deep-link handoff), Slack Canvas & Lists viewer/editor, Workflow triggers, i18n & Accessibility |
 
 ---

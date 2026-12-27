@@ -70,6 +70,7 @@ impl SlackApiClient {
             reactions: vec![],
             files: vec![],
             attachments: vec![],
+            block_actions: vec![],
             created_at,
         })
     }
@@ -116,6 +117,7 @@ impl SlackApiClient {
             reactions: vec![],
             files: vec![],
             attachments: vec![],
+            block_actions: vec![],
             created_at,
         })
     }

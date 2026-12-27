@@ -194,6 +194,7 @@ mod tests {
             reactions: vec![],
             files: vec![],
             attachments: vec![],
+            block_actions: vec![],
             created_at: 0,
         }
     }

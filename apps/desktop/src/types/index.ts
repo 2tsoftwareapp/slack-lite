@@ -1,5 +1,7 @@
 export type {
   AutostartState,
+  BlockActionElement,
+  BlockActionOption,
   BrowserId,
   BrowserProfile,
   ChannelBookmark,

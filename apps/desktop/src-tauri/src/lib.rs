@@ -146,6 +146,7 @@ pub fn run() {
             commands::channel_members::invite_channel_members,
             commands::channel_members::kick_channel_member,
             commands::bookmarks::add_bookmark,
+            commands::block_actions::invoke_block_action,
             commands::bookmarks::edit_bookmark,
             commands::bookmarks::remove_bookmark,
             commands::sections::list_sidebar_sections,

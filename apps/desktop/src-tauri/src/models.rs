@@ -197,6 +197,30 @@ pub struct ThreadParticipant {
     pub avatar_url: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockActionOption {
+    pub text: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockActionElement {
+    pub element_type: String,
+    pub action_id: String,
+    pub block_id: String,
+    pub text: Option<String>,
+    pub value: Option<String>,
+    pub style: Option<String>,
+    pub url: Option<String>,
+    pub initial_value: Option<String>,
+    #[serde(default)]
+    pub initial_values: Vec<String>,
+    #[serde(default)]
+    pub options: Vec<BlockActionOption>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Message {
@@ -220,6 +244,8 @@ pub struct Message {
     pub files: Vec<MessageFile>,
     #[serde(default)]
     pub attachments: Vec<MessageAttachment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub block_actions: Vec<BlockActionElement>,
     pub created_at: i64,
 }
 
