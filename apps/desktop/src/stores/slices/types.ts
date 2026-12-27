@@ -156,6 +156,7 @@ export interface ThemeSlice {
   composerEnterBehavior: ComposerEnterBehavior;
   quickReactions: QuickReactionTuple;
   quickReactionsEnabled: boolean;
+  defaultSkinTone: number;
   customEmojisByWorkspace: Record<string, Record<string, string>>;
   setThemeId: (themeId: ThemeId) => void;
   setMessageDensity: (density: MessageDensity) => void;
@@ -163,6 +164,7 @@ export interface ThemeSlice {
   setQuickReactionSlot: (index: QuickReactionSlotIndex, shortcode: string) => void;
   setQuickReactionsEnabled: (enabled: boolean) => void;
   resetQuickReactions: () => void;
+  setDefaultSkinTone: (tone: number) => void;
   loadCustomEmojis: (workspaceId: string) => Promise<void>;
 }
 

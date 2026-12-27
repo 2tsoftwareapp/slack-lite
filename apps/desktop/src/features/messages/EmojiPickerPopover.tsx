@@ -8,7 +8,6 @@ import {
   EMOJI_CATEGORY_META,
   EMOJIS_BY_CATEGORY,
   getRecentEmojis,
-  getSavedSkinTone,
   recordRecentEmoji,
   searchSlackEmojis,
   useFullEmojiReady,
@@ -40,7 +39,8 @@ export function EmojiPickerPopover({
 }: EmojiPickerPopoverProps) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<PickerTab>("people");
-  const [skinTone, setSkinTone] = useState<number>(() => getSavedSkinTone());
+  const skinTone = useAppStore((s) => s.defaultSkinTone);
+  const setSkinTone = useAppStore((s) => s.setDefaultSkinTone);
   const [hovered, setHovered] = useState<{ label: string; glyph?: string; url?: string } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);

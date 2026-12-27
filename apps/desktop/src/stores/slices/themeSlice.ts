@@ -7,6 +7,7 @@ import {
   updateQuickReactionSlot,
   type QuickReactionSlotIndex,
 } from "@/lib/quickReactionsPrefs";
+import { getSavedSkinTone, saveSkinTone } from "@/lib/slackEmoji";
 import { tauriApi } from "@/services/tauri";
 import { applyTheme, loadSavedThemeId, type ThemeId } from "@/theme";
 import type {
@@ -35,6 +36,7 @@ export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
   composerEnterBehavior: loadSavedEnterBehavior(),
   quickReactions: loadQuickReactions(),
   quickReactionsEnabled: loadQuickReactionsEnabled(),
+  defaultSkinTone: getSavedSkinTone(),
   customEmojisByWorkspace: {},
 
   setThemeId: (themeId: ThemeId) => {
@@ -76,6 +78,12 @@ export const createThemeSlice: AppSliceCreator<ThemeSlice> = (set, get) => ({
     const defaults: [string, string, string] = [...DEFAULT_QUICK_REACTIONS];
     saveQuickReactions(defaults);
     set({ quickReactions: defaults });
+  },
+
+  setDefaultSkinTone: (tone: number) => {
+    const clamped = Math.max(0, Math.min(5, Math.floor(tone)));
+    saveSkinTone(clamped);
+    set({ defaultSkinTone: clamped });
   },
 
   loadCustomEmojis: async (workspaceId: string) => {

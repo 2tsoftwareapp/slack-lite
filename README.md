@@ -100,7 +100,7 @@ Measured with macOS `vmmap` / `proc_pid_rusage` (`ri_phys_footprint`, matching m
 - [x] Optimistic emoji reactions on root messages & thread messages (portal-anchored picker)
 - [x] **Who-reacted tooltip & modal** (hover/focus reaction pill for portal-anchored reactor summary, click `"View all reactions"` or right-click pill for emoji-tabbed Reactions modal)
 - [x] **Customizable 3 one-click hover quick-reactions**
-- [ ] **Default skin tone preference** persisted in settings
+- [x] **Default skin tone preference** persisted in settings (synced live between Preferences → Default skin tone and the Emoji Picker)
 - [ ] **Jumbomoji** (enlarged rendering for emoji-only messages)
 - [ ] **GIF picker** (Giphy/Tenor search & `/giphy` shuffle preview)
 - [ ] **Custom emoji management** (upload/delete workspace custom emojis & aliases)
