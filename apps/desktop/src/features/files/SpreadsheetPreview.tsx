@@ -63,7 +63,7 @@ export function SpreadsheetPreview({ bytes, fileName }: SpreadsheetPreviewProps)
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden">
-      <div className="min-w-0 flex-1 overflow-x-auto overflow-y-auto bg-white text-[#1f2328]">
+      <div className="min-w-0 flex-1 overflow-x-auto overflow-y-auto bg-[var(--sl-preview-bg)] text-[var(--sl-preview-text)]">
         <table
           className="border-collapse text-xs"
           style={{ tableLayout: "fixed", width: sheet.totalWidth }}
@@ -74,15 +74,15 @@ export function SpreadsheetPreview({ bytes, fileName }: SpreadsheetPreviewProps)
               <col key={idx} style={{ width: w }} />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-[#f1f5f9] text-[#475569]">
+          <thead className="sticky top-0 z-10 bg-[var(--sl-preview-header-bg)] text-[var(--sl-preview-muted)]">
             <tr>
-              <th className="sticky left-0 z-20 border border-[#cbd5e1] bg-[#f1f5f9] px-2 py-1 text-center font-mono text-[10px]">
+              <th className="sticky left-0 z-20 border border-[var(--sl-preview-border)] bg-[var(--sl-preview-header-bg)] px-2 py-1 text-center font-mono text-[10px]">
                 #
               </th>
               {sheet.colWidths.map((_, cIdx) => (
                 <th
                   key={cIdx}
-                  className="border border-[#cbd5e1] px-2 py-1 text-center font-mono text-[11px] font-semibold"
+                  className="border border-[var(--sl-preview-border)] px-2 py-1 text-center font-mono text-[11px] font-semibold"
                 >
                   {excelColLabel(cIdx)}
                 </th>
@@ -92,7 +92,7 @@ export function SpreadsheetPreview({ bytes, fileName }: SpreadsheetPreviewProps)
           <tbody>
             {sheet.rows.map((row) => (
               <tr key={row.rowNum} style={row.height ? { height: row.height } : undefined}>
-                <td className="sticky left-0 z-[1] border border-[#cbd5e1] bg-[#f8fafc] px-1.5 py-1 text-right font-mono text-[10px] text-[#64748b]">
+                <td className="sticky left-0 z-[1] border border-[var(--sl-preview-border)] bg-[var(--sl-preview-header-bg)] px-1.5 py-1 text-right font-mono text-[10px] text-[var(--sl-preview-muted)]">
                   {row.rowNum}
                 </td>
                 {row.cells.map((cell, cIdx) => {
@@ -106,7 +106,7 @@ export function SpreadsheetPreview({ bytes, fileName }: SpreadsheetPreviewProps)
                       style={cell.style}
                       className={`px-1 py-0.5 align-middle leading-snug ${
                         sheet.showGridLines
-                          ? "border border-[#e2e8f0]"
+                          ? "border border-[var(--sl-preview-grid-border)]"
                           : "border border-transparent"
                       } ${
                         cell.wrapText
@@ -123,7 +123,8 @@ export function SpreadsheetPreview({ bytes, fileName }: SpreadsheetPreviewProps)
                             e.preventDefault();
                             void openExternalUrl(cell.hyperlink!);
                           }}
-                          className="text-[#0969da] underline"
+                          className="text-[var(--sl-preview-link)] underline"
+                          style={{ color: cell.style.color }}
                         >
                           {cell.text}
                         </a>

@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
+import { MessageSearchError } from "./MessageSearchError";
+import { MessageSearchResults } from "./MessageSearchResults";
 import { SearchFilterChips } from "./SearchFilterChips";
-import { SearchResultCard } from "./SearchResultCard";
 import { SearchScopeTabs } from "./SearchScopeTabs";
 import { matchesFileModifiers, parseSearchQuery } from "./searchModifiers";
 import { UnifiedEntityResults } from "./UnifiedEntityResults";
@@ -104,7 +105,8 @@ export function SearchResultsView() {
 
   const loadingLocal = localReq.status === "loading";
   const loadingLive = liveReq.status === "loading";
-  const liveError = liveReq.status === "error" ? liveReq.error : null;
+  const canRefresh = !loadingLocal && !loadingLive && Boolean(query.trim());
+  const refresh = () => void runSearch(query);
 
   return (
     <main
@@ -133,8 +135,8 @@ export function SearchResultsView() {
 
           <button
             type="button"
-            disabled={loadingLocal || loadingLive || !query.trim()}
-            onClick={() => void runSearch(query)}
+            disabled={!canRefresh}
+            onClick={refresh}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1 text-xs font-medium text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
           >
             <RefreshCw className={loadingLive ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />
@@ -170,14 +172,13 @@ export function SearchResultsView() {
         )}
       </header>
 
-      {liveError && viewState.tab === "messages" && (
-        <div className="flex items-center gap-2 border-b border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-6 py-2.5 text-xs text-[var(--sl-danger-text)]">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>
-            Official Slack search unavailable ({liveError.message}). Showing local FTS5 archive
-            results.
-          </span>
-        </div>
+      {viewState.tab === "messages" && (
+        <MessageSearchError
+          local={localReq}
+          live={liveReq}
+          retryDisabled={!canRefresh}
+          onRetry={refresh}
+        />
       )}
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -191,41 +192,16 @@ export function SearchResultsView() {
             channels={matchedChannels}
             people={matchedPeople}
           />
-        ) : sortedHits.length === 0 ? (
-          loadingLocal || loadingLive ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-xs text-[var(--sl-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Searching {loadingLocal ? "local FTS5 index" : "official Slack"}...
-            </div>
-          ) : (
-            <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
-              No matching messages{scope !== "all" ? ` in ${scope}` : ""}.
-            </div>
-          )
         ) : (
-          <div className="mx-auto max-w-4xl space-y-3">
-            {sortedHits.map((hit) => {
-              const channel = channelsById.get(hit.message.channelId) ?? null;
-              return (
-                <SearchResultCard
-                  key={`${hit.message.channelId}-${hit.message.ts}`}
-                  hit={hit}
-                  tokens={tokens}
-                  channel={channel}
-                  onOpen={
-                    channel
-                      ? () =>
-                          void openSearchHit(
-                            hit.message.channelId,
-                            hit.message.ts,
-                            hit.message.threadTs,
-                          )
-                      : null
-                  }
-                />
-              );
-            })}
-          </div>
+          <MessageSearchResults
+            hits={sortedHits}
+            localStatus={localReq.status}
+            liveStatus={liveReq.status}
+            scope={scope}
+            tokens={tokens}
+            channelsById={channelsById}
+            onOpen={openSearchHit}
+          />
         )}
       </div>
     </main>

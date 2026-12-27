@@ -1,20 +1,20 @@
 import { CloudOff, RefreshCw, X } from "lucide-react";
 import { flushWorkspaceOutbox } from "@/app/useOutboxFlusher";
 import { useOutboxStore } from "@/lib/outboxStore";
+import { filterOutboxItems } from "./filterOutboxItems";
 
 interface OutboxQueueBarProps {
   workspaceId: string;
   channelId: string;
+  threadTs?: string;
 }
 
-export function OutboxQueueBar({ workspaceId, channelId }: OutboxQueueBarProps) {
+export function OutboxQueueBar({ workspaceId, channelId, threadTs }: OutboxQueueBarProps) {
   const items = useOutboxStore((s) => s.items);
   const flushing = useOutboxStore((s) => s.flushing);
   const remove = useOutboxStore((s) => s.remove);
 
-  const queued = items.filter(
-    (i) => i.workspaceId === workspaceId && i.channelId === channelId && !i.threadTs,
-  );
+  const queued = filterOutboxItems(items, workspaceId, channelId, threadTs);
   if (queued.length === 0) return null;
 
   return (

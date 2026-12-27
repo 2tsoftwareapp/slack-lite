@@ -64,12 +64,12 @@ export function WorkspaceRail() {
       : `Resource monitor (${monitorShortcut})`;
 
   return (
-    <aside className="flex h-full w-[68px] shrink-0 flex-col items-center justify-between border-r border-[var(--sl-rail-border)] bg-[var(--sl-rail-bg)] py-3 select-none">
+    <aside className="flex h-full w-[68px] shrink-0 flex-col items-center justify-between gap-2 border-r border-[var(--sl-rail-border)] bg-[var(--sl-rail-bg)] py-3 select-none">
       {/* Top: Workspaces + Primary Slack Rail Tabs */}
       <WorkspaceRailNavigation hasActiveWorkspace={Boolean(activeWorkspace)} />
 
       {/* Bottom: Resource Monitor + Create New + User Profile Avatar */}
-      <div className="flex flex-col items-center gap-2.5">
+      <div className="flex shrink-0 flex-col items-center gap-2.5">
         <button
           type="button"
           title={monitorTitle}

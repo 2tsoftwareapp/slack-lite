@@ -1,21 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  Check,
-  Clock,
-  Copy,
-  Loader2,
-  Mail,
-  MessageSquare,
-  Pencil,
-  Phone,
-  Shield,
-  X,
-} from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, MessageSquare, Pencil, Shield, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { initialsFrom } from "@/components/ui";
-import { useKeyListener } from "@/hooks/useKeyListener";
-import { KEYS } from "@/lib/keyboard";
 import { queryKeys } from "@/lib/queryClient";
 import { useRealtimeStore } from "@/lib/realtimeStore";
 import { useFullEmojiReady } from "@/lib/slackEmoji";
@@ -23,11 +10,9 @@ import { useUserProfileStore } from "@/lib/userProfileStore";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import { EditProfileModal } from "./EditProfileModal";
-import {
-  formatProfileStatus,
-  formatUserLocalTime,
-  resolveProfileDisplayName,
-} from "./userProfileUtils";
+import { UserProfileDetails } from "./UserProfileDetails";
+import { useProfileDialog } from "./useProfileDialog";
+import { resolveProfileDisplayName } from "./userProfileUtils";
 
 interface UserProfileDrawerProps {
   workspaceId: string;
@@ -53,7 +38,9 @@ export function UserProfileDrawer({
   const [editing, setEditing] = useState(false);
   const isOwnProfile = Boolean(ownUserId && ownUserId === userId);
 
-  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, enabled: !editing, handler: close });
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useProfileDialog(closeRef, close, 1);
+  const titleId = useId();
 
   const profileQuery = useQuery({
     queryKey: queryKeys.userProfile(workspaceId, userId),
@@ -71,22 +58,27 @@ export function UserProfileDrawer({
   useFullEmojiReady(Boolean(profile?.statusEmoji));
   const displayName = resolveProfileDisplayName(profile, fallbackName);
   const avatar = profile?.avatarUrl ?? fallbackAvatar;
-  const status = formatProfileStatus(profile?.statusEmoji, profile?.statusText);
-  const localTime = formatUserLocalTime(profile?.tzOffset, profile?.tz);
 
   const drawer = (
-    <div
+    <dialog
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       data-user-profile-drawer="true"
-      className="fixed inset-0 z-[115] flex justify-end bg-black/35"
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none justify-end bg-black/35 p-0 open:flex backdrop:bg-transparent"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
       <aside className="flex h-full w-80 max-w-[92vw] flex-col border-l border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] text-xs shadow-2xl">
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--sl-canvas-border)] px-4">
-          <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Profile</h2>
+          <h2 id={titleId} className="text-sm font-bold text-[var(--sl-text-primary)]">
+            Profile
+          </h2>
           <button
             type="button"
+            ref={closeRef}
             onClick={close}
             aria-label="Close profile"
             className="rounded p-1 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-hover)] hover:text-[var(--sl-text-primary)]"
@@ -152,7 +144,10 @@ export function UserProfileDrawer({
               <button
                 type="button"
                 data-profile-edit-btn="true"
-                onClick={() => setEditing(true)}
+                onClick={(event) => {
+                  event.currentTarget.focus();
+                  setEditing(true);
+                }}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-3 py-1.5 font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -187,73 +182,11 @@ export function UserProfileDrawer({
             </button>
           </div>
 
-          {profileQuery.isLoading ? (
-            <div className="flex items-center gap-2 py-2 text-[var(--sl-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading profile...
-            </div>
-          ) : (
-            <>
-              {(status || localTime) && (
-                <div className="space-y-1.5 border-t border-[var(--sl-canvas-border)] pt-4">
-                  {status && <p className="text-[var(--sl-text-primary)]">{status}</p>}
-                  {localTime && (
-                    <p className="flex items-center gap-2 text-[var(--sl-text-secondary)]">
-                      <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)]" />
-                      <span>
-                        {localTime}
-                        {profile?.tzLabel ? ` (${profile.tzLabel})` : ""}
-                      </span>
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {(profile?.email || profile?.phone) && (
-                <div className="space-y-2 border-t border-[var(--sl-canvas-border)] pt-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
-                    Contact information
-                  </p>
-                  {profile.email && (
-                    <button
-                      type="button"
-                      onClick={() => copyValue("email", profile.email!)}
-                      className="flex w-full items-center gap-2 rounded p-1 text-left text-[var(--sl-link)] hover:bg-[var(--sl-canvas-hover)]"
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)]" />
-                      <span className="truncate">{profile.email}</span>
-                    </button>
-                  )}
-                  {profile.phone && (
-                    <button
-                      type="button"
-                      onClick={() => copyValue("phone", profile.phone!)}
-                      className="flex w-full items-center gap-2 rounded p-1 text-left text-[var(--sl-link)] hover:bg-[var(--sl-canvas-hover)]"
-                    >
-                      <Phone className="h-3.5 w-3.5 shrink-0 text-[var(--sl-text-muted)]" />
-                      <span className="truncate">{profile.phone}</span>
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {profile && profile.customFields.length > 0 && (
-                <div
-                  data-profile-custom-fields="true"
-                  className="space-y-2 border-t border-[var(--sl-canvas-border)] pt-4"
-                >
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
-                    About me
-                  </p>
-                  {profile.customFields.map((field) => (
-                    <div key={field.label}>
-                      <p className="text-[11px] text-[var(--sl-text-muted)]">{field.label}</p>
-                      <p className="text-[var(--sl-text-primary)]">{field.value}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+          <UserProfileDetails
+            profile={profile}
+            loading={profileQuery.isLoading}
+            copyValue={copyValue}
+          />
         </div>
       </aside>
       {editing && (
@@ -265,7 +198,7 @@ export function UserProfileDrawer({
           onClose={() => setEditing(false)}
         />
       )}
-    </div>
+    </dialog>
   );
 
   return typeof document !== "undefined" ? createPortal(drawer, document.body) : drawer;

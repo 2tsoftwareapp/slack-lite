@@ -7,36 +7,31 @@ interface TimezoneDropdownProps {
   options: Array<{ id: string; label: string }>;
   value: string;
   onChange: (tz: string) => void;
-  onOpenChange?: (open: boolean) => void;
 }
 
 /** Custom Slack-styled searchable timezone dropdown (no native <select>). */
-export function TimezoneDropdown({
-  options,
-  value,
-  onChange,
-  onOpenChange,
-}: TimezoneDropdownProps) {
+export function TimezoneDropdown({ options, value, onChange }: TimezoneDropdownProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
-  const setOpenState = (next: boolean) => {
-    setOpen(next);
-    onOpenChange?.(next);
-  };
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useKeyListener({
     key: KEYS.ESCAPE,
     allowInInput: true,
     enabled: open,
-    handler: () => setOpenState(false),
+    priority: 3,
+    handler: () => {
+      setOpen(false);
+      triggerRef.current?.focus();
+    },
   });
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpenState(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
@@ -55,11 +50,12 @@ export function TimezoneDropdown({
     <div ref={ref} className="relative">
       <button
         type="button"
+        ref={triggerRef}
         data-edit-profile-tz-btn="true"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => {
-          setOpenState(!open);
+          setOpen(!open);
           setQuery("");
         }}
         className="flex w-full items-center justify-between gap-2 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-2.5 py-1.5 text-left text-xs text-[var(--sl-text-primary)] hover:border-[var(--sl-link)]/70 focus:border-[var(--sl-link)] focus:outline-none"
@@ -101,7 +97,7 @@ export function TimezoneDropdown({
                   data-tz-option={opt.id}
                   onClick={() => {
                     onChange(opt.id);
-                    setOpenState(false);
+                    setOpen(false);
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs ${
                     active

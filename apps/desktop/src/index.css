@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./theme/richEditor.css";
+@import "./theme/canvasEditor.css";
 
 @layer base {
   :root {
@@ -37,11 +39,12 @@
     --sl-text-muted: #8f9398;
 
     --sl-accent: #007a5a;
-    --sl-accent-hover: #148567;
+    --sl-accent-hover: #148064;
     --sl-accent-fg: #f5faf8;
     --sl-link: #1d9bd1;
     --sl-presence-online: #2bac76;
-    --sl-presence-warn: #e8a230;
+    --sl-status-warning: #e8a230;
+    --sl-presence-warn: var(--sl-status-warning);
     /* Search result kinds (derived so every theme stays consistent). */
     --sl-search-official: var(--sl-link);
     --sl-search-local: var(--sl-presence-online);
@@ -60,6 +63,24 @@
     --sl-danger-muted: #d89aaa;
     --sl-mark-bg: #f2c744;
     --sl-mark-text: #1d1c1d;
+
+    --sl-preview-bg: #1a1d21;
+    --sl-preview-text: #e8e9ea;
+    --sl-preview-muted: #a8b2be;
+    --sl-preview-header-bg: #222529;
+    --sl-preview-border: #778394;
+    --sl-preview-grid-border: #697686;
+    --sl-preview-link: #5cbce8;
+  }
+
+  /* Aubergine Light has plum navigation surfaces with light foregrounds. */
+  [data-theme="aubergine-light"]
+    :where(
+      header[class~="bg-[var(--sl-topbar-bg)]"],
+      aside[class~="bg-[var(--sl-rail-bg)]"],
+      aside[class~="bg-[var(--sl-sidebar-bg)]"]
+    ) {
+    --sl-presence-warn: #e8a230;
   }
 
   * {
@@ -116,241 +137,6 @@
   font-weight: 600;
   color: var(--sl-mark-text);
   background-color: var(--sl-mark-bg);
-}
-
-/* Official Slack-style WYSIWYG rich-text composer */
-.sl-rich-editor:empty::before {
-  content: attr(data-placeholder);
-  color: var(--sl-text-muted);
-  pointer-events: none;
-}
-
-.sl-rich-editor strong,
-.sl-rich-editor b {
-  font-weight: 700;
-  color: var(--sl-text-primary);
-}
-
-.sl-rich-editor code {
-  border-radius: 4px;
-  border: 1px solid var(--sl-badge-border);
-  background: var(--sl-badge-bg);
-  padding: 1px 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  color: var(--sl-danger-text);
-}
-
-.sl-rich-editor pre {
-  margin: 4px 0;
-  border-radius: 6px;
-  border: 1px solid var(--sl-canvas-border);
-  background: var(--sl-canvas-surface);
-  padding: 8px 10px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  white-space: pre-wrap;
-}
-
-.sl-rich-editor blockquote {
-  margin: 4px 0;
-  border-left: 2px solid color-mix(in srgb, var(--sl-text-muted) 60%, transparent);
-  padding-left: 10px;
-  color: var(--sl-text-muted);
-}
-
-.sl-rich-editor ul {
-  margin: 4px 0;
-  list-style: disc;
-  padding-left: 20px;
-}
-
-.sl-rich-editor ol {
-  margin: 4px 0;
-  list-style: decimal;
-  padding-left: 20px;
-}
-
-.sl-rich-editor a {
-  color: var(--sl-link);
-  text-decoration: underline;
-}
-
-.sl-rich-editor .sl-chip {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 4px;
-  padding: 0 5px;
-  font-weight: 500;
-  line-height: 1.35;
-  user-select: all;
-}
-
-.sl-rich-editor .sl-chip-mention,
-.sl-rich-editor .sl-chip-channel {
-  background: color-mix(in srgb, var(--sl-link) 18%, transparent);
-  color: var(--sl-link);
-}
-
-.sl-rich-editor .sl-chip-broadcast {
-  background: color-mix(in srgb, var(--sl-presence-warn) 22%, transparent);
-  color: var(--sl-presence-warn);
-  font-weight: 600;
-}
-
-.sl-rich-editor .sl-chip-slash {
-  background: color-mix(in srgb, var(--sl-link) 18%, transparent);
-  color: var(--sl-link);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 1px 6px;
-}
-
-.sl-rich-editor .sl-inline-emoji {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  vertical-align: text-bottom;
-  object-fit: contain;
-}
-
-/* Real Slack Canvas WYSIWYG TipTap ProseMirror styles */
-.sl-canvas-prosemirror {
-  color: var(--sl-text-primary);
-  font-size: 14.5px;
-  line-height: 1.75;
-}
-
-.sl-canvas-prosemirror p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  color: var(--sl-text-muted);
-  float: left;
-  height: 0;
-  pointer-events: none;
-}
-
-.sl-canvas-prosemirror h1 {
-  margin: 1.25rem 0 0.6rem;
-  padding-bottom: 0.35rem;
-  border-bottom: 1px solid var(--sl-canvas-border);
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.sl-canvas-prosemirror h2 {
-  margin: 1.15rem 0 0.45rem;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.sl-canvas-prosemirror h3 {
-  margin: 0.9rem 0 0.35rem;
-  font-size: 15.5px;
-  font-weight: 600;
-}
-
-.sl-canvas-prosemirror p {
-  margin: 0.4rem 0;
-}
-
-.sl-canvas-prosemirror a {
-  color: var(--sl-link);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.sl-canvas-prosemirror ul {
-  margin: 0.45rem 0;
-  padding-left: 1.5rem;
-  list-style: disc;
-}
-
-.sl-canvas-prosemirror ol {
-  margin: 0.45rem 0;
-  padding-left: 1.5rem;
-  list-style: decimal;
-}
-
-.sl-canvas-prosemirror ul[data-type="taskList"] {
-  padding-left: 0;
-  list-style: none;
-}
-
-.sl-canvas-prosemirror ul[data-type="taskList"] li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.sl-canvas-prosemirror ul[data-type="taskList"] li > label {
-  margin-top: 0.25rem;
-  user-select: none;
-}
-
-.sl-canvas-prosemirror ul[data-type="taskList"] input[type="checkbox"] {
-  accent-color: var(--sl-accent);
-  width: 15px;
-  height: 15px;
-  cursor: pointer;
-}
-
-.sl-canvas-prosemirror code {
-  border-radius: 4px;
-  border: 1px solid var(--sl-badge-border);
-  background: var(--sl-badge-bg);
-  padding: 1px 5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
-  color: var(--sl-danger-text);
-}
-
-.sl-canvas-prosemirror pre {
-  margin: 0.75rem 0;
-  border-radius: 8px;
-  border: 1px solid var(--sl-canvas-border);
-  background: var(--sl-canvas-surface);
-  padding: 0.85rem 1rem;
-  overflow-x: auto;
-}
-
-.sl-canvas-prosemirror pre code {
-  border: none;
-  background: transparent;
-  padding: 0;
-  color: var(--sl-text-primary);
-}
-
-.sl-canvas-prosemirror blockquote {
-  margin: 0.65rem 0;
-  border-radius: 6px;
-  background: var(--sl-canvas-surface);
-  padding: 0.5rem 1rem;
-  color: var(--sl-text-secondary);
-}
-
-.sl-canvas-prosemirror hr {
-  margin: 1.25rem 0;
-  border-color: var(--sl-canvas-border);
-}
-
-.sl-canvas-prosemirror table {
-  width: 100%;
-  margin: 0.75rem 0;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.sl-canvas-prosemirror th,
-.sl-canvas-prosemirror td {
-  border: 1px solid var(--sl-canvas-border);
-  padding: 0.45rem 0.75rem;
-  text-align: left;
-}
-
-.sl-canvas-prosemirror th {
-  background: var(--sl-canvas-surface);
-  font-weight: 600;
 }
 
 /* Accessibility: Reduce Motion & High-Contrast Mode */

@@ -34,7 +34,7 @@ export interface ThemeTokens {
   accentFg: string;
   link: string;
   presenceOnline: string;
-  presenceWarn: string;
+  statusWarning: string;
   presenceError: string;
   badgeBg: string;
   badgeBorder: string;
@@ -48,6 +48,13 @@ export interface ThemeTokens {
   dangerMuted: string;
   markBg: string;
   markText: string;
+  previewBg: string;
+  previewText: string;
+  previewMuted: string;
+  previewHeaderBg: string;
+  previewBorder: string;
+  previewGridBorder: string;
+  previewLink: string;
 }
 
 export interface ThemePreset {

@@ -21,6 +21,7 @@ import {
 } from "@/lib/slackRichText";
 import type { SuggestItem } from "./ComposerSuggestPopover";
 import type { FormatAction } from "./ComposerToolbar";
+import { createComposerDraftSave } from "./composerDraftSave";
 
 interface UseComposerEditorOptions {
   editorRef: RefObject<HTMLDivElement | null>;
@@ -51,9 +52,11 @@ export function useComposerEditor({
   );
   const [caretMatch, setCaretMatch] = useState<CaretTriggerMatch | null>(null);
 
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [draftSave] = useState(createComposerDraftSave);
   const lastLocalDraftRef = useRef(initialDraft);
   const lastChannelKeyRef = useRef<string | null>(null);
+
+  useEffect(() => draftSave.flush, [draftSave, channelId, threadTs]);
 
   useEffect(() => {
     const channelKey = `${channelId}:${threadTs ?? ""}`;
@@ -76,13 +79,6 @@ export function useComposerEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId, threadTs, initialDraft]);
 
-  useEffect(
-    () => () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    },
-    [],
-  );
-
   const refreshSelectionState = () => {
     const el = editorRef.current;
     if (!el) return;
@@ -98,13 +94,12 @@ export function useComposerEditor({
     lastLocalDraftRef.current = next;
     setDraft(next);
     refreshSelectionState();
-    if (!onDraftChange) return;
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => onDraftChange(next), 350);
+    if (onDraftChange) draftSave.schedule(() => onDraftChange(next));
   };
 
-  const resetEditor = () => {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+  const resetEditor = (expectedDraft?: string) => {
+    if (expectedDraft !== undefined && expectedDraft !== lastLocalDraftRef.current) return;
+    draftSave.cancel();
     if (editorRef.current) editorRef.current.innerHTML = "";
     lastLocalDraftRef.current = "";
     setDraft("");

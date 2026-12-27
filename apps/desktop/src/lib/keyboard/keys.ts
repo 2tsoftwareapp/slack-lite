@@ -41,6 +41,8 @@ export interface KeyBinding extends KeyCombo {
   preventDefault?: boolean;
   /** Calls event.stopPropagation() on match (defaults to false). */
   stopPropagation?: boolean;
+  /** A matching priority binding takes exclusive ownership on its listener target. Higher wins. */
+  priority?: number;
   /** Dynamically enable/disable this binding (defaults to true). */
   enabled?: boolean;
   handler: (event: KeyboardEvent) => void;

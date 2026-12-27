@@ -1,5 +1,5 @@
 import { Loader2, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import { formatShortcut, KEYS } from "@/lib/keyboard";
 import { useAppStore } from "@/stores/useAppStore";
@@ -28,6 +28,9 @@ export function TopSearchBox() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const { items, tokens, modifiers } = useSearchItems();
+  const listId = useId();
+  const expanded = open && enabled;
+  const selectedIndex = Math.min(activeIndex, Math.max(0, items.length - 1));
   const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
 
   useEffect(() => {
@@ -80,28 +83,23 @@ export function TopSearchBox() {
       {
         key: KEYS.ARROW_DOWN,
         allowInInput: true,
-        handler: () => setActiveIndex((i) => Math.min(Math.max(0, items.length - 1), i + 1)),
+        enabled: items.length > 0,
+        handler: () => setActiveIndex(Math.min(items.length - 1, selectedIndex + 1)),
       },
       {
         key: KEYS.ARROW_UP,
         allowInInput: true,
-        handler: () => setActiveIndex((i) => Math.max(0, i - 1)),
-      },
-      {
-        key: KEYS.TAB,
-        allowInInput: true,
-        handler: () => {
-          const item = items[activeIndex];
-          if (item?.type === "modifier") applyModifier(item.suggestion.insertToken);
-        },
+        enabled: items.length > 0,
+        handler: () => setActiveIndex(Math.max(0, selectedIndex - 1)),
       },
       {
         key: KEYS.ENTER,
         allowInInput: true,
-        handler: () => activate(items[activeIndex]),
+        enabled: items.length > 0 || Boolean(query.trim()),
+        handler: () => activate(items[selectedIndex]),
       },
     ],
-    { enabled: open },
+    { enabled: expanded, targetRef: inputRef },
   );
 
   return (
@@ -115,6 +113,14 @@ export function TopSearchBox() {
         <Search className="h-3.5 w-3.5 shrink-0 opacity-75" />
         <input
           ref={inputRef}
+          role="combobox"
+          aria-label={workspaceName ? `Search ${workspaceName}` : "Search workspace"}
+          aria-autocomplete="list"
+          aria-expanded={expanded}
+          aria-controls={expanded ? listId : undefined}
+          aria-activedescendant={
+            expanded && items.length ? `${listId}-${selectedIndex}` : undefined
+          }
           disabled={!enabled}
           value={query}
           onFocus={() => setSearchInlineOpen(true)}
@@ -153,13 +159,14 @@ export function TopSearchBox() {
         )}
       </div>
 
-      {open && enabled && (
+      {expanded && (
         <SearchDropdown
+          listId={listId}
           query={query}
           items={items}
           tokens={tokens}
           modifiers={modifiers}
-          activeIndex={activeIndex}
+          activeIndex={selectedIndex}
           loadingLive={loadingLive}
           channelsById={channelsById}
           onHover={setActiveIndex}

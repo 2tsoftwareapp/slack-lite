@@ -31,12 +31,10 @@ export function useEditProfileForm({
     file: File | null;
     previewUrl: string | null;
     error: string | null;
-    tzOpen: boolean;
   }>({
     file: null,
     previewUrl: null,
     error: null,
-    tzOpen: false,
   });
 
   useEffect(() => {
@@ -136,8 +134,6 @@ export function useEditProfileForm({
     tzOptions,
     previewSrc,
     avatarError: avatar.error,
-    tzOpen: avatar.tzOpen,
     handleAvatarPick,
-    setTimezoneOpen: (tzOpen: boolean) => setAvatar((p) => ({ ...p, tzOpen })),
   };
 }

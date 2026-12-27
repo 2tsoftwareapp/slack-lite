@@ -39,6 +39,7 @@ export function UserProfilePopover({
   const presence = useRealtimeStore((s) => s.presenceByUser[userId] ?? "away");
 
   const cardRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const [pos, setPos] = useState({ left: anchor.left, top: anchor.bottom + 8 });
   const [copiedId, setCopiedId] = useState(false);
 
@@ -57,6 +58,11 @@ export function UserProfilePopover({
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
   }, [close]);
+
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement) openerRef.current = focused;
+  }, []);
 
   useLayoutEffect(() => {
     const el = cardRef.current;
@@ -154,7 +160,11 @@ export function UserProfilePopover({
         <button
           type="button"
           data-profile-open-drawer="true"
-          onClick={() => openDrawer({ workspaceId, userId, fallbackName, fallbackAvatar })}
+          onClick={() => {
+            // The popover button unmounts when the drawer opens.
+            openerRef.current?.focus();
+            openDrawer({ workspaceId, userId, fallbackName, fallbackAvatar });
+          }}
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] px-2.5 py-1.5 font-medium text-[var(--sl-text-primary)] hover:bg-[var(--sl-canvas-hover)]"
         >
           <User className="h-3.5 w-3.5" />

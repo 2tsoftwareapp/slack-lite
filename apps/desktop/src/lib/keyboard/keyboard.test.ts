@@ -24,6 +24,7 @@ function makeKeyEvent(overrides: Partial<KeyboardEvent> & { key: string }): Keyb
     preventDefault: () => {
       prevented = true;
     },
+    stopPropagation: () => {},
     get defaultPrevented() {
       return prevented;
     },
@@ -148,6 +149,41 @@ describe("keyListener common utilities", () => {
 
     unsub();
     expect(listeners.get("keydown")?.size).toBe(0);
+  });
+
+  test("only the highest-priority Escape handler runs, regardless of registration order", () => {
+    const { target, dispatch } = createMockTarget();
+    const calls: string[] = [];
+    const layer = (name: string, priority?: number) =>
+      registerKeyListeners(
+        () => [
+          {
+            key: KEYS.ESCAPE,
+            priority,
+            allowInInput: true,
+            handler: () => calls.push(name),
+          },
+        ],
+        { target },
+      );
+    const closeGlobal = layer("global");
+    const closeModal = layer("modal", 2);
+    const closeDrawer = layer("drawer", 1);
+    const closeMenu = layer("menu", 3);
+    const escape = () => dispatch(makeKeyEvent({ key: KEYS.ESCAPE, target: new EventTarget() }));
+
+    escape();
+    expect(calls).toEqual(["menu"]);
+    closeMenu();
+    escape();
+    expect(calls).toEqual(["menu", "modal"]);
+    closeModal();
+    escape();
+    expect(calls).toEqual(["menu", "modal", "drawer"]);
+    closeDrawer();
+    escape();
+    expect(calls).toEqual(["menu", "modal", "drawer", "global"]);
+    closeGlobal();
   });
 
   test("formats platform-native shortcut badges", () => {

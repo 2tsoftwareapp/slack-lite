@@ -14,6 +14,7 @@ import { MessageItemContent } from "./MessageItemContent";
 import { RemindMessageModal } from "./RemindMessageModal";
 import { SystemEventBanner } from "./SystemEventBanner";
 import { classifySystemEvent } from "./systemEvent";
+import { useMessageClipboard } from "./useMessageClipboard";
 
 interface MessageItemProps {
   message: Message;
@@ -70,14 +71,11 @@ export const MessageItem = memo(function MessageItem({
       requestEditMessage(null);
     }
   }, [editRequestTs, message.ts, isOwn, onEdit, requestEditMessage]);
-  const [copied, setCopied] = useState(false);
+  const clipboard = useMessageClipboard(message);
   const [remindOpen, setRemindOpen] = useState(false);
   const [contextPoint, setContextPoint] = useState<{ x: number; y: number } | null>(null);
 
   const density = useAppStore((s) => s.messageDensity);
-  const workspaceUrl = useAppStore(
-    (s) => s.workspaces.find((w) => w.id === message.workspaceId)?.url ?? null,
-  );
   const isSaved = useAppStore((s) =>
     (s.savedByWorkspace[message.workspaceId] ?? []).some(
       (m) => m.channelId === message.channelId && m.ts === message.ts,
@@ -101,34 +99,19 @@ export const MessageItem = memo(function MessageItem({
     !hasAttachments && message.replyCount === 0 && !editing
       ? classifySystemEvent(message.text)
       : null;
-  const handleCopy = () => {
-    void navigator.clipboard?.writeText(message.text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
-  };
-
-  const handleCopyLink = () => {
-    const base = workspaceUrl?.replace(/\/$/, "") || "https://app.slack.com";
-    const pTs = message.ts.replace(".", "");
-    void navigator.clipboard?.writeText(`${base}/archives/${message.channelId}/p${pTs}`);
-  };
-
   const menuActions = {
     isOwn: Boolean(isOwn && (onEdit || onDelete)),
-    copied,
+    ...clipboard,
     saved: isSaved,
     isFollowingThread,
-    onReply: onOpenThread ? () => onOpenThread(threadRootTs) : () => {},
+    onReply: onOpenThread ? () => onOpenThread(threadRootTs) : undefined,
     onToggleFollowThread: () =>
       toggleFollowThread(message.workspaceId, message.channelId, threadRootTs, isOwn),
     onRemind: () => setRemindOpen(true),
-    onForward: onForward ? () => onForward(message) : () => {},
+    onForward: onForward ? () => onForward(message) : undefined,
     onSave: () => toggleSaveMessage(message),
     onPin: onPin ? () => onPin(message.ts) : () => {},
     onMarkUnread: onMarkUnread ? () => onMarkUnread(message.ts) : undefined,
-    onCopy: handleCopy,
-    onCopyLink: handleCopyLink,
     onEdit: () => {
       if (onEdit) setEditing(true);
     },

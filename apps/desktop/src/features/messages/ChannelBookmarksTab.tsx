@@ -10,7 +10,7 @@ interface ChannelBookmarksTabProps {
   workspaceId: string;
   channelId: string;
   bookmarks: ChannelBookmark[];
-  onBookmarksChange: (next: ChannelBookmark[]) => void;
+  onBookmarksChange: (update: (current?: ChannelBookmark[]) => ChannelBookmark[]) => void;
 }
 
 type EditorState =
@@ -55,10 +55,8 @@ export function ChannelBookmarksTab({
       return { mode: "add" as const, item: created };
     },
     onSuccess: ({ mode, item }) => {
-      onBookmarksChange(
-        mode === "edit"
-          ? bookmarks.map((b) => (b.id === item.id ? item : b))
-          : [...bookmarks, item],
+      onBookmarksChange((current = []) =>
+        mode === "edit" ? current.map((b) => (b.id === item.id ? item : b)) : [...current, item],
       );
       setEditor({ mode: "closed" });
       setError(null);
@@ -73,7 +71,7 @@ export function ChannelBookmarksTab({
     },
     onSuccess: (removedId) => {
       setError(null);
-      onBookmarksChange(bookmarks.filter((b) => b.id !== removedId));
+      onBookmarksChange((current = []) => current.filter((b) => b.id !== removedId));
     },
     onError: (err) => setError(errorMessage(err, "Could not remove bookmark")),
   });

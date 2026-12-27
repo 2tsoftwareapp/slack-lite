@@ -168,7 +168,9 @@ export function MessageComposer({
           canSchedule={Boolean(
             editor.draft.trim() && workspaceId && actions.attachments.length === 0,
           )}
-          busy={actions.uploading || (sending && actions.attachments.length > 0)}
+          busy={
+            actions.submitting || actions.uploading || (sending && actions.attachments.length > 0)
+          }
           onPickFile={() => fileInputRef.current?.click()}
           onOpenSnippet={() => setActiveModal("snippet")}
           onOpenPoll={() => setActiveModal("poll")}

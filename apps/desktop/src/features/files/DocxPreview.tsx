@@ -1,6 +1,8 @@
 import { AlertTriangle, Loader2 } from "lucide-react";
 import mammoth from "mammoth";
 import { useEffect, useState } from "react";
+import { useAppStore } from "@/stores/useAppStore";
+import { getThemePreset } from "@/theme";
 
 interface DocxPreviewProps {
   bytes: Uint8Array;
@@ -8,6 +10,7 @@ interface DocxPreviewProps {
 }
 
 export function DocxPreview({ bytes, fileName }: DocxPreviewProps) {
+  const theme = useAppStore((state) => getThemePreset(state.themeId));
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,12 +65,18 @@ export function DocxPreview({ bytes, fileName }: DocxPreviewProps) {
     );
   }
 
+  // The sandboxed document cannot inherit custom properties from the app.
+  const rootStyle = getComputedStyle(document.documentElement);
+  const previewColor = (name: string) => rootStyle.getPropertyValue(`--sl-preview-${name}`).trim();
   const styledDoc = `<!doctype html><html><head><meta charset="utf-8"><style>
-    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6;color:#1f2328;padding:32px 40px;max-width:820px;margin:0 auto;background:#fff;}
-    h1,h2,h3,h4{color:#111827;margin-top:1.25em;margin-bottom:.5em;}
+    html{color-scheme:${theme.colorScheme};background:${previewColor("bg")};color:${previewColor("text")};}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6;padding:32px 40px;max-width:820px;margin:0 auto;}
+    h1,h2,h3,h4{margin-top:1.25em;margin-bottom:.5em;}
     table{border-collapse:collapse;width:100%;margin:12px 0;}
-    th,td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;}
-    th{background:#f6f8fa;font-weight:600;}
+    th,td{border:1px solid ${previewColor("grid-border")};padding:6px 10px;text-align:left;}
+    th{background:${previewColor("header-bg")};border-color:${previewColor("border")};font-weight:600;}
+    caption{color:${previewColor("muted")};}
+    a{color:${previewColor("link")};}
     img{max-width:100%;height:auto;}
     ul,ol{padding-left:24px;}
   </style></head><body>${html}</body></html>`;
@@ -77,7 +86,7 @@ export function DocxPreview({ bytes, fileName }: DocxPreviewProps) {
       title={fileName}
       srcDoc={styledDoc}
       sandbox=""
-      className="h-full w-full border-0 bg-white"
+      className="h-full w-full border-0 bg-[var(--sl-preview-bg)]"
     />
   );
 }

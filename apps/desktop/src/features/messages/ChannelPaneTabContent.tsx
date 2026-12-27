@@ -1,3 +1,4 @@
+import { Activity, Fragment } from "react";
 import { AppHomeView } from "@/features/apps/AppHomeView";
 import { ChannelCanvasTab } from "@/features/canvas/ChannelCanvasTab";
 import type { useChannelCanvases } from "@/features/canvas/useChannelCanvases";
@@ -27,48 +28,49 @@ export function ChannelPaneTabContent({
   onSelectCanvas,
   onJumpToMessage,
 }: ChannelPaneTabContentProps) {
-  if (!workspaceId || activeTab === "messages") return null;
+  if (!workspaceId) return null;
 
-  if (activeTab === "app_home") {
-    return channel.dmUserId ? (
-      <AppHomeView
-        workspaceId={workspaceId}
-        channelId={channel.id}
-        botUserId={channel.dmUserId}
-        appName={channelLabel}
-      />
-    ) : null;
-  }
-  if (activeTab === "canvas") {
-    return (
-      <ChannelCanvasTab
-        workspaceId={workspaceId}
-        channelId={channel.id}
-        channelLabel={channelLabel}
-        canvases={canvasesQuery.data ?? []}
-        selectedCanvasId={activeCanvasId}
-        isLoading={canvasesQuery.isLoading}
-        isFetching={canvasesQuery.isFetching}
-        onSelectCanvasId={onSelectCanvas}
-        onRefresh={() => void canvasesQuery.refetch()}
-      />
-    );
-  }
-  if (activeTab === "lists") {
-    return (
-      <ChannelListsTab
-        workspaceId={workspaceId}
-        channelId={channel.id}
-        channelLabel={channelLabel}
-      />
-    );
-  }
   return (
-    <ChannelSubTabViews
-      workspaceId={workspaceId}
-      channelId={channel.id}
-      activeTab={activeTab}
-      onJumpToMessage={onJumpToMessage}
-    />
+    <Fragment key={JSON.stringify([workspaceId, channel.id])}>
+      <Activity mode={activeTab === "canvas" ? "visible" : "hidden"}>
+        <ChannelCanvasTab
+          workspaceId={workspaceId}
+          channelId={channel.id}
+          channelLabel={channelLabel}
+          canvases={canvasesQuery.data ?? []}
+          selectedCanvasId={activeCanvasId}
+          isLoading={canvasesQuery.isLoading}
+          isFetching={canvasesQuery.isFetching}
+          onSelectCanvasId={onSelectCanvas}
+          onRefresh={() => void canvasesQuery.refetch()}
+        />
+      </Activity>
+      <Activity mode={activeTab === "lists" ? "visible" : "hidden"}>
+        <ChannelListsTab
+          workspaceId={workspaceId}
+          channelId={channel.id}
+          channelLabel={channelLabel}
+        />
+      </Activity>
+      {activeTab === "app_home" && channel.dmUserId && (
+        <AppHomeView
+          workspaceId={workspaceId}
+          channelId={channel.id}
+          botUserId={channel.dmUserId}
+          appName={channelLabel}
+        />
+      )}
+      {activeTab !== "messages" &&
+        activeTab !== "app_home" &&
+        activeTab !== "canvas" &&
+        activeTab !== "lists" && (
+          <ChannelSubTabViews
+            workspaceId={workspaceId}
+            channelId={channel.id}
+            activeTab={activeTab}
+            onJumpToMessage={onJumpToMessage}
+          />
+        )}
+    </Fragment>
   );
 }

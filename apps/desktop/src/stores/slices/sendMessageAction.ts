@@ -42,14 +42,23 @@ export function createSendMessageAction(
       }
     }
 
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      await useOutboxStore.getState().enqueue({
+    const enqueue = (lastError?: string) =>
+      useOutboxStore.getState().enqueue({
         workspaceId: activeWorkspaceId,
         channelId: activeChannelId,
         threadTs: threadTs ?? null,
         text: trimmed,
+        lastError,
       });
-      return true;
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      try {
+        await enqueue();
+        return true;
+      } catch (err) {
+        set({ messageError: normalizeCommandError(err) });
+        return false;
+      }
     }
 
     const optimistic = createOptimisticMessage(
@@ -123,39 +132,36 @@ export function createSendMessageAction(
             messages: reconcileOptimisticSuccess(state.messages, tempTs, created),
           };
         }),
-      onError: (err, sendReq, meta) => {
-        const stillSending = meta.remainingInFlight > 0;
-        if (isNetworkCommandError(err)) {
-          void useOutboxStore.getState().enqueue({
-            workspaceId: activeWorkspaceId,
-            channelId: activeChannelId,
-            threadTs: threadTs ?? null,
-            text: trimmed,
-            lastError: err.message,
-          });
-          set((state) => ({
-            sendReq,
-            sendingMessage: stillSending,
-            messageError: null,
-            messages: removeOptimisticMessage(state.messages, tempTs),
-            threadMessages: removeOptimisticMessage(state.threadMessages, tempTs),
-          }));
-          return;
-        }
-        set((state) => ({
-          sendReq,
-          sendingMessage: stillSending,
-          messageError: err,
-          messages: markOptimisticFailed(state.messages, tempTs),
-          threadMessages: markOptimisticFailed(state.threadMessages, tempTs),
-        }));
-      },
+      onError: (_err, sendReq, meta) =>
+        set({ sendReq, sendingMessage: meta.remainingInFlight > 0 }),
     });
 
     if (result.ok) {
       void get().refreshMetrics();
       return true;
     }
-    return isNetworkCommandError(result.error);
+
+    let failure = result.error;
+    if (isNetworkCommandError(failure)) {
+      try {
+        await enqueue(failure?.message);
+        set((state) => ({
+          messages: removeOptimisticMessage(state.messages, tempTs),
+          threadMessages: removeOptimisticMessage(state.threadMessages, tempTs),
+        }));
+        return true;
+      } catch (err) {
+        failure = normalizeCommandError(err);
+      }
+    }
+
+    set((state) => ({
+      ...(state.activeWorkspaceId === activeWorkspaceId && state.activeChannelId === activeChannelId
+        ? { messageError: failure }
+        : {}),
+      messages: markOptimisticFailed(state.messages, tempTs),
+      threadMessages: markOptimisticFailed(state.threadMessages, tempTs),
+    }));
+    return false;
   };
 }

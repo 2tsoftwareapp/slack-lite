@@ -1,4 +1,4 @@
-import { cancelAsyncActions, idleState, runAsyncAction } from "@/lib/asyncState";
+import { cancelAsyncActions, idleState, loadingState, runAsyncAction } from "@/lib/asyncState";
 import { tauriApi } from "@/services/tauri";
 import { createJumpToDateAction, createOpenSearchHitAction } from "./searchJumpAction";
 import type { AppSliceCreator, SearchSlice } from "./types";
@@ -35,7 +35,9 @@ export const createSearchSlice: AppSliceCreator<SearchSlice> = (set, get) => {
       onSuccess: (searchLocal, searchLocalReq) => {
         if (stillCurrent(workspaceId, query)) set({ searchLocal, searchLocalReq });
       },
-      onError: (_err, searchLocalReq) => set({ searchLocalReq }),
+      onError: (_err, searchLocalReq) => {
+        if (stillCurrent(workspaceId, query)) set({ searchLocal: [], searchLocalReq });
+      },
     });
 
   const runLive = (workspaceId: string, query: string) =>
@@ -48,7 +50,9 @@ export const createSearchSlice: AppSliceCreator<SearchSlice> = (set, get) => {
       onSuccess: (searchLive, searchLiveReq) => {
         if (stillCurrent(workspaceId, query)) set({ searchLive, searchLiveReq });
       },
-      onError: (_err, searchLiveReq) => set({ searchLiveReq }),
+      onError: (_err, searchLiveReq) => {
+        if (stillCurrent(workspaceId, query)) set({ searchLive: [], searchLiveReq });
+      },
     });
 
   return {
@@ -90,24 +94,31 @@ export const createSearchSlice: AppSliceCreator<SearchSlice> = (set, get) => {
       const workspaceId = get().activeWorkspaceId;
       const query = text.trim();
       clearLiveTimer();
-      set({ searchQuery: text });
+      cancelAsyncActions(...SEARCH_KEYS);
       if (!workspaceId || !query) {
-        cancelAsyncActions(...SEARCH_KEYS);
-        set({ ...clearedResults });
+        set({ searchQuery: text, ...clearedResults });
         return;
       }
+      set({ ...clearedResults, searchQuery: text, searchLiveReq: loadingState() });
       // Local SQLite/FTS answers on every keystroke; official Slack waits for a typing pause.
       void runLocal(workspaceId, query);
-      set({ searchLive: [] });
-      liveTimer = setTimeout(() => void runLive(workspaceId, query), LIVE_DEBOUNCE_MS);
+      liveTimer = setTimeout(() => {
+        liveTimer = null;
+        if (stillCurrent(workspaceId, query)) void runLive(workspaceId, query);
+      }, LIVE_DEBOUNCE_MS);
     },
 
     runSearch: async (text) => {
       const workspaceId = get().activeWorkspaceId;
       const query = text.trim();
       clearLiveTimer();
-      set({ searchQuery: text });
-      if (!workspaceId || !query) return;
+      if (!workspaceId || !query) {
+        cancelAsyncActions(...SEARCH_KEYS);
+        set({ searchQuery: text, ...clearedResults });
+        return;
+      }
+      if (query === get().searchQuery.trim()) set({ searchQuery: text });
+      else set({ searchQuery: text, ...clearedResults });
       await Promise.all([runLocal(workspaceId, query), runLive(workspaceId, query)]);
     },
 

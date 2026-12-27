@@ -10,8 +10,8 @@ interface MessageHoverToolbarProps {
   copied: boolean;
   saved?: boolean;
   onReact: (name: string) => void;
-  onReply: () => void;
-  onForward: () => void;
+  onReply?: () => void;
+  onForward?: () => void;
   onSave?: () => void;
   onPin: () => void;
   onMarkUnread?: () => void;
@@ -52,37 +52,40 @@ export function MessageHoverToolbar({
     quickReactions.some((name) => !customEmojis?.[name] && !resolveSlackEmoji(name));
   useFullEmojiReady(needsFullEmoji);
 
+  const reactions =
+    quickReactionsEnabled && quickReactions.length > 0
+      ? quickReactions.map((name) => {
+          const customUrl = customEmojis?.[name];
+          return (
+            <button
+              key={name}
+              type="button"
+              data-quick-reaction={name}
+              aria-label={`React :${name}:`}
+              onClick={() => onReact(name)}
+              className="inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 py-1 text-xs hover:bg-[var(--sl-canvas-elevated)]"
+            >
+              {customUrl ? (
+                <img src={customUrl} alt={`:${name}:`} className="h-3.5 w-3.5 object-contain" />
+              ) : (
+                <span>{formatReactionLabel(name)}</span>
+              )}
+            </button>
+          );
+        })
+      : null;
+
   return (
     <div
       data-message-hover-toolbar="true"
-      className={`absolute -top-3.5 right-5 z-20 items-center gap-0.5 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-1 py-0.5 shadow-md ${
-        pickerOpen || moreOpen ? "flex" : "hidden group-hover:flex"
+      className={`absolute -top-3.5 right-5 z-20 flex items-center gap-0.5 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] px-1 py-0.5 shadow-md [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-[var(--sl-link)] ${
+        pickerOpen || moreOpen
+          ? ""
+          : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
       }`}
     >
-      {quickReactionsEnabled && (
-        <>
-          {quickReactions.map((name) => {
-            const customUrl = customEmojis?.[name];
-            return (
-              <button
-                key={name}
-                type="button"
-                data-quick-reaction={name}
-                title={`React :${name}:`}
-                onClick={() => onReact(name)}
-                className="inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 py-1 text-xs hover:bg-[var(--sl-canvas-elevated)]"
-              >
-                {customUrl ? (
-                  <img src={customUrl} alt={`:${name}:`} className="h-3.5 w-3.5 object-contain" />
-                ) : (
-                  <span>{formatReactionLabel(name)}</span>
-                )}
-              </button>
-            );
-          })}
-          <span className="mx-0.5 h-4 w-px bg-[var(--sl-canvas-border)]" />
-        </>
-      )}
+      {reactions}
+      {reactions && <span className="mx-0.5 h-4 w-px bg-[var(--sl-canvas-border)]" />}
 
       <div className="relative">
         <button
@@ -106,23 +109,27 @@ export function MessageHoverToolbar({
         )}
       </div>
 
-      <button
-        type="button"
-        title="Reply in thread"
-        onClick={onReply}
-        className="rounded-md p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-text-primary)]"
-      >
-        <MessageSquareText className="h-3.5 w-3.5" />
-      </button>
+      {onReply && (
+        <button
+          type="button"
+          title="Reply in thread"
+          onClick={onReply}
+          className="rounded-md p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-text-primary)]"
+        >
+          <MessageSquareText className="h-3.5 w-3.5" />
+        </button>
+      )}
 
-      <button
-        type="button"
-        title="Forward message"
-        onClick={onForward}
-        className="rounded-md p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-text-primary)]"
-      >
-        <Forward className="h-3.5 w-3.5" />
-      </button>
+      {onForward && (
+        <button
+          type="button"
+          title="Forward message"
+          onClick={onForward}
+          className="rounded-md p-1.5 text-[var(--sl-text-muted)] hover:bg-[var(--sl-canvas-elevated)] hover:text-[var(--sl-text-primary)]"
+        >
+          <Forward className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       {onSave && (
         <button
@@ -139,6 +146,7 @@ export function MessageHoverToolbar({
         ref={moreBtnRef}
         type="button"
         title="More actions"
+        aria-expanded={moreOpen}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={() => {
           setMoreOpen((v) => !v);
@@ -155,6 +163,11 @@ export function MessageHoverToolbar({
           isOwn={isOwn}
           copied={copied}
           saved={saved}
+          includeQuickActions
+          quickReactions={reactions}
+          onReply={onReply}
+          onForward={onForward}
+          onSave={onSave}
           onPin={onPin}
           onMarkUnread={onMarkUnread}
           onCopy={onCopy}

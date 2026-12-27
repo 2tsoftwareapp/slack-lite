@@ -37,7 +37,7 @@ export function useComposerSession({
 
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const resetEditorRef = useRef<() => void>(() => {});
+  const resetEditorRef = useRef<(expectedDraft: string) => void>(() => {});
 
   const actions = useComposerSubmit({
     workspaceId,
@@ -45,7 +45,7 @@ export function useComposerSession({
     threadTs,
     onSend,
     onFileUploaded,
-    onReset: () => resetEditorRef.current(),
+    onReset: (expectedDraft) => resetEditorRef.current(expectedDraft),
   });
   const attachAndFocus = (files: FileList | File[]) => {
     actions.addFiles(files);

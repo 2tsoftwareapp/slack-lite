@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { tauriApi } from "@/services/tauri";
+import { useRef, useState } from "react";
+import { normalizeCommandError, tauriApi } from "@/services/tauri";
 import { type PendingAttachment, useAttachmentQueue } from "./useAttachmentQueue";
 
 export type { PendingAttachment };
@@ -9,7 +9,7 @@ interface UseComposerSubmitOptions {
   channelId: string;
   threadTs?: string;
   onSend: (text: string) => Promise<boolean>;
-  onReset: () => void;
+  onReset: (expectedDraft: string) => void;
   onFileUploaded?: () => void;
 }
 
@@ -22,6 +22,8 @@ export function useComposerSubmit({
   onFileUploaded,
 }: UseComposerSubmitOptions) {
   const queue = useAttachmentQueue();
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const cancelUpload = () => {
@@ -30,7 +32,7 @@ export function useComposerSubmit({
   };
 
   const submit = async (draft: string) => {
-    if (queue.uploading) return;
+    if (queue.uploading || submittingRef.current) return;
     if (queue.attachments.length > 0 && workspaceId) {
       queue.cancelRef.current = false;
       queue.setUploading(true);
@@ -75,26 +77,33 @@ export function useComposerSubmit({
       if (anyUploaded) onFileUploaded?.();
       if (!failed && !queue.cancelRef.current) {
         queue.setAttachments([]);
-        onReset();
+        onReset(draft);
       } else {
         queue.setAttachments((prev) => prev.filter((a) => a.status !== "done"));
       }
       return;
     }
 
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    const isSlash = trimmed.startsWith("/");
-    if (!isSlash) onReset();
-    const ok = await onSend(draft);
-    if (isSlash && ok) onReset();
+    if (!draft.trim()) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setStatusNotice(null);
+    try {
+      if (await onSend(draft)) onReset(draft);
+      else setStatusNotice("Could not send message. Your draft is still available.");
+    } catch (error) {
+      setStatusNotice(`${normalizeCommandError(error).message} Your draft is still available.`);
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   const schedule = async (draft: string, postAtSecs: number) => {
     if (!workspaceId || !draft.trim()) return;
     try {
       await tauriApi.scheduleMessage(workspaceId, channelId, draft.trim(), postAtSecs, threadTs);
-      onReset();
+      onReset(draft);
       const when = new Date(postAtSecs * 1000).toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -128,6 +137,7 @@ export function useComposerSubmit({
     clearFiles: queue.clearFiles,
     cancelUpload,
     uploading: queue.uploading,
+    submitting,
     statusNotice,
     setStatusNotice,
     submit,

@@ -1,4 +1,5 @@
 import { type RefObject, useMemo, useRef } from "react";
+import { runAsyncAction } from "@/lib/asyncState";
 import { tokenizeQuery } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -148,6 +149,7 @@ export function MessageTimeline({
       <TypingIndicatorBar channelId={channel.id} />
 
       <MessageComposer
+        key={JSON.stringify([activeWorkspaceId, channel.id])}
         workspaceId={activeWorkspaceId}
         channelId={channel.id}
         initialDraft={drafts[channel.id] ?? ""}
@@ -158,7 +160,23 @@ export function MessageTimeline({
         }
         sending={sendingMessage}
         dndNotice={dndNotice}
-        onDraftChange={(text) => void saveDraft(channel.id, text)}
+        onDraftChange={(text) => {
+          if (useAppStore.getState().activeWorkspaceId === activeWorkspaceId) {
+            void saveDraft(channel.id, text);
+          } else if (activeWorkspaceId) {
+            // Draft cleanup can run after the store has already switched workspaces.
+            void runAsyncAction({
+              key: `sidebar:draft:${activeWorkspaceId}:${channel.id}`,
+              mode: "queue",
+              timeoutMs: 10_000,
+              task: () => tauriApi.saveDraft(activeWorkspaceId, channel.id, text),
+              onStart: () => {},
+              onSuccess: () => {},
+              onError: (error) =>
+                console.error("Could not save draft for the previous workspace", error),
+            });
+          }
+        }}
         onSend={sendMessage}
         onFileUploaded={onSync}
         attachFilesRef={attachFilesRef}

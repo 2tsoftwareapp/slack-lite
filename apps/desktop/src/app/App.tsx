@@ -12,9 +12,11 @@ import { BrowseChannelsModal } from "@/features/sidebar-views/BrowseChannelsModa
 import { NewDmModal } from "@/features/sidebar-views/NewDmModal";
 import { ThreadPanel } from "@/features/threads/ThreadPanel";
 import { WorkspaceRail } from "@/features/workspace/WorkspaceRail";
+import { useSplitViewStore } from "@/lib/splitViewStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { useAppLifecycle } from "./useAppLifecycle";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
+import { sidebarMaxWidthWithAuxiliary, useShellWidthBudget } from "./useShellWidthBudget";
 
 const SearchResultsView = lazy(() =>
   import("@/features/search/SearchResultsView").then((m) => ({ default: m.SearchResultsView })),
@@ -64,6 +66,9 @@ export function App() {
   const railView = useAppStore((s) => s.railView);
   const homeSubView = useAppStore((s) => s.homeSubView);
   const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
+  const hasThread = useAppStore((s) => Boolean(s.activeThreadTs));
+  const hasSplit = useSplitViewStore((s) => Boolean(s.splitChannelId));
+  const { conversationRowRef, auxiliaryMaxWidth, showSplit } = useShellWidthBudget(hasThread);
 
   useAppLifecycle();
   useGlobalShortcuts();
@@ -118,14 +123,32 @@ export function App() {
             <ResourceMonitorView />
           </Suspense>
         ) : (
-          <>
+          <div className="flex min-w-0 flex-1">
             <Activity mode={sidebarCollapsed ? "hidden" : "visible"}>
-              <ChannelSidebar />
+              <div
+                className="min-w-0 shrink-0 [&>aside]:max-w-full"
+                style={{
+                  maxWidth: hasThread || hasSplit ? sidebarMaxWidthWithAuxiliary : undefined,
+                }}
+              >
+                <ChannelSidebar />
+              </div>
             </Activity>
-            <Suspense fallback={sectionFallback}>{renderMainWorkspaceView()}</Suspense>
-            <SplitChannelPane />
-            <ThreadPanel />
-          </>
+            <div ref={conversationRowRef} className="flex min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 overflow-hidden">
+                <Suspense fallback={sectionFallback}>{renderMainWorkspaceView()}</Suspense>
+              </div>
+              <div
+                className="flex min-w-0 shrink-0 [&>aside]:min-w-0 [&>aside]:shrink"
+                style={{ maxWidth: auxiliaryMaxWidth }}
+              >
+                <Activity mode={showSplit ? "visible" : "hidden"}>
+                  <SplitChannelPane />
+                </Activity>
+                <ThreadPanel />
+              </div>
+            </div>
+          </div>
         )}
       </div>
 

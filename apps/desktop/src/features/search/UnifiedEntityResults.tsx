@@ -158,14 +158,15 @@ export function UnifiedEntityResults({
           >
             <button
               type="button"
-              onClick={() =>
+              onClick={(event) => {
+                event.currentTarget.focus();
                 openDrawer({
                   workspaceId,
                   userId: u.id,
                   fallbackName: name,
                   fallbackAvatar: u.avatarUrl,
-                })
-              }
+                });
+              }}
               className="flex min-w-0 flex-1 items-center gap-3 text-left"
             >
               {u.avatarUrl ? (

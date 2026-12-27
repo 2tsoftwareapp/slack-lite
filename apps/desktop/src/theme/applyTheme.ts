@@ -33,7 +33,7 @@ const TOKEN_VAR_MAP: Record<keyof ThemeTokens, string> = {
   accentFg: "--sl-accent-fg",
   link: "--sl-link",
   presenceOnline: "--sl-presence-online",
-  presenceWarn: "--sl-presence-warn",
+  statusWarning: "--sl-status-warning",
   presenceError: "--sl-presence-error",
   badgeBg: "--sl-badge-bg",
   badgeBorder: "--sl-badge-border",
@@ -47,6 +47,13 @@ const TOKEN_VAR_MAP: Record<keyof ThemeTokens, string> = {
   dangerMuted: "--sl-danger-muted",
   markBg: "--sl-mark-bg",
   markText: "--sl-mark-text",
+  previewBg: "--sl-preview-bg",
+  previewText: "--sl-preview-text",
+  previewMuted: "--sl-preview-muted",
+  previewHeaderBg: "--sl-preview-header-bg",
+  previewBorder: "--sl-preview-border",
+  previewGridBorder: "--sl-preview-grid-border",
+  previewLink: "--sl-preview-link",
 };
 
 export function loadSavedThemeId(): ThemeId {

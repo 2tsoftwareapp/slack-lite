@@ -1,12 +1,11 @@
 import { AlertTriangle, Bell, BellOff, Loader2, X } from "lucide-react";
-import { useMemo, useState } from "react";
-import { MessageComposer } from "@/features/messages/MessageComposer";
+import { useMemo } from "react";
 import { MessageItem } from "@/features/messages/MessageItem";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { tokenizeQuery } from "@/lib/searchHits";
 import { resolveThreadFollowed, useThreadFollowStore } from "@/lib/threadFollowStore";
 import { useAppStore } from "@/stores/useAppStore";
-import { ThreadBroadcastCheckbox } from "./ThreadBroadcastCheckbox";
+import { ThreadReplyComposer } from "./ThreadReplyComposer";
 
 export function ThreadPanel() {
   const {
@@ -29,7 +28,6 @@ export function ThreadPanel() {
     addReaction,
   } = useAppStore();
 
-  const [alsoSendToChannel, setAlsoSendToChannel] = useState(false);
   const { width, dragging, startResize, resetWidth } = useResizablePanel({
     storageKey: "slacklite:thread-panel-width",
     defaultWidth: 400,
@@ -55,7 +53,7 @@ export function ThreadPanel() {
   const replyCount = Math.max(0, threadMessages.length - 1);
   const highlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
 
-  if (!activeThreadTs) return null;
+  if (!activeThreadTs || !activeChannelId || !activeWorkspaceId) return null;
 
   return (
     <aside
@@ -168,34 +166,18 @@ export function ThreadPanel() {
         )}
       </div>
 
-      {activeChannelId && (
-        <div className="shrink-0 pt-1">
-          <MessageComposer
-            workspaceId={activeWorkspaceId}
-            channelId={activeChannelId}
-            threadTs={activeThreadTs}
-            compact
-            placeholder="Reply to thread..."
-            sending={sendingMessage}
-            footerPrefix={
-              <ThreadBroadcastCheckbox
-                checked={alsoSendToChannel}
-                channelName={activeConv?.name ?? activeChannelId}
-                isPrivate={isPrivate}
-                isDm={isDm}
-                onChange={setAlsoSendToChannel}
-              />
-            }
-            onSend={async (text) => {
-              const broadcast = alsoSendToChannel;
-              const ok = await sendMessage(text, activeThreadTs, broadcast);
-              if (ok && broadcast) setAlsoSendToChannel(false);
-              return ok;
-            }}
-            onFileUploaded={() => void openThread(activeThreadTs)}
-          />
-        </div>
-      )}
+      <ThreadReplyComposer
+        key={JSON.stringify([activeWorkspaceId, activeChannelId, activeThreadTs])}
+        workspaceId={activeWorkspaceId}
+        channelId={activeChannelId}
+        threadTs={activeThreadTs}
+        channelName={activeConv?.name ?? activeChannelId}
+        isPrivate={isPrivate}
+        isDm={isDm}
+        sending={sendingMessage}
+        onSend={(text, broadcast) => sendMessage(text, activeThreadTs, broadcast)}
+        onFileUploaded={() => void openThread(activeThreadTs)}
+      />
     </aside>
   );
 }

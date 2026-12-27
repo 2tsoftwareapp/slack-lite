@@ -23,7 +23,7 @@ export function parseWithSheetJsFallback(bytes: Uint8Array): StyledSheet[] {
       rowNum: idx + 1,
       cells: Array.from({ length: colCount }, (_, c) => ({
         text: r[c] == null ? "" : String(r[c]),
-        style: idx === 0 ? { fontWeight: 600, backgroundColor: "#f8fafc" } : {},
+        style: idx === 0 ? { fontWeight: 600, backgroundColor: "var(--sl-preview-header-bg)" } : {},
       })),
     }));
     return {

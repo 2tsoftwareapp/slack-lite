@@ -13,9 +13,10 @@ import {
   Pin,
   Trash2,
 } from "lucide-react";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useDismissibleLayer } from "@/hooks/useDismissibleLayer";
+import { useMessageMenuPosition } from "./useMessageMenuPosition";
 
 export interface MessageMenuActions {
   isOwn: boolean;
@@ -40,6 +41,7 @@ interface MessageContextMenuProps extends MessageMenuActions {
   anchorRef?: RefObject<HTMLElement | null>;
   point?: { x: number; y: number } | null;
   includeQuickActions?: boolean;
+  quickReactions?: ReactNode;
   onClose: () => void;
 }
 
@@ -51,6 +53,7 @@ export function MessageContextMenu({
   anchorRef,
   point,
   includeQuickActions = false,
+  quickReactions,
   isOwn,
   copied,
   saved = false,
@@ -69,48 +72,22 @@ export function MessageContextMenu({
   onClose,
 }: MessageContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; flipped: boolean }>({
-    top: point?.y ?? 0,
-    left: point?.x ?? 0,
-    flipped: false,
-  });
-
-  useDismissibleLayer(true, onClose, menuRef);
+  const pos = useMessageMenuPosition(menuRef, anchorRef, point);
+  const dismiss = () => {
+    if (menuRef.current?.contains(document.activeElement)) anchorRef?.current?.focus();
+    onClose();
+  };
+  useDismissibleLayer(true, dismiss, menuRef);
 
   useLayoutEffect(() => {
-    const el = menuRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const margin = 8;
-
-    let anchorX = point?.x ?? 0;
-    let anchorBottom = point?.y ?? 0;
-    let anchorTop = point?.y ?? 0;
-    let alignRight = false;
-
-    if (anchorRef?.current) {
-      const a = anchorRef.current.getBoundingClientRect();
-      anchorX = a.right;
-      anchorBottom = a.bottom + 4;
-      anchorTop = a.top - 4;
-      alignRight = true;
+    if (anchorRef?.current?.matches(":focus-visible")) {
+      menuRef.current?.querySelector("button")?.focus({ preventScroll: true });
     }
-
-    const leftRaw = alignRight ? anchorX - rect.width : anchorX;
-    const left = Math.max(margin, Math.min(leftRaw, vw - rect.width - margin));
-    const shouldFlip = anchorBottom + rect.height + margin > vh;
-    const top = shouldFlip
-      ? Math.max(margin, anchorTop - rect.height)
-      : Math.min(anchorBottom, vh - rect.height - margin);
-
-    setPos({ top, left, flipped: shouldFlip });
-  }, [anchorRef, point]);
+  }, [anchorRef]);
 
   const run = (fn: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation();
-    onClose();
+    dismiss();
     fn();
   };
 
@@ -124,7 +101,7 @@ export function MessageContextMenu({
       data-flipped-up={pos.flipped ? "true" : "false"}
       style={{ position: "fixed", top: pos.top, left: pos.left }}
       onContextMenu={(e) => e.preventDefault()}
-      className="z-[120] w-48 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] py-1 text-xs text-[var(--sl-text-primary)] shadow-2xl"
+      className="z-[120] w-48 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] py-1 text-xs text-[var(--sl-text-primary)] shadow-2xl [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-[var(--sl-link)]"
     >
       {includeQuickActions && onReply && (
         <button type="button" onClick={run(onReply)} className={itemCls}>
@@ -147,6 +124,7 @@ export function MessageContextMenu({
           {saved ? "Remove from Saved" : "Save for later"}
         </button>
       )}
+      {quickReactions && <div className="flex flex-wrap gap-1 px-2 py-1">{quickReactions}</div>}
       {includeQuickActions && <div className="my-1 h-px bg-[var(--sl-canvas-border)]" />}
       {onToggleFollowThread && (
         <button type="button" onClick={run(onToggleFollowThread)} className={itemCls}>

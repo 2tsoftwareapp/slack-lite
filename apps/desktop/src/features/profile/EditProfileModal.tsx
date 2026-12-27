@@ -1,12 +1,11 @@
 import { Camera, Loader2, X } from "lucide-react";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { initialsFrom } from "@/components/ui";
-import { useKeyListener } from "@/hooks/useKeyListener";
-import { KEYS } from "@/lib/keyboard";
 import type { UserProfileDetails } from "@/types";
 import { TimezoneDropdown } from "./TimezoneDropdown";
 import { useEditProfileForm } from "./useEditProfileForm";
+import { useProfileDialog } from "./useProfileDialog";
 
 interface EditProfileModalProps {
   workspaceId: string;
@@ -25,23 +24,20 @@ export function EditProfileModal({
   onClose,
 }: EditProfileModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const {
-    form,
-    saveMutation,
-    tzOptions,
-    previewSrc,
-    avatarError,
-    tzOpen,
-    handleAvatarPick,
-    setTimezoneOpen,
-  } = useEditProfileForm({ workspaceId, userId, profile, fallbackName, onClose });
-
-  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, enabled: !tzOpen, handler: onClose });
+  const nameRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useProfileDialog(nameRef, onClose, 2);
+  const titleId = useId();
+  const { form, saveMutation, tzOptions, previewSrc, avatarError, handleAvatarPick } =
+    useEditProfileForm({ workspaceId, userId, profile, fallbackName, onClose });
 
   const modal = (
-    <div
+    <dialog
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       data-edit-profile-modal="true"
-      className="fixed inset-0 z-[125] flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-center justify-center bg-black/60 p-4 open:flex backdrop:bg-transparent"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -54,7 +50,9 @@ export function EditProfileModal({
         className="w-full max-w-md rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] text-xs shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[var(--sl-canvas-border)] px-5 py-3.5">
-          <h2 className="text-sm font-bold text-[var(--sl-text-primary)]">Edit your profile</h2>
+          <h2 id={titleId} className="text-sm font-bold text-[var(--sl-text-primary)]">
+            Edit your profile
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -107,10 +105,15 @@ export function EditProfileModal({
           <form.Field name="displayName">
             {(field) => (
               <div>
-                <label className="mb-1 block font-semibold text-[var(--sl-text-primary)]">
+                <label
+                  htmlFor={`${titleId}-name`}
+                  className="mb-1 block font-semibold text-[var(--sl-text-primary)]"
+                >
                   Display name
                 </label>
                 <input
+                  ref={nameRef}
+                  id={`${titleId}-name`}
                   data-edit-profile-name="true"
                   value={field.state.value}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -128,10 +131,14 @@ export function EditProfileModal({
           <form.Field name="title">
             {(field) => (
               <div>
-                <label className="mb-1 block font-semibold text-[var(--sl-text-primary)]">
+                <label
+                  htmlFor={`${titleId}-title`}
+                  className="mb-1 block font-semibold text-[var(--sl-text-primary)]"
+                >
                   Title
                 </label>
                 <input
+                  id={`${titleId}-title`}
                   data-edit-profile-title="true"
                   value={field.state.value}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -145,10 +152,14 @@ export function EditProfileModal({
           <form.Field name="pronouns">
             {(field) => (
               <div>
-                <label className="mb-1 block font-semibold text-[var(--sl-text-primary)]">
+                <label
+                  htmlFor={`${titleId}-pronouns`}
+                  className="mb-1 block font-semibold text-[var(--sl-text-primary)]"
+                >
                   Pronouns
                 </label>
                 <input
+                  id={`${titleId}-pronouns`}
                   data-edit-profile-pronouns="true"
                   value={field.state.value}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -169,7 +180,6 @@ export function EditProfileModal({
                   options={tzOptions}
                   value={field.state.value}
                   onChange={(tz) => field.handleChange(tz)}
-                  onOpenChange={setTimezoneOpen}
                 />
               </div>
             )}
@@ -199,7 +209,7 @@ export function EditProfileModal({
           </button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 
   return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;

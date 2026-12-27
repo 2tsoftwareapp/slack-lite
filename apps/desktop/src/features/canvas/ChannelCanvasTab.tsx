@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { queryKeys } from "@/lib/queryClient";
@@ -44,41 +44,33 @@ export function ChannelCanvasTab({
     ? null
     : (canvases.find((c) => c.id === selectedCanvasId) ?? canvases[0] ?? null);
 
-  const [editor, setEditor] = useState<{
-    mode: CanvasMode;
-    title: string;
-    markdown: string;
-    savedBanner: boolean;
-    copied: boolean;
-  }>({
-    mode: isCreatingNew ? "edit" : "view",
-    title: doc?.title ?? `${channelLabel} Canvas`,
-    markdown: doc?.markdown ?? "",
+  const defaultTitle = `${channelLabel} Canvas`;
+  const emptyEditor = {
+    mode: "view" as CanvasMode,
+    title: defaultTitle,
+    markdown: "",
     savedBanner: false,
     copied: false,
-  });
+  };
+  const newCanvasEditor = {
+    ...emptyEditor,
+    mode: "edit" as const,
+    markdown: `# ${channelLabel} Notes\n\n- [ ] Add key links & milestones\n`,
+  };
+  const savedEditor = doc
+    ? { ...emptyEditor, title: doc.title, markdown: doc.markdown }
+    : emptyEditor;
+  const [editor, setEditor] = useState(isCreatingNew ? newCanvasEditor : savedEditor);
+  const revision = JSON.stringify([isCreatingNew ? "__new__" : doc?.id, doc?.updatedAt]);
+  const editorRevision = useRef(revision);
 
   useEffect(() => {
-    if (isCreatingNew) {
-      setEditor({
-        mode: "edit",
-        title: `${channelLabel} Canvas`,
-        markdown: `# ${channelLabel} Notes\n\n- [ ] Add key links & milestones\n`,
-        savedBanner: false,
-        copied: false,
-      });
-    } else if (doc) {
-      setEditor((p) => ({ ...p, mode: "view", title: doc.title, markdown: doc.markdown }));
-    } else {
-      setEditor({
-        mode: "view",
-        title: `${channelLabel} Canvas`,
-        markdown: "",
-        savedBanner: false,
-        copied: false,
-      });
-    }
-  }, [doc?.id, doc?.updatedAt, isCreatingNew, channelLabel]);
+    if (editorRevision.current === revision) return;
+    editorRevision.current = revision;
+    setEditor((previous) =>
+      isCreatingNew ? newCanvasEditor : { ...savedEditor, savedBanner: previous.savedBanner },
+    );
+  }, [revision, isCreatingNew, newCanvasEditor, savedEditor]);
 
   const saveMutation = useMutation({
     mutationFn: async (payload: { title: string; markdown: string }) => {
@@ -134,15 +126,7 @@ export function ChannelCanvasTab({
         channelLabel={channelLabel}
         isFetching={isFetching}
         onRefresh={onRefresh}
-        onCreate={() =>
-          setEditor({
-            mode: "edit",
-            title: `${channelLabel} Canvas`,
-            markdown: `# ${channelLabel} Notes\n\n- [ ] Add key links & milestones\n`,
-            savedBanner: false,
-            copied: false,
-          })
-        }
+        onCreate={() => setEditor(newCanvasEditor)}
       />
     );
   }
@@ -199,14 +183,7 @@ export function ChannelCanvasTab({
                 placeholder="Untitled canvas"
                 className="w-full border-b border-[var(--sl-canvas-border)] bg-transparent pb-2 text-[24px] font-bold tracking-tight text-[var(--sl-text-primary)] focus:border-[var(--sl-link)] focus:outline-none"
               />
-              <Suspense
-                fallback={
-                  <div className="flex h-64 items-center justify-center gap-2 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] text-xs text-[var(--sl-text-muted)]">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Loading Markdown editor…
-                  </div>
-                }
-              >
+              <Suspense fallback={<p role="status">Loading Markdown editor…</p>}>
                 <CanvasMarkdownEditor
                   key={`${doc?.id ?? "new"}-${doc?.updatedAt ?? 0}`}
                   value={editor.markdown}

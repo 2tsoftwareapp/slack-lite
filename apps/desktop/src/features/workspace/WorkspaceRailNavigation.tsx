@@ -31,8 +31,8 @@ export function WorkspaceRailNavigation({ hasActiveWorkspace }: { hasActiveWorks
   ).length;
 
   return (
-    <div className="flex flex-col items-center gap-2.5">
-      <div className="flex flex-col items-center gap-2.5">
+    <div className="flex min-h-0 w-full flex-col items-center gap-2.5">
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2.5 overflow-x-hidden overflow-y-auto py-1 [scrollbar-width:thin]">
         {workspaces.map((ws, index) => {
           const isSelected = ws.id === activeWorkspaceId && activePanel === "messages";
           const digit = index < 9 ? String(index + 1) : null;
@@ -41,9 +41,9 @@ export function WorkspaceRailNavigation({ hasActiveWorkspace }: { hasActiveWorks
             : "";
 
           return (
-            <div key={ws.id} className="relative flex items-center">
+            <div key={ws.id} className="relative flex shrink-0 items-center">
               {isSelected && (
-                <span className="absolute -left-3.5 h-5 w-1 rounded-r-full bg-[var(--sl-rail-active-ring)]" />
+                <span className="absolute -left-3 h-5 w-1 rounded-r-full bg-[var(--sl-rail-active-ring)]" />
               )}
               <button
                 type="button"
@@ -84,7 +84,7 @@ export function WorkspaceRailNavigation({ hasActiveWorkspace }: { hasActiveWorks
           title="Add or re-import workspace"
           onClick={() => setActivePanel("import")}
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-lg border border-dashed transition-colors",
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dashed transition-colors",
             activePanel === "import"
               ? "border-[var(--sl-rail-active-ring)] bg-[var(--sl-rail-item-hover)] text-[var(--sl-topbar-text)]"
               : "border-[var(--sl-sidebar-text-muted)]/40 text-[var(--sl-sidebar-text-muted)] hover:border-[var(--sl-sidebar-text)] hover:text-[var(--sl-sidebar-text)]",
@@ -96,8 +96,8 @@ export function WorkspaceRailNavigation({ hasActiveWorkspace }: { hasActiveWorks
 
       {hasActiveWorkspace && (
         <>
-          <div className="my-1 h-px w-8 bg-[var(--sl-rail-border)]" />
-          <nav className="flex flex-col items-center gap-1.5">
+          <div className="my-1 h-px w-8 shrink-0 bg-[var(--sl-rail-border)]" />
+          <nav className="flex shrink-0 flex-col items-center gap-1.5">
             {RAIL_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activePanel === "messages" && railView === tab.id;
