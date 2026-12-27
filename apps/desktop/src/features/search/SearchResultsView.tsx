@@ -4,6 +4,8 @@ import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
+import { SearchFilterChips } from "./SearchFilterChips";
+import { matchesFileModifiers, parseSearchQuery } from "./searchModifiers";
 import { SearchResultCard } from "./SearchResultCard";
 import { SearchScopeTabs } from "./SearchScopeTabs";
 import { UnifiedEntityResults } from "./UnifiedEntityResults";
@@ -28,6 +30,7 @@ export function SearchResultsView() {
   const conversations = useAppStore((s) => s.conversations);
   const setSearchOpen = useAppStore((s) => s.setSearchOpen);
   const setSearchScope = useAppStore((s) => s.setSearchScope);
+  const typeSearch = useAppStore((s) => s.typeSearch);
   const runSearch = useAppStore((s) => s.runSearch);
   const openSearchHit = useAppStore((s) => s.openSearchHit);
 
@@ -36,6 +39,7 @@ export function SearchResultsView() {
     sort: "relevant",
   });
 
+  const { modifiers, freeText } = useMemo(() => parseSearchQuery(query), [query]);
   const { hits, counts, tokens } = useSearchHits();
   const channelsById = useMemo(
     () => new Map(conversations.map((c) => [c.id, c])),
@@ -58,25 +62,34 @@ export function SearchResultsView() {
     retry: false,
   });
 
+  const users = usersQuery.data ?? [];
+  const usersById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
+
   const sortedHits = useMemo(
-    () => sortSearchHits(hits, query, tokens, viewState.sort),
-    [hits, query, tokens, viewState.sort],
+    () => sortSearchHits(hits, freeText, tokens, viewState.sort),
+    [hits, freeText, tokens, viewState.sort],
   );
   const matchedFiles = useMemo(
-    () => searchFilesUnified(filesQuery.data ?? [], query, tokens, viewState.sort, false),
-    [filesQuery.data, query, tokens, viewState.sort],
+    () =>
+      searchFilesUnified(filesQuery.data ?? [], freeText, tokens, viewState.sort, false).filter(
+        (item) => matchesFileModifiers(item, modifiers, channelsById, usersById),
+      ),
+    [filesQuery.data, freeText, tokens, viewState.sort, modifiers, channelsById, usersById],
   );
   const matchedCanvases = useMemo(
-    () => searchFilesUnified(filesQuery.data ?? [], query, tokens, viewState.sort, true),
-    [filesQuery.data, query, tokens, viewState.sort],
+    () =>
+      searchFilesUnified(filesQuery.data ?? [], freeText, tokens, viewState.sort, true).filter(
+        (item) => matchesFileModifiers(item, modifiers, channelsById, usersById),
+      ),
+    [filesQuery.data, freeText, tokens, viewState.sort, modifiers, channelsById, usersById],
   );
   const matchedChannels = useMemo(
-    () => searchChannelsUnified(conversations, query, tokens, viewState.sort),
-    [conversations, query, tokens, viewState.sort],
+    () => searchChannelsUnified(conversations, freeText, tokens, viewState.sort),
+    [conversations, freeText, tokens, viewState.sort],
   );
   const matchedPeople = useMemo(
-    () => searchPeopleUnified(usersQuery.data ?? [], query, tokens),
-    [usersQuery.data, query, tokens],
+    () => searchPeopleUnified(users, freeText, tokens),
+    [users, freeText, tokens],
   );
 
   const entityCounts: Record<SearchEntityTab, number> = {
@@ -85,6 +98,11 @@ export function SearchResultsView() {
     channels: matchedChannels.length,
     people: matchedPeople.length,
     canvases: matchedCanvases.length,
+  };
+
+  const handleQueryChange = (next: string) => {
+    if (!next.trim()) typeSearch("");
+    else void runSearch(next);
   };
 
   const loadingLocal = localReq.status === "loading";
@@ -107,7 +125,9 @@ export function SearchResultsView() {
             </button>
             <h1 className="truncate text-lg font-normal text-[var(--sl-text-secondary)]">
               Results for:{" "}
-              <strong className="font-bold text-[var(--sl-text-primary)]">{query.trim()}</strong>
+              <strong className="font-bold text-[var(--sl-text-primary)]">
+                {freeText || query.trim() || "All messages"}
+              </strong>
             </h1>
           </div>
 
@@ -128,6 +148,14 @@ export function SearchResultsView() {
           sortMode={viewState.sort}
           onTabChange={(tab) => setViewState((p) => ({ ...p, tab }))}
           onSortChange={(sort) => setViewState((p) => ({ ...p, sort }))}
+        />
+
+        <SearchFilterChips
+          query={query}
+          modifiers={modifiers}
+          conversations={conversations}
+          users={users}
+          onChangeQuery={handleQueryChange}
         />
 
         {viewState.tab === "messages" && (

@@ -7,17 +7,23 @@ import type { Conversation } from "@/types";
 import { HighlightedText } from "./HighlightedText";
 import { KIND_META } from "./searchKinds";
 import { PlaceGlyph } from "./PlaceGlyph";
+import { SearchDropdownHeader } from "./SearchDropdownHeader";
+import { ModifierGlyph } from "./SearchFilterPopover";
+import type { SearchModifier, SearchModifierKey } from "./searchModifiers";
 import type { SearchItem } from "./useSearchItems";
 
 interface SearchDropdownProps {
   query: string;
   items: SearchItem[];
   tokens: string[];
+  modifiers: SearchModifier[];
   activeIndex: number;
   loadingLive: boolean;
   channelsById: Map<string, Conversation>;
   onHover: (index: number) => void;
   onActivate: (item: SearchItem) => void;
+  onInsertModifierKey: (key: SearchModifierKey) => void;
+  onRemoveModifier: (index: number) => void;
 }
 
 function Kbd({ children }: { children: ReactNode }) {
@@ -39,21 +45,32 @@ export function SearchDropdown({
   query,
   items,
   tokens,
+  modifiers,
   activeIndex,
   loadingLive,
   channelsById,
   onHover,
   onActivate,
+  onInsertModifierKey,
+  onRemoveModifier,
 }: SearchDropdownProps) {
   const hasQuery = query.trim().length > 0;
+  const firstMod = items.findIndex((i) => i.type === "modifier");
   const firstHit = items.findIndex((i) => i.type === "hit");
   const firstPlace = items.findIndex((i) => i.type === "place");
 
   return (
     <div
+      data-search-dropdown="true"
       onMouseDown={(e) => e.preventDefault()}
       className="absolute top-full left-1/2 z-50 mt-1.5 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] shadow-2xl"
     >
+      <SearchDropdownHeader
+        modifiers={modifiers}
+        onInsertModifierKey={onInsertModifierKey}
+        onRemoveModifier={onRemoveModifier}
+      />
+
       <div className="max-h-[60vh] overflow-y-auto py-1.5">
         {!hasQuery && (
           <p className="px-4 py-1.5 text-xs text-[var(--sl-text-muted)]">Recent places</p>
@@ -65,6 +82,33 @@ export function SearchDropdown({
         {items.map((item, index) => {
           const active = index === activeIndex;
           const enter = active ? <Kbd>Enter</Kbd> : null;
+
+          if (item.type === "modifier") {
+            const { suggestion } = item;
+            return (
+              <div key={`mod-${suggestion.id}`}>
+                {index === firstMod && (
+                  <p className="px-4 pt-1.5 pb-1 text-[11px] font-semibold text-[var(--sl-text-muted)]">
+                    Search modifiers
+                  </p>
+                )}
+                <button
+                  type="button"
+                  data-modifier-suggestion={suggestion.id}
+                  className={rowClass(active)}
+                  onMouseEnter={() => onHover(index)}
+                  onClick={() => onActivate(item)}
+                >
+                  <ModifierGlyph kind={suggestion.key} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{suggestion.label}</span>
+                  <span className="shrink-0 text-xs text-[var(--sl-text-muted)]">
+                    {suggestion.description}
+                  </span>
+                  {active && <Kbd>Tab</Kbd>}
+                </button>
+              </div>
+            );
+          }
 
           if (item.type === "show") {
             return (
@@ -171,6 +215,8 @@ export function SearchDropdown({
           <Kbd>↑</Kbd>
           <Kbd>↓</Kbd>
           Select
+          <Kbd>Tab</Kbd>
+          Complete
         </span>
         <span className="flex items-center gap-3">
           {Object.entries(KIND_META).map(([kind, meta]) => (

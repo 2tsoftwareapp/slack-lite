@@ -3,6 +3,8 @@ import { Loader2, Search, X } from "lucide-react";
 import { useAppStore } from "@/stores/useAppStore";
 import { useKeyBindings } from "@/hooks/useKeyListener";
 import { KEYS, formatShortcut } from "@/lib/keyboard";
+import { appendModifierPrefix, applyModifierSuggestion } from "./modifierAutocomplete";
+import { removeModifierFromQuery, type SearchModifierKey } from "./searchModifiers";
 import { SearchDropdown } from "./SearchDropdown";
 import { useSearchItems, type SearchItem } from "./useSearchItems";
 
@@ -25,7 +27,7 @@ export function TopSearchBox() {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const { items, tokens } = useSearchItems();
+  const { items, tokens, modifiers } = useSearchItems();
   const channelsById = useMemo(
     () => new Map(conversations.map((c) => [c.id, c])),
     [conversations],
@@ -34,7 +36,6 @@ export function TopSearchBox() {
   useEffect(() => {
     if (open) {
       inputRef.current?.focus();
-      inputRef.current?.select();
     } else if (document.activeElement === inputRef.current) {
       inputRef.current?.blur();
     }
@@ -42,12 +43,29 @@ export function TopSearchBox() {
 
   useEffect(() => setActiveIndex(0), [query]);
 
+  const applyModifier = (insertToken: string) => {
+    typeSearch(applyModifierSuggestion(query, insertToken));
+    inputRef.current?.focus();
+  };
+
+  const handleInsertModifierKey = (key: SearchModifierKey) => {
+    typeSearch(appendModifierPrefix(query, key));
+    inputRef.current?.focus();
+  };
+
+  const handleRemoveModifier = (index: number) => {
+    typeSearch(removeModifierFromQuery(query, index));
+    inputRef.current?.focus();
+  };
+
   const activate = (item: SearchItem | undefined) => {
     if (!item) {
       if (query.trim()) showSearchResults();
       return;
     }
-    if (item.type === "show") {
+    if (item.type === "modifier") {
+      applyModifier(item.suggestion.insertToken);
+    } else if (item.type === "show") {
       showSearchResults();
     } else if (item.type === "place") {
       void openPlace(item.conversation.id);
@@ -71,6 +89,14 @@ export function TopSearchBox() {
         key: KEYS.ARROW_UP,
         allowInInput: true,
         handler: () => setActiveIndex((i) => Math.max(0, i - 1)),
+      },
+      {
+        key: KEYS.TAB,
+        allowInInput: true,
+        handler: () => {
+          const item = items[activeIndex];
+          if (item?.type === "modifier") applyModifier(item.suggestion.insertToken);
+        },
       },
       {
         key: KEYS.ENTER,
@@ -102,11 +128,16 @@ export function TopSearchBox() {
           }}
           placeholder={
             workspaceName
-              ? `Search ${workspaceName} (channels, messages, files, >90d archive)`
+              ? `Search ${workspaceName} (in:, from:, has:, before:, after:)`
               : "Connect a Slack workspace"
           }
           className="min-w-0 flex-1 bg-transparent placeholder-[var(--sl-topbar-text)]/70 focus:outline-none disabled:opacity-40"
         />
+        {modifiers.length > 0 && (
+          <span className="shrink-0 rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-semibold">
+            {modifiers.length} {modifiers.length === 1 ? "filter" : "filters"}
+          </span>
+        )}
         {loadingLocal || loadingLive ? (
           <Loader2 className="h-3 w-3 shrink-0 animate-spin opacity-75" />
         ) : query ? (
@@ -130,11 +161,14 @@ export function TopSearchBox() {
           query={query}
           items={items}
           tokens={tokens}
+          modifiers={modifiers}
           activeIndex={activeIndex}
           loadingLive={loadingLive}
           channelsById={channelsById}
           onHover={setActiveIndex}
           onActivate={activate}
+          onInsertModifierKey={handleInsertModifierKey}
+          onRemoveModifier={handleRemoveModifier}
         />
       )}
     </div>
