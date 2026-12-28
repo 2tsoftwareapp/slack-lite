@@ -46,6 +46,9 @@ chrono = { version = "0.4", features = ["serde"] }
 sysinfo = "0.33"
 unicode-normalization = "0.1"
 
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+dbus-secret-service = "4"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Security_Cryptography", "Win32_Foundation"] }
 

@@ -3889,6 +3889,7 @@ dependencies = [
  "base64 0.22.1",
  "cbc",
  "chrono",
+ "dbus-secret-service",
  "dirs 6.0.0",
  "futures-util",
  "hmac",
