@@ -30,7 +30,7 @@ export function ProcessTreeTable({ processes, totalRssMb }: ProcessTreeTableProp
                 <th className="pb-2 pr-3 font-medium">Process</th>
                 <th className="pb-2 pr-3 font-medium">Role</th>
                 <th className="pb-2 pr-3 text-right font-medium">PID</th>
-                <th className="pb-2 pr-3 text-right font-medium">RAM (RSS)</th>
+                <th className="pb-2 pr-3 text-right font-medium">RAM</th>
                 <th className="pb-2 pr-3 text-right font-medium">Share</th>
                 <th className="pb-2 pr-3 text-right font-medium">CPU</th>
                 <th className="pb-2 text-right font-medium">Threads</th>

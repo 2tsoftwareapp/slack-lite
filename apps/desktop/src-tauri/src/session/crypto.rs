@@ -1,9 +1,12 @@
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::collections::HashMap;
 use std::path::Path;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::sync::{OnceLock, RwLock};
 
 use aes::cipher::{block_padding::Pkcs7, BlockDecryptMut, KeyIvInit};
 use aes::Aes128;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use base64::Engine;
 use cbc::Decryptor;
 use hmac::Hmac;
@@ -21,6 +24,7 @@ type Aes128CbcDec = Decryptor<Aes128>;
 /// Chromium v24+ (Chrome 130+) prepends a 32-byte SHA-256 hash of `host_key` before encryption.
 const CHROMIUM_HOST_HASH_PREFIX_LEN: usize = 32;
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 /// In-memory cache of derived per-browser keys so we never query OS Keychain more than once
 /// per browser during an app session (fixing the 26x-per-import password prompt bug).
 fn key_cache() -> &'static RwLock<HashMap<String, Zeroizing<Vec<u8>>>> {
@@ -152,6 +156,7 @@ impl BrowserCookieKey {
     }
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn load_or_derive_key<F>(
     cache_key: &str,
     cred_store: &CredentialStore,

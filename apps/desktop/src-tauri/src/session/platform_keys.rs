@@ -3,7 +3,9 @@ use std::path::Path;
 
 use zeroize::Zeroizing;
 
-use crate::error::{AppError, AppResult};
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use crate::error::AppError;
+use crate::error::AppResult;
 use crate::models::BrowserId;
 #[cfg(not(target_os = "windows"))]
 use crate::session::browser::spec_for;
@@ -29,19 +31,33 @@ pub fn read_macos_safe_storage_password(browser_id: BrowserId) -> AppResult<Zero
 #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 pub fn read_linux_secret_service_password(browser_id: BrowserId) -> AppResult<Zeroizing<String>> {
     let spec = spec_for(browser_id);
-    let candidates = [
-        (spec.keychain_service, spec.linux_secret_app),
-        ("Chrome Safe Storage", "chrome"),
-        ("Chromium Safe Storage", "chromium"),
-    ];
-    for (service, account) in candidates {
-        if let Ok(entry) = keyring::Entry::new(service, account) {
-            if let Ok(password) = entry.get_password() {
-                return Ok(Zeroizing::new(password));
-            }
+    for application in [spec.linux_secret_app, "chrome", "chromium"] {
+        if let Some(password) = search_secret_by_application(application) {
+            return Ok(password);
         }
     }
     Ok(Zeroizing::new("peanuts".to_string()))
+}
+
+// Chromium stores its Safe Storage secret under the `application` attribute only, so
+// `keyring::Entry` (which searches by `service`/`username`) never finds it.
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+fn search_secret_by_application(application: &str) -> Option<Zeroizing<String>> {
+    use dbus_secret_service::{EncryptionType, SecretService};
+
+    let service = SecretService::connect(EncryptionType::Plain).ok()?;
+    let found = service
+        .search_items(std::collections::HashMap::from([(
+            "application",
+            application,
+        )]))
+        .ok()?;
+    let item = found.unlocked.first().or_else(|| found.locked.first())?;
+    item.unlock().ok()?;
+    let secret = Zeroizing::new(item.get_secret().ok()?);
+    std::str::from_utf8(&secret)
+        .ok()
+        .map(|password| Zeroizing::new(password.to_string()))
 }
 
 #[cfg(target_os = "windows")]

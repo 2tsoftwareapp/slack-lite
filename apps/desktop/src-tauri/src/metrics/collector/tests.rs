@@ -40,3 +40,26 @@ fn caps_history_ring_buffer_at_max_samples() {
     assert_eq!(history.front().unwrap().timestamp_ms, 20_000);
     assert_eq!(history.back().unwrap().timestamp_ms, 79_000);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn excludes_threads_from_the_process_tree() {
+    let (stop, wait) = std::sync::mpsc::channel::<()>();
+    let worker = std::thread::spawn(move || wait.recv());
+
+    let snapshot = MetricsCollector::new().sample();
+
+    let own_threads: Vec<u32> = std::fs::read_dir("/proc/self/task")
+        .unwrap()
+        .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
+        .filter(|&tid| tid != std::process::id())
+        .collect();
+    assert!(!own_threads.is_empty());
+    assert!(snapshot
+        .processes
+        .iter()
+        .all(|p| !own_threads.contains(&p.pid)));
+
+    drop(stop);
+    let _ = worker.join();
+}
