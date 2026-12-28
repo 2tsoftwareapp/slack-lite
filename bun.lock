@@ -7,7 +7,7 @@
     },
     "apps/desktop": {
       "name": "@slacklite/desktop",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@emoji-mart/data": "^1.2.1",
         "@slacklite/shared-types": "workspace:*",
@@ -54,7 +54,7 @@
     },
     "packages/shared-types": {
       "name": "@slacklite/shared-types",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "typescript": "^5.8.2",
       },
