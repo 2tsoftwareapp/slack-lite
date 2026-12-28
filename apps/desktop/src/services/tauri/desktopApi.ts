@@ -59,9 +59,9 @@ export const desktopApi = {
     safeListen<NotificationJumpTarget>("slack:notification-click", cb),
 
   onTrayAction: (
-    cb: (action: "open_status" | "dnd_1h" | "dnd_resume") => void,
+    cb: (action: "open_status" | "dnd_1h" | "dnd_resume" | "deep_link") => void,
   ): Promise<UnlistenFn> =>
-    safeListen<"open_status" | "dnd_1h" | "dnd_resume">("slack:tray-action", cb),
+    safeListen<"open_status" | "dnd_1h" | "dnd_resume" | "deep_link">("slack:tray-action", cb),
 
   onUpdateProgress: (cb: (progress: UpdateProgressEvent) => void): Promise<UnlistenFn> =>
     safeListen<UpdateProgressEvent>("slack:update-progress", cb),
