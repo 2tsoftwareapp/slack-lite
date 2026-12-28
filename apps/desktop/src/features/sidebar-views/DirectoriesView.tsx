@@ -1,7 +1,8 @@
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { BookUser, Hash, Loader2, Search, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { cn, initialsFrom } from "@/components/ui";
-import { useAsyncAction } from "@/hooks/useAsyncAction";
+import { queryKeys } from "@/lib/queryClient";
 import { normalizeText } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -12,35 +13,28 @@ export function DirectoriesView() {
   const [tab, setTab] = useState<"people" | "channels">("people");
   const [filter, setFilter] = useState("");
 
-  const usersReq = useAsyncAction({
-    key: "directories:users",
-    mode: "latest",
-    task: (wsId: string) => tauriApi.listWorkspaceUsers(wsId),
+  const usersQuery = useQuery({
+    queryKey: queryKeys.workspaceUsers(activeWorkspaceId ?? ""),
+    queryFn: activeWorkspaceId ? () => tauriApi.listWorkspaceUsers(activeWorkspaceId) : skipToken,
+    enabled: tab === "people",
   });
-
-  const channelsReq = useAsyncAction({
-    key: "directories:channels",
-    mode: "latest",
-    task: (wsId: string) => tauriApi.browseChannels(wsId),
+  const channelsQuery = useQuery({
+    queryKey: ["workspaceChannels", activeWorkspaceId],
+    queryFn: activeWorkspaceId ? () => tauriApi.browseChannels(activeWorkspaceId) : skipToken,
+    enabled: tab === "channels",
   });
-
-  useEffect(() => {
-    if (!activeWorkspaceId) return;
-    if (tab === "people") void usersReq.run(activeWorkspaceId);
-    else void channelsReq.run(activeWorkspaceId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeWorkspaceId, tab]);
+  const directoryQuery = tab === "people" ? usersQuery : channelsQuery;
 
   const q = normalizeText(filter.trim());
   const joinedIds = new Set(conversations.map((c) => c.id));
-  const people = (usersReq.data ?? []).filter((u) => {
+  const people = (usersQuery.data ?? []).filter((u) => {
     if (u.isBot) return false;
     if (!q) return true;
     return normalizeText(`${u.displayName ?? ""} ${u.realName ?? ""} ${u.username ?? ""}`).includes(
       q,
     );
   });
-  const channels = (channelsReq.data ?? []).filter(
+  const channels = (channelsQuery.data ?? []).filter(
     (c) => !q || normalizeText(`${c.name} ${c.purpose ?? ""}`).includes(q),
   );
 
@@ -93,53 +87,50 @@ export function DirectoriesView() {
       </header>
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
-        {tab === "people" ? (
-          usersReq.loading ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-xs text-[var(--sl-text-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading workspace directory...
-            </div>
-          ) : (
-            <div className="mx-auto grid max-w-4xl grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {people.slice(0, 120).map((user) => {
-                const name = user.displayName || user.realName || user.username || user.id;
-                return (
-                  <button
-                    key={user.id}
-                    type="button"
-                    onClick={() => void openDmWithUser(user.id)}
-                    className="flex items-center gap-3 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-3 text-left hover:border-[var(--sl-link)]"
-                  >
-                    {user.avatarUrl ? (
-                      <img
-                        src={user.avatarUrl}
-                        alt={name}
-                        className="h-10 w-10 shrink-0 rounded-lg object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">
-                        {initialsFrom(name)}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-[var(--sl-text-primary)]">
-                        {name}
-                      </p>
-                      {user.username && (
-                        <p className="truncate text-[11px] text-[var(--sl-text-muted)]">
-                          @{user.username}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )
-        ) : channelsReq.loading ? (
+        {directoryQuery.isLoading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-xs text-[var(--sl-text-muted)]">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading workspace channels...
+            {tab === "people" ? "Loading workspace directory..." : "Loading workspace channels..."}
+          </div>
+        ) : directoryQuery.isError && !directoryQuery.data ? (
+          <p role="alert" className="py-16 text-center text-xs text-[var(--sl-danger-text)]">
+            {directoryQuery.error.message}
+          </p>
+        ) : tab === "people" ? (
+          <div className="mx-auto grid max-w-4xl grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {people.slice(0, 120).map((user) => {
+              const name = user.displayName || user.realName || user.username || user.id;
+              return (
+                <button
+                  key={user.id}
+                  type="button"
+                  onClick={() => void openDmWithUser(user.id)}
+                  className="flex items-center gap-3 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-surface)] p-3 text-left hover:border-[var(--sl-link)]"
+                >
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={name}
+                      className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--sl-badge-bg)] text-xs font-bold text-[var(--sl-text-primary)]">
+                      {initialsFrom(name)}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-[var(--sl-text-primary)]">
+                      {name}
+                    </p>
+                    {user.username && (
+                      <p className="truncate text-[11px] text-[var(--sl-text-muted)]">
+                        @{user.username}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className="mx-auto max-w-3xl space-y-2">

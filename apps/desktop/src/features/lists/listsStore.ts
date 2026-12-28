@@ -102,3 +102,15 @@ export function groupItemsByStatus(
   }
   return grouped;
 }
+
+export function replaceListItem(
+  items: SlackListItem[],
+  id: string,
+  replacement?: SlackListItem,
+  fallbackIndex = 0,
+): SlackListItem[] {
+  const index = items.findIndex((item) => item.id === id);
+  const next = items.filter((item) => item.id !== id && item.id !== replacement?.id);
+  if (replacement) next.splice(index === -1 ? fallbackIndex : index, 0, replacement);
+  return next;
+}

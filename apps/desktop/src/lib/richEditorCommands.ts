@@ -1,217 +1,65 @@
-import type { FormatAction } from "./composerFormat";
-import {
-  type CaretTriggerMatch,
-  ensureEditorCaret,
-  getCaretTrigger,
-  getEditorRange,
-  htmlToFragmentNodes,
-  insertChipAtRange,
-  insertHtmlAtCaret,
-  insertNodesAtRange,
-  insertPlainTextAtCaret,
-} from "./richEditorRange";
-
-export {
-  type CaretTriggerMatch,
-  ensureEditorCaret,
-  getCaretTrigger,
-  htmlToFragmentNodes,
-  insertChipAtRange,
-  insertHtmlAtCaret,
-  insertNodesAtRange,
-  insertPlainTextAtCaret,
-};
-
-const HTTP_URL_RE = /^https?:\/\/[^\s<>"']+$/i;
+import { Fragment, Slice } from "@tiptap/pm/model";
+import type { Editor, JSONContent } from "@tiptap/react";
+import { detectSuggestTrigger } from "./composerSuggest";
 
 export function isHttpUrl(value: string): boolean {
   const trimmed = value.trim();
-  if (!HTTP_URL_RE.test(trimmed)) return false;
+  if (!/^https?:\/\/[^\s<>"']+$/i.test(trimmed)) return false;
   try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
+    return Boolean(new URL(trimmed).hostname);
   } catch {
     return false;
   }
 }
 
-export interface ActiveFormats {
-  bold: boolean;
-  italic: boolean;
-  strike: boolean;
-  ordered: boolean;
-  bullet: boolean;
-  code: boolean;
-  codeblock: boolean;
-  quote: boolean;
-}
-
-export const EMPTY_ACTIVE_FORMATS: ActiveFormats = {
-  bold: false,
-  italic: false,
-  strike: false,
-  ordered: false,
-  bullet: false,
-  code: false,
-  codeblock: false,
-  quote: false,
-};
-
-export function queryActiveFormats(root: HTMLElement): ActiveFormats {
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0 || !root.contains(sel.anchorNode)) {
-    return EMPTY_ACTIVE_FORMATS;
+export function pasteSlackEditorText(editor: Editor, value: string): void {
+  const text = value.replace(/\r\n?/g, "\n");
+  const { selection, tr, schema, storedMarks } = editor.state;
+  if (selection.$from.parent.type.spec.code) {
+    editor.view.dispatch(tr.insertText(text).scrollIntoView());
+    return;
   }
-  const hasAncestor = (tag: string): boolean => {
-    let cur: Node | null = sel.anchorNode;
-    while (cur && cur !== root) {
-      if (cur.nodeType === 1 && (cur as HTMLElement).tagName.toLowerCase() === tag) return true;
-      cur = cur.parentNode;
-    }
-    return false;
-  };
-  return {
-    bold: document.queryCommandState("bold"),
-    italic: document.queryCommandState("italic"),
-    strike: document.queryCommandState("strikeThrough"),
-    ordered: document.queryCommandState("insertOrderedList"),
-    bullet: document.queryCommandState("insertUnorderedList"),
-    code: hasAncestor("code"),
-    codeblock: hasAncestor("pre"),
-    quote: hasAncestor("blockquote"),
-  };
+  const marks = storedMarks ?? (selection.empty ? selection.$from.marks() : []);
+  const nodes = text
+    .split("\n")
+    .flatMap((line, index) => [
+      ...(index ? [schema.nodes.hardBreak.create()] : []),
+      ...(line ? [schema.text(line, marks)] : []),
+    ]);
+  editor.view.dispatch(
+    tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0)).scrollIntoView(),
+  );
 }
 
-export function saveEditorRange(root: HTMLElement): Range | null {
-  const range = getEditorRange(root);
-  return range ? range.cloneRange() : null;
-}
-
-export function restoreEditorRange(root: HTMLElement, saved: Range | null): Range {
-  root.focus();
-  if (saved && root.contains(saved.commonAncestorContainer)) {
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(saved);
-    return saved;
-  }
-  return ensureEditorCaret(root);
-}
-
-export function insertLinkAtRange(
-  root: HTMLElement,
-  saved: Range | null,
-  url: string,
+export function insertSlackEditorLink(
+  editor: Editor,
+  range: { from: number; to: number },
+  href: string,
   label: string,
-): void {
-  const range = restoreEditorRange(root, saved);
-  const a = document.createElement("a");
-  a.href = url;
-  a.textContent = label;
-  insertNodesAtRange(range, [a, document.createTextNode("\u200B")]);
+) {
+  if (!isHttpUrl(href) || !label) return;
+  const content: JSONContent = {
+    type: "text",
+    text: label,
+    marks: [{ type: "link", attrs: { href } }],
+  };
+  editor.chain().focus().insertContentAt(range, content).run();
 }
 
-export function wrapSelectionWithLink(root: HTMLElement, url: string, label: string): void {
-  const range = ensureEditorCaret(root);
-  const a = document.createElement("a");
-  a.href = url;
-  a.textContent = label;
-  // Zero-width space breaks out of the <a> element in WebKit without adding a visible space;
-  // stripped automatically by editorDomToSlackMrkdwn.
-  insertNodesAtRange(range, [a, document.createTextNode("\u200B")]);
-}
-
-function wrapSelectionWithTag(
-  root: HTMLElement,
-  tagName: "code" | "pre" | "blockquote",
-  fallback: string,
-): void {
-  const range = ensureEditorCaret(root);
-  const selected = range.toString();
-  const el = document.createElement(tagName);
-  el.textContent = selected || fallback;
-  const trailing =
-    tagName === "code" ? document.createTextNode("\u00A0") : document.createElement("br");
-  insertNodesAtRange(range, [el, trailing]);
-}
-
-export function applyRichFormat(root: HTMLElement, action: FormatAction): void {
-  ensureEditorCaret(root);
-  switch (action) {
-    case "bold":
-      document.execCommand("bold");
-      return;
-    case "italic":
-      document.execCommand("italic");
-      return;
-    case "strike":
-      document.execCommand("strikeThrough");
-      return;
-    case "bullet":
-      document.execCommand("insertUnorderedList");
-      return;
-    case "ordered":
-      document.execCommand("insertOrderedList");
-      return;
-    case "code":
-      wrapSelectionWithTag(root, "code", "code");
-      return;
-    case "codeblock":
-      wrapSelectionWithTag(root, "pre", "code");
-      return;
-    case "quote":
-      wrapSelectionWithTag(root, "blockquote", "quote");
-      return;
-    case "link":
-      return;
-  }
-}
-
-export function getSelectedTextInEditor(root: HTMLElement): string {
-  const range = getEditorRange(root);
-  return range ? range.toString() : "";
-}
-
-export function applySuggestionAtCaret(
-  match: CaretTriggerMatch,
-  item: {
-    label: string;
-    replacement: string;
-    emoji?: string;
-    iconUrl?: string | null;
-    isBroadcast?: boolean;
-  },
-): void {
-  const { trigger, node } = match;
-  const range = document.createRange();
-  range.setStart(node, trigger.start);
-  range.setEnd(node, Math.min(trigger.end, node.data.length));
-
-  const token = item.replacement.trim();
-  if (trigger.kind === "mention") {
-    const label = item.isBroadcast ? item.label : `@${item.label}`;
-    insertChipAtRange(range, token, label, item.isBroadcast ? "broadcast" : "mention");
-    return;
-  }
-  if (trigger.kind === "channel") {
-    insertChipAtRange(range, token, `#${item.label}`, "channel");
-    return;
-  }
-  if (trigger.kind === "slash") {
-    const cmd = token.split(/\s+/)[0] || item.label.trim().split(/\s+/)[0];
-    insertChipAtRange(range, cmd, cmd, "slash");
-    return;
-  }
-  if (trigger.kind === "emoji") {
-    if (item.emoji) {
-      insertNodesAtRange(range, [document.createTextNode(`${item.emoji} `)]);
-      return;
+export function getSlackCaretTrigger(editor: Editor | null) {
+  if (!editor?.state.selection.empty) return null;
+  const { $from } = editor.state.selection;
+  if ($from.parent.type.spec.code) return null;
+  const before = $from.parent.textBetween(0, $from.parentOffset, "", (node) =>
+    node.type.name === "hardBreak" ? "\n" : "\uFFFC",
+  );
+  const trigger = detectSuggestTrigger(before, before.length);
+  if (trigger?.kind === "slash" && $from.start() !== 1) return null;
+  return (
+    trigger && {
+      ...trigger,
+      start: $from.start() + trigger.start,
+      end: $from.start() + trigger.end,
     }
-    if (item.iconUrl) {
-      const html = `<img src="${item.iconUrl}" alt="${item.label}" data-slack-token="${token}" class="sl-inline-emoji" />`;
-      insertNodesAtRange(range, [...htmlToFragmentNodes(html), document.createTextNode("\u00A0")]);
-      return;
-    }
-  }
-  insertNodesAtRange(range, [document.createTextNode(item.replacement)]);
+  );
 }

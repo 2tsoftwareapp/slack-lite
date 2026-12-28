@@ -1,6 +1,7 @@
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ThreadBroadcastCheckbox } from "@/features/threads/ThreadBroadcastCheckbox";
+import { useThreadComposerDraft } from "@/features/threads/useThreadComposerDraft";
 import { tauriApi } from "@/services/tauri";
 import type { Message } from "@/types";
 import { MessageComposer } from "./MessageComposer";
@@ -39,6 +40,7 @@ export function SplitThreadView({
   });
   const listRef = useRef<HTMLDivElement>(null);
   const threadTs = rootMessage.threadTs || rootMessage.ts;
+  const draft = useThreadComposerDraft(workspaceId, channelId, threadTs);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,6 +147,8 @@ export function SplitThreadView({
       </div>
 
       <MessageComposer
+        {...draft}
+        threadTs={threadTs}
         workspaceId={workspaceId}
         channelId={channelId}
         compact

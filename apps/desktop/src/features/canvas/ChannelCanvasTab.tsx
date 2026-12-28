@@ -9,7 +9,7 @@ import type { CanvasDocument } from "@/types";
 import { CanvasEmptyState } from "./CanvasEmptyState";
 import { CanvasHeaderBar, type CanvasMode } from "./CanvasHeaderBar";
 import { CanvasPreview } from "./CanvasPreview";
-import { saveLocalCanvases, toggleNthCanvasTask } from "./canvasStore";
+import { replaceSavedCanvas, saveLocalCanvases, toggleNthCanvasTask } from "./canvasStore";
 
 const CanvasMarkdownEditor = lazy(() => import("./CanvasMarkdownEditor"));
 
@@ -61,7 +61,7 @@ export function ChannelCanvasTab({
     ? { ...emptyEditor, title: doc.title, markdown: doc.markdown }
     : emptyEditor;
   const [editor, setEditor] = useState(isCreatingNew ? newCanvasEditor : savedEditor);
-  const revision = JSON.stringify([isCreatingNew ? "__new__" : doc?.id, doc?.updatedAt]);
+  const revision = JSON.stringify([isCreatingNew, doc?.id, doc?.title, doc?.markdown]);
   const editorRevision = useRef(revision);
 
   useEffect(() => {
@@ -73,27 +73,23 @@ export function ChannelCanvasTab({
   }, [revision, isCreatingNew, newCanvasEditor, savedEditor]);
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: { title: string; markdown: string }) => {
-      const saved = await tauriApi.saveChannelCanvas({
-        workspaceId,
-        channelId,
-        canvasId: doc?.id ?? null,
-        title: payload.title,
-        markdown: payload.markdown,
-      });
-      const nextList = canvases.some((c) => c.id === saved.id)
-        ? canvases.map((c) => (c.id === saved.id ? saved : c))
-        : [...canvases, saved];
-      saveLocalCanvases(workspaceId, channelId, nextList);
-      return { saved, nextList };
-    },
-    onSuccess: ({ saved, nextList }) => {
-      qc.setQueryData(queryKeys.channelCanvases(workspaceId, channelId), nextList);
+    mutationFn: (payload: { canvasId: string | null; title: string; markdown: string }) =>
+      tauriApi.saveChannelCanvas({ workspaceId, channelId, ...payload }),
+    onSuccess: async (saved, { canvasId }) => {
+      const queryKey = queryKeys.channelCanvases(workspaceId, channelId);
+      await qc.cancelQueries({ queryKey });
+      const nextList = qc.setQueryData<CanvasDocument[]>(queryKey, (latest) =>
+        replaceSavedCanvas(latest ?? canvases, canvasId, saved),
+      );
+      if (nextList) saveLocalCanvases(workspaceId, channelId, nextList);
       onSelectCanvasId(saved.id);
-      setEditor((p) => ({ ...p, mode: "view", savedBanner: true }));
+      setEditor((p) => ({ ...p, mode: "view", savedBanner: saved.remoteSynced }));
       window.setTimeout(() => setEditor((p) => ({ ...p, savedBanner: false })), 2000);
     },
   });
+
+  const save = (title: string, markdown: string) =>
+    saveMutation.mutate({ canvasId: doc?.id ?? null, title, markdown });
 
   useKeyBindings([
     {
@@ -101,7 +97,7 @@ export function ChannelCanvasTab({
       mod: true,
       allowInInput: true,
       enabled: editor.mode !== "view" && !saveMutation.isPending,
-      handler: () => saveMutation.mutate({ title: editor.title, markdown: editor.markdown }),
+      handler: () => save(editor.title, editor.markdown),
     },
     {
       key: KEYS.ESCAPE,
@@ -150,9 +146,25 @@ export function ChannelCanvasTab({
         }}
         onRefresh={onRefresh}
         onChangeMode={(mode) => setEditor((p) => ({ ...p, mode }))}
-        onSave={() => saveMutation.mutate({ title: editor.title, markdown: editor.markdown })}
+        onSave={() => save(editor.title, editor.markdown)}
       />
 
+      {doc && !doc.remoteSynced && editor.mode === "view" && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 border-b border-[var(--sl-canvas-border)] px-6 py-2 text-xs text-[var(--sl-text-secondary)]"
+        >
+          Changes are saved locally and still need to sync with Slack.
+          <button
+            type="button"
+            disabled={saveMutation.isPending}
+            onClick={() => save(doc.title, doc.markdown)}
+            className="rounded border border-[var(--sl-canvas-border)] px-2 py-1 hover:bg-[var(--sl-canvas-hover)] disabled:opacity-50"
+          >
+            Retry Sync
+          </button>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto px-8 py-7">
         <div className="mx-auto max-w-3xl">
           {editor.mode === "view" ? (
@@ -168,9 +180,10 @@ export function ChannelCanvasTab({
               <CanvasPreview
                 markdown={editor.markdown}
                 onToggleTask={(taskIndex) => {
+                  if (saveMutation.isPending) return;
                   const nextMd = toggleNthCanvasTask(editor.markdown, taskIndex);
                   setEditor((p) => ({ ...p, markdown: nextMd }));
-                  saveMutation.mutate({ title: editor.title, markdown: nextMd });
+                  save(editor.title, nextMd);
                 }}
               />
             </>

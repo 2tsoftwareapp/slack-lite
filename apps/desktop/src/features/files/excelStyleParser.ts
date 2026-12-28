@@ -1,15 +1,12 @@
 import ExcelJS from "exceljs";
 import type { CSSProperties } from "react";
-import * as XLSX from "xlsx";
+import { decodeA1Cell } from "./excelCellAddress";
 import {
   extractWorkbookTheme,
   type RawExcelColor,
   resolveBorderSide,
   resolveColor,
 } from "./excelColorPalette";
-import { excelColLabel, parseWithSheetJsFallback } from "./excelSheetJsFallback";
-
-export { excelColLabel };
 
 export interface StyledCell {
   text: string;
@@ -42,7 +39,7 @@ const MAX_ROWS = 500;
 const MAX_COLS = 100;
 
 function formatCellValue(cell: ExcelJS.Cell): { text: string; hyperlink?: string } {
-  const val = cell.value;
+  const { value: val, numFmt } = cell;
   if (val == null) return { text: "" };
   if (typeof val === "object") {
     if ("richText" in val && Array.isArray(val.richText)) {
@@ -62,16 +59,20 @@ function formatCellValue(cell: ExcelJS.Cell): { text: string; hyperlink?: string
     }
     if (val instanceof Date) return { text: val.toLocaleDateString() };
   }
-  if (typeof val === "number" && cell.numFmt?.includes("%")) {
-    return { text: `${(val * 100).toFixed(cell.numFmt.includes(".") ? 1 : 0)}%` };
+  if (typeof val === "number" && numFmt?.includes("%")) {
+    return { text: `${(val * 100).toFixed(numFmt.includes(".") ? 1 : 0)}%` };
   }
   return { text: cell.text || String(val) };
 }
 
-function extractCellStyle(
-  cell: ExcelJS.Cell,
-  theme: string[],
-): { style: CSSProperties; wrapText: boolean } {
+const borderProperties = [
+  ["top", "borderTop"],
+  ["right", "borderRight"],
+  ["bottom", "borderBottom"],
+  ["left", "borderLeft"],
+] as const;
+
+function extractCellStyle(cell: ExcelJS.Cell, theme: string[]) {
   const style: CSSProperties = {};
   const { font, fill, alignment, border } = cell;
 
@@ -88,56 +89,36 @@ function extractCellStyle(
     if (fg) style.color = fg;
   }
 
-  if (fill) {
-    if (fill.type === "pattern" && fill.pattern && fill.pattern !== "none") {
-      const bg =
-        resolveColor(fill.fgColor as RawExcelColor, theme) ??
-        resolveColor(fill.bgColor as RawExcelColor, theme);
-      if (bg) style.backgroundColor = bg;
-    } else if (fill.type === "gradient" && fill.stops?.length) {
-      const bg = resolveColor(fill.stops[0].color as RawExcelColor, theme);
-      if (bg) style.backgroundColor = bg;
-    }
+  if (fill?.type === "pattern" && fill.pattern && fill.pattern !== "none") {
+    style.backgroundColor =
+      resolveColor(fill.fgColor as RawExcelColor, theme) ??
+      resolveColor(fill.bgColor as RawExcelColor, theme);
+  } else if (fill?.type === "gradient") {
+    style.backgroundColor = resolveColor(fill.stops?.[0]?.color as RawExcelColor, theme);
   }
 
-  let wrapText = false;
-  if (alignment) {
-    if (
-      alignment.horizontal === "center" ||
-      alignment.horizontal === "right" ||
-      alignment.horizontal === "left" ||
-      alignment.horizontal === "justify"
-    ) {
-      style.textAlign = alignment.horizontal;
-    }
-    if (
-      alignment.vertical === "top" ||
-      alignment.vertical === "middle" ||
-      alignment.vertical === "bottom"
-    ) {
-      style.verticalAlign = alignment.vertical;
-    }
-    if (alignment.indent && alignment.indent > 0) {
-      style.paddingLeft = `${4 + alignment.indent * 10}px`;
-    }
-    if (alignment.wrapText) {
-      wrapText = true;
-      style.whiteSpace = "pre-wrap";
-      style.overflowWrap = "anywhere";
-    }
+  const { horizontal, vertical, indent, wrapText = false } = alignment ?? {};
+  if (
+    horizontal === "center" ||
+    horizontal === "right" ||
+    horizontal === "left" ||
+    horizontal === "justify"
+  ) {
+    style.textAlign = horizontal;
+  }
+  if (vertical === "top" || vertical === "middle" || vertical === "bottom") {
+    style.verticalAlign = vertical;
+  }
+  if (indent && indent > 0) style.paddingLeft = `${4 + indent * 10}px`;
+  if (wrapText) {
+    style.whiteSpace = "pre-wrap";
+    style.overflowWrap = "anywhere";
   }
 
-  if (border) {
-    const bt = resolveBorderSide(border.top, theme);
-    const br = resolveBorderSide(border.right, theme);
-    const bb = resolveBorderSide(border.bottom, theme);
-    const bl = resolveBorderSide(border.left, theme);
-    if (bt) style.borderTop = bt;
-    if (br) style.borderRight = br;
-    if (bb) style.borderBottom = bb;
-    if (bl) style.borderLeft = bl;
+  for (const [side, property] of borderProperties) {
+    const edge = resolveBorderSide(border?.[side], theme);
+    if (edge) style[property] = edge;
   }
-
   return { style, wrapText };
 }
 
@@ -149,12 +130,10 @@ function parseMergeRanges(ws: ExcelJS.Worksheet) {
   for (const ref of merges) {
     const [startRef, endRef] = ref.split(":");
     if (!startRef || !endRef) continue;
-    const s = XLSX.utils.decode_cell(startRef);
-    const e = XLSX.utils.decode_cell(endRef);
-    const r1 = s.r + 1;
-    const c1 = s.c + 1;
-    const r2 = e.r + 1;
-    const c2 = e.c + 1;
+    const { r: startRow, c: startCol } = decodeA1Cell(startRef);
+    const { r: endRow, c: endCol } = decodeA1Cell(endRef);
+    const [r1, c1] = [startRow + 1, startCol + 1];
+    const [r2, c2] = [endRow + 1, endCol + 1];
     masterMap.set(`${r1}:${c1}`, { rowSpan: r2 - r1 + 1, colSpan: c2 - c1 + 1, r2, c2 });
     for (let r = r1; r <= r2; r += 1) {
       for (let c = c1; c <= c2; c += 1) {
@@ -186,7 +165,6 @@ async function parseWithExcelJs(bytes: Uint8Array): Promise<StyledSheet[]> {
       const w = ws.getColumn(i + 1).width ?? defaultColW;
       return Math.max(16, Math.min(720, Math.round(w * 7 + 5)));
     });
-    const totalWidth = 42 + colWidths.reduce((sum, w) => sum + w, 0);
     const { masterMap, hiddenSet } = parseMergeRanges(ws);
 
     const rows: StyledRow[] = [];
@@ -210,29 +188,23 @@ async function parseWithExcelJs(bytes: Uint8Array): Promise<StyledSheet[]> {
           if (!style.borderRight && rightEdge)
             style.borderRight = resolveBorderSide(rightEdge, theme);
         }
-        const formatted = formatCellValue(cell);
         cells.push({
-          text: formatted.text,
-          hyperlink: formatted.hyperlink,
+          ...formatCellValue(cell),
           rowSpan: span?.rowSpan,
           colSpan: span?.colSpan,
           wrapText,
           style,
         });
       }
-      const h = row.height ?? defaultRowH;
-      rows.push({
-        rowNum: r,
-        height: Math.max(6, Math.round(h * 1.33)),
-        cells,
-      });
+      const height = Math.max(6, Math.round((row.height ?? defaultRowH) * 1.33));
+      rows.push({ rowNum: r, height, cells });
     }
 
     return {
       name: ws.name,
       colCount,
       colWidths,
-      totalWidth,
+      totalWidth: colWidths.reduce((sum, w) => sum + w, 42),
       showGridLines,
       rows,
       totalRows,
@@ -246,12 +218,14 @@ export async function parseStyledWorkbook(
   fileName: string,
 ): Promise<StyledSheet[]> {
   const ext = fileName.split(".").pop()?.toLowerCase();
-  if (ext === "xlsx" || ext === "xlsm") {
+  if (ext !== "xls" && ext !== "csv" && ext !== "tsv") {
     try {
-      return await parseWithExcelJs(bytes);
+      const sheets = await parseWithExcelJs(bytes);
+      if (sheets.length || ext === "xlsx" || ext === "xlsm") return sheets;
     } catch {
-      return parseWithSheetJsFallback(bytes);
+      // Try SheetJS for workbooks ExcelJS cannot read.
     }
   }
+  const { parseWithSheetJsFallback } = await import("./excelSheetJsFallback");
   return parseWithSheetJsFallback(bytes);
 }

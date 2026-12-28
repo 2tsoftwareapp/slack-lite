@@ -1,7 +1,8 @@
 import { useForm } from "@tanstack/react-form";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Globe, Loader2, Send, X } from "lucide-react";
-import { useEffect, useState } from "react";
 import { connectInviteSchema } from "@/lib/formSchemas";
+import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import type { Conversation, SlackConnectInvite } from "@/types";
 
@@ -9,95 +10,74 @@ interface ChannelConnectSectionProps {
   channel: Conversation;
 }
 
-interface ConnectUiState {
-  invites: SlackConnectInvite[];
-  busyId: string | null;
-  status: string | null;
-  error: string | null;
-}
-
-function errMsg(err: unknown, fallback: string): string {
-  return err && typeof err === "object" && "message" in err
-    ? String((err as { message: unknown }).message)
-    : fallback;
-}
+type InviteAction =
+  | { kind: "send"; email: string; externalLimited: boolean }
+  | { kind: "accept" | "decline"; invite: SlackConnectInvite };
 
 /** Slack Connect external org banner, email invite form, and pending invite accept/decline. */
 export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
-  const [ui, setUi] = useState<ConnectUiState>({
-    invites: [],
-    busyId: null,
-    status: null,
-    error: null,
-  });
+  return (
+    <ChannelConnectForm key={JSON.stringify([channel.workspaceId, channel.id])} channel={channel} />
+  );
+}
 
+function ChannelConnectForm({ channel }: ChannelConnectSectionProps) {
+  const queryClient = useQueryClient();
+  const { workspaceId, id: channelId } = channel;
   const isChannel =
     channel.conversationType === "public_channel" || channel.conversationType === "private_channel";
 
-  useEffect(() => {
-    if (!isChannel) return;
-    let cancelled = false;
-    void tauriApi
-      .listConnectInvites(channel.workspaceId)
-      .then((list) => {
-        if (!cancelled) setUi((prev) => ({ ...prev, invites: list }));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [channel.workspaceId, channel.id, isChannel]);
+  const invitesQuery = useQuery({
+    queryKey: queryKeys.connectInvites(workspaceId),
+    queryFn: () => tauriApi.listConnectInvites(workspaceId),
+    enabled: isChannel,
+  });
+  const invites = invitesQuery.data ?? [];
+
+  const mutation = useMutation({
+    mutationFn: async (action: InviteAction) => {
+      if (action.kind === "send") {
+        await tauriApi.inviteExternalToChannel(
+          workspaceId,
+          channelId,
+          action.email,
+          action.externalLimited,
+        );
+        return `Invite sent to ${action.email}`;
+      }
+      const { id, channelName } = action.invite;
+      if (action.kind === "accept") {
+        await tauriApi.acceptConnectInvite(workspaceId, id, channelName, false);
+        return `Accepted #${channelName}`;
+      }
+      await tauriApi.declineConnectInvite(workspaceId, id);
+      return `Declined #${channelName}`;
+    },
+    onSuccess: (_, action) => {
+      const key = queryKeys.connectInvites(workspaceId);
+      if (action.kind !== "send") {
+        queryClient.setQueryData<SlackConnectInvite[]>(key, (cached) =>
+          cached?.filter((invite) => invite.id !== action.invite.id),
+        );
+      }
+      return queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
 
   const form = useForm({
     defaultValues: { email: "", externalLimited: true },
     validators: { onSubmit: connectInviteSchema },
     onSubmit: async ({ value }) => {
-      setUi((prev) => ({ ...prev, status: null, error: null }));
       try {
-        await tauriApi.inviteExternalToChannel(
-          channel.workspaceId,
-          channel.id,
-          value.email.trim(),
-          value.externalLimited,
-        );
+        await mutation.mutateAsync({ ...value, kind: "send", email: value.email.trim() });
         form.reset();
-        setUi((prev) => ({ ...prev, status: `Invite sent to ${value.email.trim()}` }));
-      } catch (err) {
-        setUi((prev) => ({ ...prev, error: errMsg(err, "Could not send Slack Connect invite") }));
+      } catch {
+        // The mutation error is rendered below the form.
       }
     },
   });
 
   if (!isChannel) return null;
-
-  const handleDecision = async (invite: SlackConnectInvite, accept: boolean) => {
-    if (ui.busyId) return;
-    setUi((prev) => ({ ...prev, busyId: invite.id, status: null, error: null }));
-    try {
-      if (accept) {
-        await tauriApi.acceptConnectInvite(
-          channel.workspaceId,
-          invite.id,
-          invite.channelName,
-          false,
-        );
-      } else {
-        await tauriApi.declineConnectInvite(channel.workspaceId, invite.id);
-      }
-      setUi((prev) => ({
-        ...prev,
-        busyId: null,
-        invites: prev.invites.filter((i) => i.id !== invite.id),
-        status: accept ? `Accepted #${invite.channelName}` : `Declined #${invite.channelName}`,
-      }));
-    } catch (err) {
-      setUi((prev) => ({
-        ...prev,
-        busyId: null,
-        error: errMsg(err, "Could not update Slack Connect invite"),
-      }));
-    }
-  };
 
   return (
     <div className="space-y-2.5 rounded-lg border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-bg)] p-3.5">
@@ -141,7 +121,7 @@ export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
                   {(isSubmitting) => (
                     <button
                       type="submit"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || mutation.isPending}
                       className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--sl-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sl-accent-fg)] disabled:opacity-50"
                     >
                       {isSubmitting ? (
@@ -164,15 +144,26 @@ export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
         </form.Field>
       </form>
 
-      {ui.status && <p className="text-[11px] text-[var(--sl-presence-online)]">{ui.status}</p>}
-      {ui.error && <p className="text-[11px] text-[var(--sl-danger-text)]">{ui.error}</p>}
+      {mutation.data && (
+        <p className="text-[11px] text-[var(--sl-presence-online)]">{mutation.data}</p>
+      )}
+      {mutation.isError && (
+        <p role="alert" className="text-[11px] text-[var(--sl-danger-text)]">
+          {mutation.error.message}
+        </p>
+      )}
+      {invitesQuery.isError && (
+        <p role="alert" className="text-[11px] text-[var(--sl-danger-text)]">
+          Could not load Slack Connect invites. {invitesQuery.error.message}
+        </p>
+      )}
 
-      {ui.invites.length > 0 && (
+      {invites.length > 0 && (
         <div className="space-y-1.5 border-t border-[var(--sl-canvas-border)] pt-2">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--sl-text-muted)]">
-            Pending invites ({ui.invites.length})
+            Pending invites ({invites.length})
           </p>
-          {ui.invites.map((inv) => (
+          {invites.map((inv) => (
             <div
               key={inv.id}
               className="flex items-center justify-between gap-2 rounded bg-[var(--sl-canvas-surface)] px-2 py-1.5"
@@ -190,8 +181,8 @@ export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
                   <button
                     type="button"
                     title="Accept invite"
-                    disabled={ui.busyId !== null}
-                    onClick={() => void handleDecision(inv, true)}
+                    disabled={mutation.isPending}
+                    onClick={() => mutation.mutate({ kind: "accept", invite: inv })}
                     className="rounded bg-[var(--sl-presence-online)]/15 p-1 text-[var(--sl-presence-online)] hover:bg-[var(--sl-presence-online)]/25 disabled:opacity-50"
                   >
                     <Check className="h-3 w-3" />
@@ -199,8 +190,8 @@ export function ChannelConnectSection({ channel }: ChannelConnectSectionProps) {
                   <button
                     type="button"
                     title="Decline invite"
-                    disabled={ui.busyId !== null}
-                    onClick={() => void handleDecision(inv, false)}
+                    disabled={mutation.isPending}
+                    onClick={() => mutation.mutate({ kind: "decline", invite: inv })}
                     className="rounded bg-[var(--sl-danger-bg)] p-1 text-[var(--sl-danger-text)] disabled:opacity-50"
                   >
                     <X className="h-3 w-3" />

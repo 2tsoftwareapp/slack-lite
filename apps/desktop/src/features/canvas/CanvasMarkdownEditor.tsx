@@ -3,7 +3,7 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { Markdown } from "@tiptap/markdown";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
@@ -65,7 +65,26 @@ export default function CanvasMarkdownEditor({ value, onChange }: CanvasMarkdown
     },
   });
 
-  if (!editor || editor.isDestroyed) return null;
+  const active = useEditorState({
+    editor,
+    selector: ({ editor: current }) => ({
+      headings: [1, 2, 3].map((level) => current?.isActive("heading", { level }) ?? false),
+      formats: [
+        "bold",
+        "italic",
+        "strike",
+        "code",
+        "link",
+        "bulletList",
+        "orderedList",
+        "taskList",
+        "blockquote",
+        "codeBlock",
+        "table",
+      ].filter((type) => current?.isActive(type)),
+    }),
+  });
+  if (!editor || editor.isDestroyed || !active) return null;
 
   const setLink = () => {
     const prev = (editor.getAttributes("link").href as string | undefined) ?? "";
@@ -104,82 +123,87 @@ export default function CanvasMarkdownEditor({ value, onChange }: CanvasMarkdown
 
       <div className="sticky bottom-4 z-10 mx-auto mt-4 flex flex-wrap items-center gap-0.5 rounded-xl border border-[var(--sl-canvas-border)] bg-[var(--sl-canvas-elevated)] px-2 py-1.5 shadow-lg">
         {btn(
-          editor.isActive("heading", { level: 1 }),
+          active.headings[0],
           "Heading 1",
           () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
           <Heading1 className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("heading", { level: 2 }),
+          active.headings[1],
           "Heading 2",
           () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
           <Heading2 className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("heading", { level: 3 }),
+          active.headings[2],
           "Heading 3",
           () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
           <Heading3 className="h-4 w-4" />,
         )}
         <span className="mx-1 h-4 w-px bg-[var(--sl-canvas-border)]" />
         {btn(
-          editor.isActive("bold"),
+          active.formats.includes("bold"),
           "Bold",
           () => editor.chain().focus().toggleBold().run(),
           <Bold className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("italic"),
+          active.formats.includes("italic"),
           "Italic",
           () => editor.chain().focus().toggleItalic().run(),
           <Italic className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("strike"),
+          active.formats.includes("strike"),
           "Strikethrough",
           () => editor.chain().focus().toggleStrike().run(),
           <Strikethrough className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("code"),
+          active.formats.includes("code"),
           "Inline code",
           () => editor.chain().focus().toggleCode().run(),
           <Code className="h-4 w-4" />,
         )}
-        {btn(editor.isActive("link"), "Insert link", setLink, <Link2 className="h-4 w-4" />)}
+        {btn(
+          active.formats.includes("link"),
+          "Insert link",
+          setLink,
+          <Link2 className="h-4 w-4" />,
+        )}
         <span className="mx-1 h-4 w-px bg-[var(--sl-canvas-border)]" />
         {btn(
-          editor.isActive("bulletList"),
+          active.formats.includes("bulletList"),
           "Bulleted list",
           () => editor.chain().focus().toggleBulletList().run(),
           <List className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("orderedList"),
+          active.formats.includes("orderedList"),
           "Numbered list",
           () => editor.chain().focus().toggleOrderedList().run(),
           <ListOrdered className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("taskList"),
+          active.formats.includes("taskList"),
           "Checklist",
           () => editor.chain().focus().toggleTaskList().run(),
           <CheckSquare className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("blockquote"),
+          active.formats.includes("blockquote"),
           "Quote",
           () => editor.chain().focus().toggleBlockquote().run(),
           <Quote className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("codeBlock"),
+          active.formats.includes("codeBlock"),
           "Code block",
           () => editor.chain().focus().toggleCodeBlock().run(),
           <FileCode2 className="h-4 w-4" />,
         )}
         {btn(
-          editor.isActive("table"),
+          active.formats.includes("table"),
           "Insert table",
           () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
           <Table2 className="h-4 w-4" />,

@@ -26,7 +26,6 @@ export function WorkflowsModal({
 }: WorkflowsModalProps) {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
   useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: onClose });
@@ -53,7 +52,6 @@ export function WorkflowsModal({
     mutationFn: (wf: WorkflowShortcut) =>
       tauriApi.triggerWorkflowShortcut(workspaceId, channelId, wf.id, wf.triggerUrl),
     onSuccess: (res) => {
-      setStatusMsg(res.message);
       if (res.openedUrl) void openExternalUrl(res.openedUrl);
     },
   });
@@ -130,13 +128,22 @@ export function WorkflowsModal({
             />
           )}
 
-          {statusMsg && (
+          {triggerMutation.isError && (
+            <p
+              role="alert"
+              className="rounded-md border border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3 py-2 text-xs text-[var(--sl-danger-text)]"
+            >
+              Could not run the workflow. {triggerMutation.error.message}
+            </p>
+          )}
+
+          {triggerMutation.data && (
             <div
               data-workflow-status="true"
               className="flex items-center gap-2 rounded-md border border-[var(--sl-presence-online)]/40 bg-[var(--sl-canvas-surface)] px-3 py-2 text-xs text-[var(--sl-presence-online)]"
             >
               <Check className="h-3.5 w-3.5 shrink-0" />
-              <span>{statusMsg}</span>
+              <span>{triggerMutation.data.message}</span>
             </div>
           )}
 

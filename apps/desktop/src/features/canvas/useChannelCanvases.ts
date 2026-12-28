@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryClient";
 import { tauriApi } from "@/services/tauri";
 import type { CanvasDocument } from "@/types";
@@ -6,33 +6,28 @@ import { loadLocalCanvases, mergeCanvases, saveLocalCanvases } from "./canvasSto
 
 /** Loads all canvases (including custom named Slack canvas tabs) for a conversation. */
 export function useChannelCanvases(workspaceId: string | null, channelId: string | null) {
+  const qc = useQueryClient();
+  const queryKey = queryKeys.channelCanvases(workspaceId ?? "", channelId ?? "");
   return useQuery<CanvasDocument[]>({
-    queryKey: queryKeys.channelCanvases(workspaceId ?? "", channelId ?? ""),
+    queryKey,
     enabled: Boolean(workspaceId && channelId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!workspaceId || !channelId) return [];
-      const local = loadLocalCanvases(workspaceId, channelId);
+      let remote: CanvasDocument[] = [];
       try {
-        const remote = await tauriApi.listChannelCanvases(workspaceId, channelId);
-        if (Array.isArray(remote) && remote.length > 0) {
-          const merged = mergeCanvases(remote, local);
-          saveLocalCanvases(workspaceId, channelId, merged);
-          return merged;
-        }
+        remote = await tauriApi.listChannelCanvases(workspaceId, channelId);
       } catch {
-        // Fallback to single-canvas command if list command is unavailable.
-        try {
-          const single = await tauriApi.getChannelCanvas(workspaceId, channelId);
-          if (single) {
-            const merged = mergeCanvases([single], local);
-            saveLocalCanvases(workspaceId, channelId, merged);
-            return merged;
-          }
-        } catch {
-          // Ignore and return local cache.
-        }
+        // Older builds may only support the single-canvas command.
+        signal.throwIfAborted();
+        const single = await tauriApi.getChannelCanvas(workspaceId, channelId).catch(() => null);
+        if (single) remote = [single];
       }
-      return local;
+      signal.throwIfAborted();
+      const local =
+        qc.getQueryData<CanvasDocument[]>(queryKey) ?? loadLocalCanvases(workspaceId, channelId);
+      const merged = mergeCanvases(remote, local);
+      saveLocalCanvases(workspaceId, channelId, merged);
+      return merged;
     },
     staleTime: 60_000,
     retry: false,

@@ -1,7 +1,5 @@
 import { type ChangeEvent, type DragEvent, type RefObject, useRef, useState } from "react";
 import { parseGiphyCommand } from "@/lib/gifSearch";
-import { findLastEditableMessageTs } from "@/lib/keyboard/powerShortcuts";
-import { editorDomToSlackMrkdwn } from "@/lib/slackRichText";
 import { useAppStore } from "@/stores/useAppStore";
 import { useComposerEditor } from "./useComposerEditor";
 import { useComposerKeyBindings } from "./useComposerKeyBindings";
@@ -11,22 +9,26 @@ import { useComposerSuggestions } from "./useComposerSuggestions";
 export interface ComposerSessionOptions {
   workspaceId?: string | null;
   channelId: string;
+  placeholder: string;
   threadTs?: string;
   initialDraft?: string;
   onDraftChange?: (text: string) => void;
   onSend: (text: string) => Promise<boolean>;
   onFileUploaded?: () => void;
+  onEditLastMessage?: () => boolean;
   attachFilesRef?: RefObject<((files: File[]) => void) | null>;
 }
 
 export function useComposerSession({
   workspaceId = null,
   channelId,
+  placeholder,
   threadTs,
   initialDraft = "",
   onDraftChange,
   onSend,
   onFileUploaded,
+  onEditLastMessage,
   attachFilesRef,
 }: ComposerSessionOptions) {
   const [dragging, setDragging] = useState(false);
@@ -35,7 +37,6 @@ export function useComposerSession({
   );
   const [giphyQuery, setGiphyQuery] = useState<string | null>(null);
 
-  const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resetEditorRef = useRef<(expectedDraft: string) => void>(() => {});
 
@@ -47,32 +48,26 @@ export function useComposerSession({
     onFileUploaded,
     onReset: (expectedDraft) => resetEditorRef.current(expectedDraft),
   });
-  const attachAndFocus = (files: FileList | File[]) => {
-    actions.addFiles(files);
-    requestAnimationFrame(() => editorRef.current?.focus());
-  };
-  if (attachFilesRef) attachFilesRef.current = attachAndFocus;
-
   const customEmojis = useAppStore((s) =>
     workspaceId ? (s.customEmojisByWorkspace[workspaceId] ?? null) : null,
   );
   const enterBehavior = useAppStore((s) => s.composerEnterBehavior);
   const editor = useComposerEditor({
-    editorRef,
-    channelId,
-    threadTs,
+    placeholder,
     initialDraft,
     customEmojis,
     onDraftChange,
-    onChannelSwitch: () => {
-      actions.clearFiles();
-      actions.setStatusNotice(null);
-    },
     onFilePasted: (file) => actions.addFiles([file]),
   });
   resetEditorRef.current = editor.resetEditor;
 
-  const activeSuggest = useComposerSuggestions(workspaceId, editor.caretMatch?.trigger ?? null);
+  const attachAndFocus = (files: FileList | File[]) => {
+    actions.addFiles(files);
+    requestAnimationFrame(() => editor.tiptap?.commands.focus());
+  };
+  if (attachFilesRef) attachFilesRef.current = attachAndFocus;
+
+  const activeSuggest = useComposerSuggestions(workspaceId, editor.caretMatch ?? null);
 
   const handleFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) attachAndFocus(e.target.files);
@@ -88,7 +83,7 @@ export function useComposerSession({
   };
 
   const submitLatest = () => {
-    const latest = editorRef.current ? editorDomToSlackMrkdwn(editorRef.current) : editor.draft;
+    const latest = editor.getDraft();
     const giphy = parseGiphyCommand(latest);
     if (giphy !== null && actions.attachments.length === 0) {
       setGiphyQuery(giphy);
@@ -98,20 +93,8 @@ export function useComposerSession({
     void actions.submit(latest);
   };
 
-  const handleEditLastMessage = () => {
-    if (threadTs) return;
-    const current = editorRef.current
-      ? editorDomToSlackMrkdwn(editorRef.current).trim()
-      : editor.draft.trim();
-    if (current.length > 0) return;
-    const s = useAppStore.getState();
-    const myId = s.workspaces.find((w) => w.id === workspaceId)?.userId ?? null;
-    const lastTs = findLastEditableMessageTs(s.messages, myId);
-    if (lastTs) s.requestEditMessage(lastTs);
-  };
-
   useComposerKeyBindings({
-    editorRef,
+    editor,
     workspaceId,
     threadTs,
     enterBehavior,
@@ -123,7 +106,8 @@ export function useComposerSession({
     onSelectSuggest: () =>
       editor.handleSelectSuggestion(activeSuggest.items[activeSuggest.activeIndex]),
     onDismissSuggest: activeSuggest.dismiss,
-    onEditLastMessage: !threadTs ? handleEditLastMessage : undefined,
+    onEditLastMessage:
+      editor.draft === "" && actions.attachments.length === 0 ? onEditLastMessage : undefined,
     onOpenSnippet: () => setActiveModal("snippet"),
     onFormat: editor.handleFormat,
     onSubmit: submitLatest,
@@ -132,7 +116,6 @@ export function useComposerSession({
   return {
     actions,
     editor,
-    editorRef,
     activeSuggest,
     enterBehavior,
     activeModal,

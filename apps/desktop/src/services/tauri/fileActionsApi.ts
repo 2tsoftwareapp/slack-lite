@@ -1,3 +1,4 @@
+import type { LocalDropFile } from "@slacklite/shared-types";
 import type {
   ExportArchiveFormat,
   ExportArchiveResult,
@@ -63,9 +64,5 @@ export const fileActionsApi = {
     invokeRust<WorkspaceFileItem[]>("list_channel_files", { workspaceId, channelId, limit }),
 
   readLocalFileForUpload: (path: string) =>
-    invokeRust<{ name: string; bytes: number[] }>(
-      "read_local_file_for_upload",
-      { path },
-      { silent: true },
-    ),
+    invokeRust<LocalDropFile>("read_local_file_for_upload", { path }, { silent: true }),
 };

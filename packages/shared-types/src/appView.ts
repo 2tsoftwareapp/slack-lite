@@ -4,7 +4,14 @@ export interface BlockActionOption {
 }
 
 export interface BlockActionElement {
-  elementType: "button" | "static_select" | "datepicker" | "timepicker" | "checkboxes" | "overflow";
+  elementType:
+    | "button"
+    | "static_select"
+    | "datepicker"
+    | "timepicker"
+    | "checkboxes"
+    | "overflow"
+    | "plain_text_input";
   actionId: string;
   blockId: string;
   text: string | null;

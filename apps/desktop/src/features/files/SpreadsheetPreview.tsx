@@ -1,7 +1,8 @@
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openExternalUrl } from "@/lib/externalLink";
-import { excelColLabel, parseStyledWorkbook, type StyledSheet } from "./excelStyleParser";
+import { excelColLabel } from "./excelCellAddress";
+import { parseStyledWorkbook, type StyledSheet } from "./excelStyleParser";
 
 interface SpreadsheetPreviewProps {
   bytes: Uint8Array;

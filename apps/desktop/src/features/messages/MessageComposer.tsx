@@ -1,20 +1,17 @@
 import { BellOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { insertLinkAtRange } from "@/lib/richEditorCommands";
 import { ClipRecorderModal } from "./ClipRecorderModal";
 import { ComposerAttachmentTray } from "./ComposerAttachmentTray";
 import { ComposerFooterBar } from "./ComposerFooterBar";
-import { ComposerLinkPopover } from "./ComposerLinkPopover";
 import { ComposerSlashHint } from "./ComposerSlashHint";
 import { ComposerSnippetModal } from "./ComposerSnippetModal";
 import { ComposerSuggestPopover } from "./ComposerSuggestPopover";
-import { ComposerToolbar } from "./ComposerToolbar";
 import { GifShuffleCard } from "./GifShuffleCard";
 import { QuickPollModal } from "./QuickPollModal";
+import { SlackMessageEditor } from "./SlackMessageEditor";
 import { type ComposerSessionOptions, useComposerSession } from "./useComposerSession";
 
 interface MessageComposerProps extends ComposerSessionOptions {
-  placeholder: string;
   sending: boolean;
   compact?: boolean;
   dndNotice?: string | null;
@@ -22,7 +19,6 @@ interface MessageComposerProps extends ComposerSessionOptions {
 }
 
 export function MessageComposer({
-  placeholder,
   sending,
   compact = false,
   dndNotice = null,
@@ -34,7 +30,6 @@ export function MessageComposer({
   const {
     actions,
     editor,
-    editorRef,
     activeSuggest,
     enterBehavior,
     activeModal,
@@ -48,8 +43,6 @@ export function MessageComposer({
     handleDrop,
     submitLatest,
   } = useComposerSession(sessionOptions);
-
-  const { linkDialog } = editor;
 
   return (
     <div
@@ -103,22 +96,6 @@ export function MessageComposer({
           />
         )}
 
-        {linkDialog && (
-          <ComposerLinkPopover
-            initialText={linkDialog.initialText}
-            onInsert={(url, label) => {
-              if (editorRef.current) {
-                insertLinkAtRange(editorRef.current, linkDialog.range, url, label);
-                editor.syncFromEditor();
-              }
-            }}
-            onClose={() => editor.setLinkDialog(null)}
-          />
-        )}
-
-        {showToolbar && (
-          <ComposerToolbar onFormat={editor.handleFormat} activeFormats={editor.activeFormats} />
-        )}
         <ComposerSlashHint
           draft={editor.draft}
           onOpenPoll={() => {
@@ -127,20 +104,10 @@ export function MessageComposer({
           }}
         />
 
-        <div
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          role="textbox"
-          aria-multiline="true"
-          data-placeholder={placeholder}
-          onInput={editor.syncFromEditor}
-          onKeyUp={editor.refreshSelectionState}
-          onMouseUp={editor.refreshSelectionState}
-          onPaste={editor.handlePaste}
-          className={`sl-rich-editor max-h-52 w-full overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3.5 pt-2.5 pb-1 text-[14px] leading-[1.46] text-[var(--sl-text-primary)] focus:outline-none ${
-            compact ? "min-h-[34px]" : "min-h-[48px]"
-          }`}
+        <SlackMessageEditor
+          editor={editor}
+          size={compact ? "compact" : "default"}
+          toolbar={showToolbar}
         />
 
         <ComposerAttachmentTray

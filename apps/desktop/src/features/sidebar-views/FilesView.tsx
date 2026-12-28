@@ -1,15 +1,19 @@
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Check, Download, Loader2, MessageSquare, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { formatFileSize, formatSlackDate } from "@/components/ui";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { FileKindIcon } from "@/features/files/FileKindIcon";
 import { FilePreviewModal } from "@/features/files/FilePreviewModal";
 import { classifyFileKind } from "@/features/files/fileKind";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
+import { queryKeys } from "@/lib/queryClient";
 import { normalizeText } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
 import type { MessageFile } from "@/types";
+
+const WORKSPACE_FILE_LIMIT = 120;
 
 export function FilesView() {
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
@@ -20,10 +24,11 @@ export function FilesView() {
   const [savedIds, setSavedIds] = useState<Record<string, string>>({});
   const [previewFile, setPreviewFile] = useState<MessageFile | null>(null);
 
-  const filesReq = useAsyncAction({
-    key: "sidebar:files",
-    mode: "latest",
-    task: (wsId: string) => tauriApi.listWorkspaceFiles(wsId, 120),
+  const filesQuery = useQuery({
+    queryKey: [...queryKeys.workspaceFiles(activeWorkspaceId ?? ""), WORKSPACE_FILE_LIMIT],
+    queryFn: activeWorkspaceId
+      ? () => tauriApi.listWorkspaceFiles(activeWorkspaceId, WORKSPACE_FILE_LIMIT)
+      : skipToken,
   });
 
   const downloadReq = useAsyncAction({
@@ -38,14 +43,9 @@ export function FilesView() {
     },
   });
 
-  useEffect(() => {
-    if (activeWorkspaceId) void filesReq.run(activeWorkspaceId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeWorkspaceId]);
-
   const channelsById = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
   const q = normalizeText(filter.trim());
-  const items = (filesReq.data ?? []).filter((item) => {
+  const items = (filesQuery.data ?? []).filter((item) => {
     if (!q) return true;
     return normalizeText(
       `${item.file.title ?? ""} ${item.file.name} ${item.userName ?? ""}`,
@@ -69,11 +69,15 @@ export function FilesView() {
       </header>
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
-        {filesReq.loading ? (
+        {filesQuery.isLoading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-xs text-[var(--sl-text-muted)]">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading workspace files...
           </div>
+        ) : filesQuery.isError && !filesQuery.data ? (
+          <p role="alert" className="py-16 text-center text-xs text-[var(--sl-danger-text)]">
+            {filesQuery.error.message}
+          </p>
         ) : items.length === 0 ? (
           <div className="py-16 text-center text-xs text-[var(--sl-text-muted)]">
             No files found in local archive yet.

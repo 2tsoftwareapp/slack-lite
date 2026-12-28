@@ -1,36 +1,105 @@
 import { describe, expect, test } from "bun:test";
-import { isHttpUrl } from "./richEditorCommands";
-import { buildChipHtml, slackMrkdwnToEditorHtml } from "./slackRichText";
+import { Editor, getSchema } from "@tiptap/react";
+import { getSlackCaretTrigger, isHttpUrl, pasteSlackEditorText } from "./richEditorCommands";
+import { slackMessageExtensions } from "./richEditorExtensions";
+import { slackDocToMrkdwn, slackMrkdwnToDoc } from "./slackRichText";
 
-describe("slackRichText", () => {
-  test("renders mentions, channels, and broadcasts as non-editable chips", () => {
-    const html = slackMrkdwnToEditorHtml("Hi <@U0AQRGY8KDW|Tuan be> check <#C123|general> <!here>");
-    expect(html).toContain('data-slack-token="&lt;@U0AQRGY8KDW|Tuan be&gt;"');
-    expect(html).toContain(">@Tuan be</span>");
-    expect(html).toContain('data-slack-token="&lt;#C123|general&gt;"');
-    expect(html).toContain(">#general</span>");
-    expect(html).toContain('data-slack-token="&lt;!here&gt;"');
-    expect(html).toContain(">@here</span>");
-  });
+const schema = getSchema(slackMessageExtensions());
 
-  test("converts inline formatting and links to semantic HTML", () => {
-    const html = slackMrkdwnToEditorHtml(
-      "*bold* _italic_ ~strike~ `code` <https://example.com|Example>",
+describe("Slack chat editor codec", () => {
+  const drafts = [
+    "",
+    "  *bold* _italic_ ~strike~ `code`  ",
+    "before * bold _nested_ * after and _*other order*_",
+    "first\n\nsecond\n\n",
+    "• first\n- second\n* third\n\n3. third\n  7. seventh",
+    "> quoted\n&gt; *also quoted*\n>\nnormal",
+    "```\n\n  some code\n- not a list\n<@U123>\n\n```\nnext",
+    "```code on the opening line\nlast line```",
+    "before <https://example.com/a?q=1&amp;r=2| Example > <https://example.com>",
+    "<https://example.com|https://example.com>",
+    "<@U123|A &amp; B> <@U456> <#C123|general> <!here> <!subteam^S123|@support>",
+    "<!subteam^S123> :party_blob: :smile: :thumbsup::skin-tone-3:",
+    "# status\n## heading\n---\n| a | b |",
+  ];
+
+  test.each(drafts)("round-trips %j through the actual TipTap schema", (draft) => {
+    const doc = schema.nodeFromJSON(
+      slackMrkdwnToDoc(draft, { party_blob: "https://example.com/emoji.png" }),
     );
-    expect(html).toContain("<strong>bold</strong>");
-    expect(html).toContain("<em>italic</em>");
-    expect(html).toContain("<s>strike</s>");
-    expect(html).toContain("<code>code</code>");
-    expect(html).toContain('<a href="https://example.com">Example</a>');
+    doc.check();
+    expect(slackDocToMrkdwn(doc.toJSON())).toBe(draft);
   });
 
-  test("escapes HTML safely in chip labels", () => {
-    const chip = buildChipHtml("<@U1|A<B>>", "@A<B>", "mention");
-    expect(chip).toContain("&lt;B&gt;");
-    expect(chip).not.toContain("<B>");
+  test("hydrates editor marks, blocks and atomic Slack tokens", () => {
+    const doc = schema.nodeFromJSON(
+      slackMrkdwnToDoc("*bold* <@U1|A &amp; B>\n2. list\n> quote\n```\nx\n```"),
+    );
+    expect(doc.firstChild?.firstChild?.marks[0].type.name).toBe("bold");
+    expect(doc.firstChild?.lastChild?.attrs.label).toBe("@A & B");
+    expect(doc.firstChild?.lastChild?.isAtom).toBe(true);
+    expect(doc.child(1).type.name).toBe("orderedList");
+    expect(doc.child(1).attrs.start).toBe(2);
+    expect(doc.child(2).type.name).toBe("blockquote");
+    expect(doc.child(3).type.name).toBe("codeBlock");
+    expect(schema.nodes.heading).toBeUndefined();
+    expect(schema.nodes.table).toBeUndefined();
   });
 
-  test("validates http(s) URLs for paste-onto-selection linking", () => {
+  test("serializes marks spanning adjacent text and soft line breaks", () => {
+    const bold = { type: "bold" };
+    const doc = schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "first ", marks: [bold] },
+            { type: "text", text: "both", marks: [bold, { type: "italic" }] },
+            { type: "hardBreak", marks: [bold] },
+            { type: "text", text: "second", marks: [bold] },
+          ],
+        },
+      ],
+    });
+    expect(slackDocToMrkdwn(doc.toJSON())).toBe("*first _both_*\n*second*");
+  });
+
+  test("pastes literal text and blank lines into the active selection", () => {
+    const editor = new Editor({
+      element: null,
+      extensions: slackMessageExtensions(),
+      content: slackMrkdwnToDoc("left replaced right"),
+    });
+    editor.commands.setTextSelection({ from: 6, to: 14 });
+    pasteSlackEditorText(editor, "<@U123>\r\n\r\n<b>");
+    expect(slackDocToMrkdwn(editor.getJSON())).toBe("left <@U123>\n\n<b> right");
+    expect(editor.getJSON().content?.[0].content?.[0].type).toBe("text");
+    editor.destroy();
+  });
+
+  test("maps suggestions to document positions and only opens slash autocomplete at the start", () => {
+    const editor = new Editor({
+      element: null,
+      extensions: slackMessageExtensions(),
+      content: slackMrkdwnToDoc("/gif\n*first*\n/gif"),
+    });
+    editor.commands.setTextSelection(5);
+    expect(getSlackCaretTrigger(editor)).toEqual({ kind: "slash", query: "gif", start: 1, end: 5 });
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    expect(getSlackCaretTrigger(editor)).toBeNull();
+    editor.commands.setContent(slackMrkdwnToDoc("<@U123> @na"));
+    editor.commands.setTextSelection(6);
+    expect(getSlackCaretTrigger(editor)).toEqual({
+      kind: "mention",
+      query: "na",
+      start: 3,
+      end: 6,
+    });
+    editor.destroy();
+  });
+
+  test("accepts HTTP(S) URLs for paste onto a selection", () => {
     expect(isHttpUrl("https://slack.com/features")).toBe(true);
     expect(isHttpUrl("  http://example.com/a?b=1#c  ")).toBe(true);
     expect(isHttpUrl("hello world")).toBe(false);

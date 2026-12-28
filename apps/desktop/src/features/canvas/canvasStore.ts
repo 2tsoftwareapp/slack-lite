@@ -63,9 +63,20 @@ export function mergeCanvases(remote: CanvasDocument[], local: CanvasDocument[])
   const byId = new Map<string, CanvasDocument>();
   for (const doc of remote) byId.set(doc.id, doc);
   for (const doc of local) {
-    if (!byId.has(doc.id)) byId.set(doc.id, doc);
+    if (!doc.remoteSynced || !byId.has(doc.id)) byId.set(doc.id, doc);
   }
   return Array.from(byId.values());
+}
+
+export function replaceSavedCanvas(
+  docs: CanvasDocument[],
+  previousId: string | null,
+  saved: CanvasDocument,
+): CanvasDocument[] {
+  const index = docs.findIndex((doc) => doc.id === previousId || doc.id === saved.id);
+  const next = docs.filter((doc) => doc.id !== previousId && doc.id !== saved.id);
+  next.splice(index === -1 ? next.length : index, 0, saved);
+  return next;
 }
 
 export interface CanvasRenderLine {

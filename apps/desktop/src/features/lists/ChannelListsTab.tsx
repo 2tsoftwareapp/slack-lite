@@ -1,4 +1,3 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Cloud,
   HardDrive,
@@ -10,19 +9,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/components/ui";
-import { queryKeys } from "@/lib/queryClient";
-import { tauriApi } from "@/services/tauri";
-import type { SlackListBoard, SlackListItem, SlackListStatus } from "@/types";
+import type { SlackListStatus } from "@/types";
 import { ListAddItemForm } from "./ListAddItemForm";
 import { ListBoardView } from "./ListBoardView";
 import { ListTableView } from "./ListTableView";
-import {
-  createDefaultBoard,
-  filterListItems,
-  LIST_STATUSES,
-  loadLocalLists,
-  saveLocalLists,
-} from "./listsStore";
+import { createDefaultBoard, filterListItems, LIST_STATUSES } from "./listsStore";
+import { useChannelLists } from "./useChannelLists";
 
 interface ChannelListsTabProps {
   workspaceId: string;
@@ -32,69 +24,19 @@ interface ChannelListsTabProps {
 
 /** Slack Lists tab with Table & Kanban Board views, status filters, and TanStack Query sync. */
 export function ChannelListsTab({ workspaceId, channelId, channelLabel }: ChannelListsTabProps) {
-  const qc = useQueryClient();
   const [view, setView] = useState<{
     layout: "table" | "board";
     statusFilter: SlackListStatus | "all";
     search: string;
-    activeBoardId: string | null;
-  }>({ layout: "table", statusFilter: "all", search: "", activeBoardId: null });
+  }>({ layout: "table", statusFilter: "all", search: "" });
 
-  const listsQuery = useQuery<SlackListBoard[]>({
-    queryKey: queryKeys.channelLists(workspaceId, channelId),
-    queryFn: async () => {
-      const local = loadLocalLists(workspaceId, channelId);
-      try {
-        const remote = await tauriApi.listChannelLists(workspaceId, channelId);
-        if (Array.isArray(remote) && remote.length > 0) {
-          saveLocalLists(workspaceId, channelId, remote);
-          return remote;
-        }
-      } catch {
-        // Fall back to local boards.
-      }
-      return local.length > 0 ? local : [createDefaultBoard(channelId, channelLabel)];
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
-
-  const boards = listsQuery.data ?? [createDefaultBoard(channelId, channelLabel)];
-  const activeBoard = boards.find((b) => b.id === view.activeBoardId) ?? boards[0];
-
-  const updateBoardItems = (nextItems: SlackListItem[]) => {
-    const updatedBoard: SlackListBoard = {
-      ...activeBoard,
-      items: nextItems,
-      updatedAt: Math.floor(Date.now() / 1000),
-    };
-    const nextBoards = boards.map((b) => (b.id === updatedBoard.id ? updatedBoard : b));
-    saveLocalLists(workspaceId, channelId, nextBoards);
-    qc.setQueryData(queryKeys.channelLists(workspaceId, channelId), nextBoards);
-  };
-
-  const upsertMutation = useMutation({
-    mutationFn: (item: SlackListItem) => tauriApi.upsertListItem(workspaceId, activeBoard.id, item),
-    onMutate: (item) => {
-      const exists = activeBoard.items.some((i) => i.id === item.id);
-      const next = exists
-        ? activeBoard.items.map((i) => (i.id === item.id ? item : i))
-        : [item, ...activeBoard.items];
-      updateBoardItems(next);
-    },
-    onSuccess: (saved, original) => {
-      if (saved.id !== original.id) {
-        updateBoardItems(activeBoard.items.map((i) => (i.id === original.id ? saved : i)));
-      }
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (itemId: string) => tauriApi.deleteListItem(workspaceId, activeBoard.id, itemId),
-    onMutate: (itemId) => {
-      updateBoardItems(activeBoard.items.filter((i) => i.id !== itemId));
-    },
-  });
+  const {
+    query: listsQuery,
+    mutation,
+    pending,
+    failure,
+  } = useChannelLists(workspaceId, channelId, channelLabel);
+  const activeBoard = listsQuery.data?.[0] ?? createDefaultBoard(channelId, channelLabel);
 
   if (listsQuery.isLoading) {
     return (
@@ -171,7 +113,7 @@ export function ChannelListsTab({ workspaceId, channelId, channelLabel }: Channe
           <button
             type="button"
             title="Refresh lists from Slack"
-            disabled={listsQuery.isFetching}
+            disabled={listsQuery.isFetching || pending}
             onClick={() => void listsQuery.refetch()}
             className="rounded-md border border-[var(--sl-canvas-border)] p-1.5 text-[var(--sl-text-secondary)] hover:bg-[var(--sl-canvas-hover)]"
           >
@@ -181,19 +123,28 @@ export function ChannelListsTab({ workspaceId, channelId, channelLabel }: Channe
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        {failure && (
+          <p
+            role="alert"
+            className="rounded-md border border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3 py-2 text-xs text-[var(--sl-danger-text)]"
+          >
+            {failure}
+          </p>
+        )}
         <ListAddItemForm
-          onAdd={(payload) =>
-            upsertMutation.mutate({
-              id: `local_item_${Date.now()}`,
-              title: payload.title,
-              status: payload.status,
-              priority: payload.priority,
-              assignee: payload.assignee,
-              dueDate: payload.dueDate,
-              completed: payload.status === "done",
-              updatedAt: Math.floor(Date.now() / 1000),
-            })
-          }
+          onAdd={(payload) => {
+            const id = `local_item_${crypto.getRandomValues(new Uint32Array(2)).join("_")}`;
+            mutation.mutate({
+              boardId: activeBoard.id,
+              id,
+              item: {
+                ...payload,
+                id,
+                completed: payload.status === "done",
+                updatedAt: Math.floor(Date.now() / 1000),
+              },
+            });
+          }}
         />
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -221,19 +172,21 @@ export function ChannelListsTab({ workspaceId, channelId, channelLabel }: Channe
           })}
         </div>
 
-        {view.layout === "table" ? (
-          <ListTableView
-            items={visibleItems}
-            onUpdate={(item) => upsertMutation.mutate(item)}
-            onDelete={(id) => deleteMutation.mutate(id)}
-          />
-        ) : (
-          <ListBoardView
-            items={visibleItems}
-            onUpdate={(item) => upsertMutation.mutate(item)}
-            onDelete={(id) => deleteMutation.mutate(id)}
-          />
-        )}
+        <fieldset disabled={pending} className="min-w-0 disabled:opacity-75">
+          {view.layout === "table" ? (
+            <ListTableView
+              items={visibleItems}
+              onUpdate={(item) => mutation.mutate({ boardId: activeBoard.id, id: item.id, item })}
+              onDelete={(id) => mutation.mutate({ boardId: activeBoard.id, id })}
+            />
+          ) : (
+            <ListBoardView
+              items={visibleItems}
+              onUpdate={(item) => mutation.mutate({ boardId: activeBoard.id, id: item.id, item })}
+              onDelete={(id) => mutation.mutate({ boardId: activeBoard.id, id })}
+            />
+          )}
+        </fieldset>
       </div>
     </div>
   );

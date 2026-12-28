@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use crate::commands::channel_admin::build_client;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::models::{WorkflowShortcut, WorkflowTriggerResult};
 use crate::state::AppState;
 
@@ -139,40 +139,45 @@ pub async fn trigger_workflow_shortcut(
     trigger_url: Option<String>,
     state: State<'_, AppState>,
 ) -> AppResult<WorkflowTriggerResult> {
-    if let Ok(client) = build_client(&state, &workspace_id) {
-        if !workflow_id.starts_with("local_") {
-            let res = client
-                .call(
-                    "workflows.triggers.execute",
-                    &[
-                        ("trigger_id", workflow_id.clone()),
-                        ("channel_id", channel_id.clone()),
-                    ],
-                )
-                .await;
-            if res.is_ok() {
-                return Ok(WorkflowTriggerResult {
-                    ok: true,
-                    message: "Workflow triggered in Slack.".into(),
-                    opened_url: None,
-                });
+    let execution = if workflow_id.starts_with("local_") {
+        Err(AppError::Internal(
+            "This workflow needs a valid HTTPS shortcut URL.".into(),
+        ))
+    } else {
+        match build_client(&state, &workspace_id) {
+            Ok(client) => {
+                client
+                    .call(
+                        "workflows.triggers.execute",
+                        &[("trigger_id", workflow_id), ("channel_id", channel_id)],
+                    )
+                    .await
             }
+            Err(error) => Err(error),
         }
-    }
+    };
+    workflow_trigger_result(execution, trigger_url)
+}
 
-    if let Some(url) = trigger_url.filter(|u| u.starts_with("https://")) {
-        return Ok(WorkflowTriggerResult {
+fn workflow_trigger_result(
+    execution: AppResult<Value>,
+    trigger_url: Option<String>,
+) -> AppResult<WorkflowTriggerResult> {
+    match execution {
+        Ok(_) => Ok(WorkflowTriggerResult {
             ok: true,
-            message: "Opening workflow shortcut in Slack…".into(),
-            opened_url: Some(url),
-        });
+            message: "Workflow triggered in Slack.".into(),
+            opened_url: None,
+        }),
+        Err(error) => match trigger_url.filter(|url| url.starts_with("https://")) {
+            Some(url) => Ok(WorkflowTriggerResult {
+                ok: true,
+                message: "Opening workflow shortcut in Slack…".into(),
+                opened_url: Some(url),
+            }),
+            None => Err(error),
+        },
     }
-
-    Ok(WorkflowTriggerResult {
-        ok: true,
-        message: format!("Triggered workflow {workflow_id}."),
-        opened_url: None,
-    })
 }
 
 #[cfg(test)]
@@ -180,6 +185,24 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn failed_workflow_execution_requires_a_shortcut_url() {
+        let failure = || AppError::SlackApi {
+            method: "workflows.triggers.execute".into(),
+            code: "trigger_not_found".into(),
+            hint: None,
+        };
+        for url in [None, Some("http://example.com".into())] {
+            let result = workflow_trigger_result(Err(failure()), url);
+            assert!(
+                matches!(result, Err(AppError::SlackApi { code, .. }) if code == "trigger_not_found")
+            );
+        }
+        let url = "https://acme.slack.com/shortcuts/Ft01/abc";
+        let result = workflow_trigger_result(Err(failure()), Some(url.into())).unwrap();
+        assert_eq!(result.opened_url.as_deref(), Some(url));
+    }
 
     #[test]
     fn parses_featured_workflows_and_workflow_bookmarks() {

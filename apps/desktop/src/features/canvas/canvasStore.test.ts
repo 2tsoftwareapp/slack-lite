@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   mergeCanvases,
   parseCanvasLines,
+  replaceSavedCanvas,
   toggleCanvasTaskLine,
   toggleNthCanvasTask,
 } from "./canvasStore";
@@ -41,7 +42,7 @@ describe("canvasStore", () => {
           title: "Stale",
           markdown: "old",
           updatedAt: 1,
-          remoteSynced: false,
+          remoteSynced: true,
         },
         {
           id: "L1",
@@ -54,5 +55,32 @@ describe("canvasStore", () => {
       ],
     );
     expect(merged.map((c) => `${c.id}:${c.title}`)).toEqual(["F1:Remote", "L1:Draft"]);
+  });
+
+  it("retains an unsynced edit when Slack returns an older copy of the same canvas", () => {
+    const remote = {
+      id: "F1",
+      channelId: "C1",
+      title: "Notes",
+      markdown: "Slack copy",
+      updatedAt: 2,
+      remoteSynced: true,
+    };
+    const local = { ...remote, markdown: "Unsynced edit", remoteSynced: false };
+    expect(mergeCanvases([remote], [local])).toEqual([local]);
+  });
+
+  it("replaces a local canvas with its canonical ID after retry succeeds", () => {
+    const local = {
+      id: "local_canvas_C1",
+      channelId: "C1",
+      title: "Notes",
+      markdown: "Draft",
+      updatedAt: 2,
+      remoteSynced: false,
+    };
+    const saved = { ...local, id: "F1", remoteSynced: true };
+    const other = { ...saved, id: "F2" };
+    expect(replaceSavedCanvas([local, other, saved], local.id, saved)).toEqual([saved, other]);
   });
 });

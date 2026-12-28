@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MessageComposer } from "@/features/messages/MessageComposer";
 import { OutboxQueueBar } from "@/features/messages/OutboxQueueBar";
 import { ThreadBroadcastCheckbox } from "./ThreadBroadcastCheckbox";
+import { useThreadComposerDraft } from "./useThreadComposerDraft";
 
 interface ThreadReplyComposerProps {
   workspaceId: string;
@@ -15,8 +16,6 @@ interface ThreadReplyComposerProps {
   onFileUploaded: () => void;
 }
 
-const draftFallback = new Map<string, string>();
-
 export function ThreadReplyComposer({
   workspaceId,
   channelId,
@@ -29,25 +28,7 @@ export function ThreadReplyComposer({
   onFileUploaded,
 }: ThreadReplyComposerProps) {
   const [alsoSendToChannel, setAlsoSendToChannel] = useState(false);
-  const draftKey = `slacklite:thread-draft:${JSON.stringify([workspaceId, channelId, threadTs])}`;
-  const [initialDraft] = useState(() => {
-    try {
-      return draftFallback.get(draftKey) ?? localStorage.getItem(draftKey) ?? "";
-    } catch {
-      return "";
-    }
-  });
-
-  const saveDraft = (text: string) => {
-    try {
-      if (text.trim()) localStorage.setItem(draftKey, text);
-      else localStorage.removeItem(draftKey);
-      draftFallback.delete(draftKey);
-    } catch (error) {
-      draftFallback.set(draftKey, text);
-      console.warn("Could not persist thread draft", error);
-    }
-  };
+  const draft = useThreadComposerDraft(workspaceId, channelId, threadTs);
 
   return (
     <div className="shrink-0 pt-1">
@@ -56,8 +37,7 @@ export function ThreadReplyComposer({
         workspaceId={workspaceId}
         channelId={channelId}
         threadTs={threadTs}
-        initialDraft={initialDraft}
-        onDraftChange={saveDraft}
+        {...draft}
         compact
         placeholder="Reply to thread..."
         sending={sending}

@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Hash, Lock, MessageSquare, RefreshCw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import { formatConversationName } from "@/features/channels/formatConversationName";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { useSplitViewStore } from "@/lib/splitViewStore";
@@ -9,6 +9,7 @@ import type { Message } from "@/types";
 import { MessageComposer } from "./MessageComposer";
 import { SplitMessageFeed } from "./SplitMessageFeed";
 import { SplitThreadView } from "./SplitThreadView";
+import { useChannelComposerDraft } from "./useChannelComposerDraft";
 
 interface SplitPaneState {
   messages: Message[];
@@ -42,6 +43,7 @@ export function SplitChannelPane() {
   const activeChannelId = useAppStore((s) => s.activeChannelId);
   const conversations = useAppStore((s) => s.conversations);
   const selectChannel = useAppStore((s) => s.selectChannel);
+  const draft = useChannelComposerDraft(activeWorkspaceId, splitChannelId);
 
   const [pane, setPane] = useState<SplitPaneState>(INITIAL_STATE);
   const listRef = useRef<HTMLDivElement>(null);
@@ -178,36 +180,38 @@ export function SplitChannelPane() {
         </div>
       </header>
 
-      {pane.activeThreadRoot ? (
+      {pane.activeThreadRoot && (
         <SplitThreadView
+          key={JSON.stringify([activeWorkspaceId, channel.id, pane.activeThreadRoot.ts])}
           workspaceId={activeWorkspaceId}
           channelId={channel.id}
           channelLabel={displayName}
           rootMessage={pane.activeThreadRoot}
           onBack={() => setPane((p) => ({ ...p, activeThreadRoot: null }))}
         />
-      ) : (
-        <>
-          <SplitMessageFeed
-            listRef={listRef}
-            workspaceId={activeWorkspaceId}
-            displayName={displayName}
-            messages={pane.messages}
-            loading={pane.loading}
-            error={pane.error}
-            onOpenThread={(msg) => setPane((p) => ({ ...p, activeThreadRoot: msg }))}
-          />
-
-          <MessageComposer
-            workspaceId={activeWorkspaceId}
-            channelId={channel.id}
-            placeholder={`Message ${displayName}`}
-            sending={pane.sending}
-            onSend={handleSend}
-            onFileUploaded={() => void loadMessages(true)}
-          />
-        </>
       )}
+      <Activity mode={pane.activeThreadRoot ? "hidden" : "visible"}>
+        <SplitMessageFeed
+          listRef={listRef}
+          workspaceId={activeWorkspaceId}
+          displayName={displayName}
+          messages={pane.messages}
+          loading={pane.loading}
+          error={pane.error}
+          onOpenThread={(msg) => setPane((p) => ({ ...p, activeThreadRoot: msg }))}
+        />
+
+        <MessageComposer
+          key={JSON.stringify([activeWorkspaceId, channel.id])}
+          {...draft}
+          workspaceId={activeWorkspaceId}
+          channelId={channel.id}
+          placeholder={`Message ${displayName}`}
+          sending={pane.sending}
+          onSend={handleSend}
+          onFileUploaded={() => void loadMessages(true)}
+        />
+      </Activity>
     </aside>
   );
 }

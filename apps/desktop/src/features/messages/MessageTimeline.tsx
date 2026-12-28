@@ -1,5 +1,6 @@
 import { type RefObject, useMemo, useRef } from "react";
-import { runAsyncAction } from "@/lib/asyncState";
+import { findLastEditableMessageTs } from "@/lib/keyboard/powerShortcuts";
+import { queryClient, queryKeys } from "@/lib/queryClient";
 import { tokenizeQuery } from "@/lib/searchHits";
 import { tauriApi } from "@/services/tauri";
 import { useAppStore } from "@/stores/useAppStore";
@@ -11,6 +12,7 @@ import { MessageJumpButton } from "./MessagePaneOverlays";
 import { MessageSkeleton } from "./MessageSkeleton";
 import { OutboxQueueBar } from "./OutboxQueueBar";
 import { TypingIndicatorBar } from "./TypingIndicatorBar";
+import { useChannelComposerDraft } from "./useChannelComposerDraft";
 import type { useChannelFind } from "./useChannelFind";
 
 interface MessageTimelineProps {
@@ -52,18 +54,20 @@ export function MessageTimeline({
     messagesReq,
     loadMoreReq,
     sendingMessage,
-    drafts,
     loadMoreMessages,
     sendMessage,
-    saveDraft,
     editMessage,
+    requestEditMessage,
     deleteMessage,
     addReaction,
     openThread,
     typeSearch,
   } = useAppStore();
+  const timelineRef = useRef<HTMLDivElement>(null);
   const scrollToBottomRef = useRef<(() => void) | null>(null);
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
+  const draft = useChannelComposerDraft(activeWorkspaceId, channel.id);
+  const lastEditableTs = findLastEditableMessageTs(messages, activeWorkspace?.userId);
   const storeHighlightTokens = useMemo(() => tokenizeQuery(highlightQuery), [highlightQuery]);
   const effectiveHighlightTokens =
     channelFind.open && channelFind.findTokens.length > 0
@@ -73,17 +77,32 @@ export function MessageTimeline({
     channelFind.open && channelFind.query.trim() ? channelFind.activeMatchTs : highlightedMessageTs;
   const effectiveFocusTs = channelFind.open ? channelFind.focusTs : focusMessageTs;
 
+  const editLastMessage = () => {
+    if (
+      !lastEditableTs ||
+      !timelineRef.current?.querySelector(`[data-ts="${CSS.escape(lastEditableTs)}"]`)
+    ) {
+      return false;
+    }
+    requestEditMessage(lastEditableTs);
+    return true;
+  };
+
   const handlePin = async (ts: string) => {
     if (!activeWorkspaceId) return;
     try {
       await tauriApi.addPin(activeWorkspaceId, channel.id, ts);
     } catch {
       // Best-effort pin.
+      return;
     }
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.channelPins(activeWorkspaceId, channel.id),
+    });
   };
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={timelineRef} className="relative flex min-h-0 flex-1 flex-col">
       {channelFind.open && (
         <ChannelFindBar
           channelLabel={channelLabel}
@@ -152,7 +171,7 @@ export function MessageTimeline({
         key={JSON.stringify([activeWorkspaceId, channel.id])}
         workspaceId={activeWorkspaceId}
         channelId={channel.id}
-        initialDraft={drafts[channel.id] ?? ""}
+        {...draft}
         placeholder={
           channel.conversationType === "im" || channel.conversationType === "mpim"
             ? `Message ${channelLabel}`
@@ -160,23 +179,7 @@ export function MessageTimeline({
         }
         sending={sendingMessage}
         dndNotice={dndNotice}
-        onDraftChange={(text) => {
-          if (useAppStore.getState().activeWorkspaceId === activeWorkspaceId) {
-            void saveDraft(channel.id, text);
-          } else if (activeWorkspaceId) {
-            // Draft cleanup can run after the store has already switched workspaces.
-            void runAsyncAction({
-              key: `sidebar:draft:${activeWorkspaceId}:${channel.id}`,
-              mode: "queue",
-              timeoutMs: 10_000,
-              task: () => tauriApi.saveDraft(activeWorkspaceId, channel.id, text),
-              onStart: () => {},
-              onSuccess: () => {},
-              onError: (error) =>
-                console.error("Could not save draft for the previous workspace", error),
-            });
-          }
-        }}
+        onEditLastMessage={lastEditableTs ? editLastMessage : undefined}
         onSend={sendMessage}
         onFileUploaded={onSync}
         attachFilesRef={attachFilesRef}

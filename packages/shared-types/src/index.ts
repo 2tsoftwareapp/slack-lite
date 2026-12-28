@@ -2,6 +2,7 @@ export * from "./aiCatchup";
 export * from "./appView";
 export * from "./canvas";
 export * from "./channel";
+export * from "./file";
 export * from "./message";
 export * from "./metrics";
 export * from "./realtime";

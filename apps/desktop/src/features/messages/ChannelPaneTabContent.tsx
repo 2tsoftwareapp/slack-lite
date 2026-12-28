@@ -1,11 +1,16 @@
-import { Activity, Fragment } from "react";
+import { Activity, Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { AppHomeView } from "@/features/apps/AppHomeView";
-import { ChannelCanvasTab } from "@/features/canvas/ChannelCanvasTab";
 import type { useChannelCanvases } from "@/features/canvas/useChannelCanvases";
 import { ChannelListsTab } from "@/features/lists/ChannelListsTab";
 import type { Conversation } from "@/types";
 import type { ChannelSubTab } from "./ChannelSubTabs";
 import { ChannelSubTabViews } from "./ChannelSubTabViews";
+
+const ChannelCanvasTab = lazy(() =>
+  import("@/features/canvas/ChannelCanvasTab").then(({ ChannelCanvasTab }) => ({
+    default: ChannelCanvasTab,
+  })),
+);
 
 interface ChannelPaneTabContentProps {
   workspaceId: string | null;
@@ -28,23 +33,34 @@ export function ChannelPaneTabContent({
   onSelectCanvas,
   onJumpToMessage,
 }: ChannelPaneTabContentProps) {
+  const scope = JSON.stringify([workspaceId, channel.id]);
+  const [canvasScope, setCanvasScope] = useState<string | null>(null);
+  useEffect(() => {
+    if (activeTab === "canvas") setCanvasScope(scope);
+  }, [activeTab, scope]);
   if (!workspaceId) return null;
 
   return (
-    <Fragment key={JSON.stringify([workspaceId, channel.id])}>
-      <Activity mode={activeTab === "canvas" ? "visible" : "hidden"}>
-        <ChannelCanvasTab
-          workspaceId={workspaceId}
-          channelId={channel.id}
-          channelLabel={channelLabel}
-          canvases={canvasesQuery.data ?? []}
-          selectedCanvasId={activeCanvasId}
-          isLoading={canvasesQuery.isLoading}
-          isFetching={canvasesQuery.isFetching}
-          onSelectCanvasId={onSelectCanvas}
-          onRefresh={() => void canvasesQuery.refetch()}
-        />
-      </Activity>
+    <Fragment key={scope}>
+      {(activeTab === "canvas" || canvasScope === scope) && (
+        <Activity mode={activeTab === "canvas" ? "visible" : "hidden"}>
+          <Suspense
+            fallback={<p className="p-4 text-sm text-[var(--sl-text-muted)]">Loading Canvas…</p>}
+          >
+            <ChannelCanvasTab
+              workspaceId={workspaceId}
+              channelId={channel.id}
+              channelLabel={channelLabel}
+              canvases={canvasesQuery.data ?? []}
+              selectedCanvasId={activeCanvasId}
+              isLoading={canvasesQuery.isLoading}
+              isFetching={canvasesQuery.isFetching}
+              onSelectCanvasId={onSelectCanvas}
+              onRefresh={() => void canvasesQuery.refetch()}
+            />
+          </Suspense>
+        </Activity>
+      )}
       <Activity mode={activeTab === "lists" ? "visible" : "hidden"}>
         <ChannelListsTab
           workspaceId={workspaceId}

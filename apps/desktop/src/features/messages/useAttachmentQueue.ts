@@ -58,12 +58,6 @@ export function useAttachmentQueue() {
     setAttachments((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
   };
 
-  const clearFiles = () => {
-    cancelRef.current = true;
-    setAttachments([]);
-    setUploading(false);
-  };
-
   return {
     attachments,
     setAttachments,
@@ -74,6 +68,5 @@ export function useAttachmentQueue() {
     removeFile,
     updateCaption,
     patchStatus,
-    clearFiles,
   };
 }

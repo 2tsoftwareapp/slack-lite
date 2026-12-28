@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { formatSlackDate, formatSlackTs, initialsFrom } from "@/components/ui";
 import { extractDirectGifUrl, stripDirectGifUrl } from "@/lib/gifSearch";
 import { openProfileFromElement } from "@/lib/userProfileStore";
+import { useAppStore } from "@/stores/useAppStore";
 import type { Message } from "@/types";
 import { BlockActionsBar } from "./BlockActionsBar";
 import { MessageAttachments } from "./MessageAttachments";
@@ -50,7 +51,8 @@ export function MessageItemContent({
   onDelete,
 }: MessageItemContentProps) {
   const displayName = message.userName || message.userId || "Unknown";
-  const timestamp = formatSlackTs(message.ts);
+  const clockFormat = useAppStore((s) => s.clockFormat);
+  const timestamp = formatSlackTs(message.ts, clockFormat);
   const fullTimestamp = `${formatSlackDate(message.ts)} at ${timestamp}`;
   const quickPoll = !hasAttachments && !editing ? parseQuickPoll(message.text) : null;
   const hasInlineGif = message.files.length === 0 && Boolean(extractDirectGifUrl(message.text));
@@ -137,6 +139,7 @@ export function MessageItemContent({
 
         {editing && onEdit ? (
           <MessageEditBox
+            workspaceId={message.workspaceId}
             initialText={message.text}
             onSave={(text) => onEdit(message.ts, text)}
             onCancel={onCancelEdit}

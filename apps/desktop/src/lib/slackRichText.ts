@@ -1,220 +1,113 @@
-import { parseSlackText, splitSlackBlocks } from "./slackFormat";
+import type { JSONContent } from "@tiptap/react";
+import { slackInlineFromNodes, slackInlineToNodes } from "./slackRichTextInline";
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+const BULLET = /^(\s*[•*-][ \t]+)(.*)$/;
+const ORDERED = /^(\s*(\d+)\.[ \t]+)(.*)$/;
+const QUOTE = /^((?:&gt;|>)[ \t]?)(.*)$/;
+const FENCE = "```";
 
-export function buildChipHtml(
-  token: string,
-  label: string,
-  variant: "mention" | "channel" | "broadcast" | "slash",
-): string {
-  return `<span contenteditable="false" data-slack-token="${escapeHtml(token)}" class="sl-chip sl-chip-${variant}">${escapeHtml(label)}</span>`;
-}
-
-export function slackInlineTokenToHtml(
-  token: string,
-  customEmojis?: Record<string, string> | null,
-): string {
-  const m = token.match(
-    /^<(@[A-Z0-9]+(?:\|[^>]+)?|#[A-Z0-9]+(?:\|[^>]+)?|!(?:here|channel|everyone)(?:\|[^>]+)?)>$/i,
-  );
-  if (m) {
-    const inner = m[1];
-    const [, label] = inner.slice(1).split("|");
-    if (inner.startsWith("@"))
-      return buildChipHtml(token, `@${label ?? inner.slice(1)}`, "mention");
-    if (inner.startsWith("#"))
-      return buildChipHtml(token, `#${label ?? inner.slice(1)}`, "channel");
-    return buildChipHtml(token, `@${label ?? inner.slice(1)}`, "broadcast");
-  }
-  return inlineMrkdwnToHtml(token, customEmojis);
-}
-
-function inlineMrkdwnToHtml(text: string, customEmojis?: Record<string, string> | null): string {
-  return parseSlackText(text)
-    .map((tok) => {
-      switch (tok.type) {
-        case "bold":
-          return `<strong>${escapeHtml(tok.value)}</strong>`;
-        case "italic":
-          return `<em>${escapeHtml(tok.value)}</em>`;
-        case "strike":
-          return `<s>${escapeHtml(tok.value)}</s>`;
-        case "code":
-          return `<code>${escapeHtml(tok.value)}</code>`;
-        case "codeblock":
-          return `<pre>${escapeHtml(tok.value)}</pre>`;
-        case "link":
-          return `<a href="${escapeHtml(tok.href)}">${escapeHtml(tok.label)}</a>`;
-        case "broadcast": {
-          const id = tok.label.replace(/^@/, "");
-          return buildChipHtml(`<!${id}>`, tok.label, "broadcast");
-        }
-        case "subteam":
-          return buildChipHtml(`<!subteam^${tok.id}|${tok.label}>`, tok.label, "mention");
-        case "mention":
-          return buildChipHtml(`<@${tok.label.replace(/^@/, "")}>`, tok.label, "mention");
-        case "channel":
-          return buildChipHtml(`<#${tok.label.replace(/^#/, "")}>`, tok.label, "channel");
-        case "emoji":
-          return escapeHtml(tok.value);
-        case "custom_emoji": {
-          const url = customEmojis?.[tok.name];
-          if (url) {
-            return `<img src="${escapeHtml(url)}" alt=":${escapeHtml(tok.name)}:" data-slack-token=":${escapeHtml(tok.name)}:" class="sl-inline-emoji" />`;
-          }
-          return escapeHtml(`:${tok.name}:`);
-        }
-        default:
-          return escapeHtml(tok.value).replaceAll("\n", "<br>");
-      }
-    })
-    .join("");
-}
-
-/**
- * Converts Slack mrkdwn (e.g. a saved draft) into rich HTML for the WYSIWYG composer.
- * Preserves exact `<@ID|Name>` and `<#ID|name>` tokens on chip elements.
- */
-export function slackMrkdwnToEditorHtml(
+export function slackMrkdwnToDoc(
   mrkdwn: string,
   customEmojis?: Record<string, string> | null,
-): string {
-  if (!mrkdwn) return "";
-
-  // Preserve exact <@ID|Name> and <#ID|name> tokens before splitSlackBlocks/parseSlackText
-  const preserved: string[] = [];
-  const placeholdered = mrkdwn.replace(
-    /<(@[A-Z0-9]+(?:\|[^>]+)?|#[A-Z0-9]+(?:\|[^>]+)?|!(?:here|channel|everyone)(?:\|[^>]+)?)>/gi,
-    (full, inner: string) => {
-      const idx = preserved.length;
-      if (inner.startsWith("@")) {
-        const [, label] = inner.slice(1).split("|");
-        preserved.push(buildChipHtml(full, `@${label ?? inner.slice(1)}`, "mention"));
-      } else if (inner.startsWith("#")) {
-        const [, label] = inner.slice(1).split("|");
-        preserved.push(buildChipHtml(full, `#${label ?? inner.slice(1)}`, "channel"));
-      } else {
-        const [, label] = inner.slice(1).split("|");
-        preserved.push(buildChipHtml(full, `@${label ?? inner.slice(1)}`, "broadcast"));
-      }
-      return `\uE000${idx}\uE001`;
-    },
-  );
-
-  const html = splitSlackBlocks(placeholdered)
-    .map((block) => {
-      if (block.kind === "quote") {
-        return `<blockquote>${inlineMrkdwnToHtml(block.content, customEmojis)}</blockquote>`;
-      }
-      if (block.kind === "bullet_list") {
-        const lis = block.content
-          .split("\n")
-          .map((item) => `<li>${inlineMrkdwnToHtml(item, customEmojis)}</li>`)
-          .join("");
-        return `<ul>${lis}</ul>`;
-      }
-      if (block.kind === "ordered_list") {
-        const lis = block.content
-          .split("\n")
-          .map((item) => `<li>${inlineMrkdwnToHtml(item, customEmojis)}</li>`)
-          .join("");
-        return `<ol>${lis}</ol>`;
-      }
-      return `<div>${inlineMrkdwnToHtml(block.content, customEmojis)}</div>`;
-    })
-    .join("");
-
-  return html.replace(/\uE000(\d+)\uE001/g, (_, idx) => preserved[Number(idx)] ?? "");
-}
-
-function serializeChildren(node: Node): string {
-  let out = "";
-  node.childNodes.forEach((child) => {
-    out += serializeNode(child);
+): JSONContent {
+  const lines = mrkdwn.split("\n");
+  const blocks: JSONContent[] = [];
+  const paragraph = (value: string, attrs?: JSONContent["attrs"]): JSONContent => ({
+    type: "paragraph",
+    attrs,
+    content: slackInlineToNodes(value, customEmojis),
   });
-  return out;
-}
 
-function serializeNode(node: Node): string {
-  if (node.nodeType === 3) {
-    return (node.textContent ?? "").replaceAll("\u00A0", " ").replaceAll("\u200B", "");
-  }
-  if (node.nodeType !== 1) return "";
-  const el = node as HTMLElement;
-
-  const slackToken = el.getAttribute("data-slack-token");
-  if (slackToken) return slackToken;
-
-  const tag = el.tagName.toLowerCase();
-  if (tag === "br") return "\n";
-
-  if (tag === "strong" || tag === "b") {
-    const inner = serializeChildren(el).trim();
-    return inner ? `*${inner}*` : "";
-  }
-  if (tag === "em" || tag === "i") {
-    const inner = serializeChildren(el).trim();
-    return inner ? `_${inner}_` : "";
-  }
-  if (tag === "s" || tag === "del" || tag === "strike") {
-    const inner = serializeChildren(el).trim();
-    return inner ? `~${inner}~` : "";
-  }
-  if (tag === "code") {
-    if (el.parentElement?.tagName.toLowerCase() === "pre") {
-      return el.textContent ?? "";
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    if (line.startsWith(FENCE)) {
+      const opening = line.slice(FENCE.length);
+      const sameLine = opening.endsWith(FENCE);
+      const end = sameLine
+        ? index
+        : lines.findIndex((next, i) => i > index && next.endsWith(FENCE));
+      if (end !== -1) {
+        const raw = lines
+          .slice(index, end + 1)
+          .join("\n")
+          .slice(FENCE.length, -FENCE.length);
+        const fenceBefore = raw.startsWith("\n");
+        const afterOpening = fenceBefore ? raw.slice(1) : raw;
+        const fenceAfter = afterOpening.endsWith("\n");
+        const code = fenceAfter ? afterOpening.slice(0, -1) : afterOpening;
+        blocks.push({
+          type: "codeBlock",
+          attrs: { fenceBefore, fenceAfter },
+          content: code ? [{ type: "text", text: code }] : [],
+        });
+        index = end;
+        continue;
+      }
     }
-    const inner = (el.textContent ?? "").replaceAll("\u200B", "");
-    return inner ? `\`${inner}\`` : "";
-  }
-  if (tag === "pre") {
-    const inner = (el.textContent ?? "").replaceAll("\u200B", "").replace(/\n$/, "");
-    return inner ? `\`\`\`\n${inner}\n\`\`\`\n` : "";
-  }
-  if (tag === "a") {
-    const href = el.getAttribute("href")?.trim() ?? "";
-    const label = serializeChildren(el).trim();
-    if (!href) return label;
-    return label && label !== href ? `<${href}|${label}>` : `<${href}>`;
-  }
-  if (tag === "blockquote") {
-    const inner = serializeChildren(el).replace(/\n$/, "");
-    return `${inner
-      .split("\n")
-      .map((line) => `> ${line}`)
-      .join("\n")}\n`;
-  }
-  if (tag === "ul") {
-    const items = Array.from(el.children)
-      .filter((c) => c.tagName.toLowerCase() === "li")
-      .map((li) => `• ${serializeChildren(li).replace(/\n$/, "")}`);
-    return `${items.join("\n")}\n`;
-  }
-  if (tag === "ol") {
-    const items = Array.from(el.children)
-      .filter((c) => c.tagName.toLowerCase() === "li")
-      .map((li, idx) => `${idx + 1}. ${serializeChildren(li).replace(/\n$/, "")}`);
-    return `${items.join("\n")}\n`;
-  }
-  if (tag === "div" || tag === "p") {
-    const inner = serializeChildren(el);
-    if (inner === "\n") return "\n";
-    return inner.endsWith("\n") ? inner : `${inner}\n`;
-  }
 
-  return serializeChildren(el);
+    const bullet = BULLET.exec(line);
+    const ordered = ORDERED.exec(line);
+    const quote = QUOTE.exec(line);
+    const previous = blocks.at(-1);
+    if (bullet || ordered) {
+      const type = ordered ? "orderedList" : "bulletList";
+      const item: JSONContent = {
+        type: "listItem",
+        attrs: { listPrefix: (ordered ?? bullet)![1] },
+        content: [paragraph(ordered ? ordered[3] : bullet![2])],
+      };
+      if (previous?.type === type) previous.content!.push(item);
+      else
+        blocks.push({
+          type,
+          attrs: ordered ? { start: Number(ordered[2]) } : undefined,
+          content: [item],
+        });
+    } else if (quote) {
+      const content = paragraph(quote[2], { quotePrefix: quote[1] });
+      if (previous?.type === "blockquote") previous.content!.push(content);
+      else blocks.push({ type: "blockquote", content: [content] });
+    } else {
+      blocks.push(paragraph(line));
+    }
+  }
+  return { type: "doc", content: blocks };
 }
 
-/**
- * Serializes the WYSIWYG contenteditable DOM tree into clean Slack mrkdwn.
- */
-export function editorDomToSlackMrkdwn(root: HTMLElement): string {
-  const raw = serializeChildren(root);
-  return raw.replace(/\n+$/, "");
+export function slackDocToMrkdwn(node: JSONContent): string {
+  const content = node.content ?? [];
+  switch (node.type) {
+    case "paragraph":
+      return slackInlineFromNodes(content);
+    case "codeBlock":
+      return (
+        FENCE +
+        (node.attrs?.fenceBefore === false ? "" : "\n") +
+        content.map((child) => child.text ?? "").join("") +
+        (node.attrs?.fenceAfter === false ? "" : "\n") +
+        FENCE
+      );
+    case "blockquote":
+      return content
+        .map((child) =>
+          slackDocToMrkdwn(child)
+            .split("\n")
+            .map((line) => (child.attrs?.quotePrefix ?? "> ") + line)
+            .join("\n"),
+        )
+        .join("\n");
+    case "bulletList":
+    case "orderedList":
+      return content
+        .map((item, index) => {
+          const ordered = node.type === "orderedList";
+          const fallback = ordered ? `${(node.attrs?.start ?? 1) + index}. ` : "• ";
+          const prefix = item.attrs?.listPrefix;
+          const preserved = prefix && (ordered ? ORDERED : BULLET).test(prefix);
+          return (preserved ? prefix : fallback) + slackDocToMrkdwn(item);
+        })
+        .join("\n");
+    default:
+      return content.map(slackDocToMrkdwn).join("\n");
+  }
 }

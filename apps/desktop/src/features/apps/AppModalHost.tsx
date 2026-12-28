@@ -1,89 +1,62 @@
+import { useForm } from "@tanstack/react-form";
 import { Loader2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { z } from "zod";
 import { useKeyListener } from "@/hooks/useKeyListener";
 import { KEYS } from "@/lib/keyboard";
 import { tauriApi } from "@/services/tauri";
+import { normalizeCommandError } from "@/services/tauri/invoke";
 import { useAppStore } from "@/stores/useAppStore";
-import { AppViewBlockList } from "./AppViewBlockList";
+import type { AppViewSurface } from "@/types";
+import { AppViewBlockList, AppViewInput } from "./AppViewBlockList";
+import { serializeAppModalState } from "./appModalPayload";
 import { useAppModalStore } from "./appModalStore";
 
 /** Global Slack App Modal dialog host supporting interactive Block Kit forms & submission. */
 export function AppModalHost() {
   const workspaceId = useAppModalStore((s) => s.workspaceId);
   const modal = useAppModalStore((s) => s.modal);
-  const openModal = useAppModalStore((s) => s.openModal);
-  const closeModal = useAppModalStore((s) => s.closeModal);
-  const activeChannelId = useAppStore((s) => s.activeChannelId) ?? "";
-
-  const [formState, setFormState] = useState<{
-    values: Record<string, string>;
-    errors: Record<string, string>;
-    submitting: boolean;
-    submitError: string | null;
-  }>({ values: {}, errors: {}, submitting: false, submitError: null });
-
-  useEffect(() => {
-    if (!modal) return;
-    const initial: Record<string, string> = {};
-    for (const b of modal.blocks) {
-      if (b.blockType === "input" && b.inputElement?.initialValue) {
-        initial[b.blockId] = b.inputElement.initialValue;
-      }
-    }
-    setFormState({ values: initial, errors: {}, submitting: false, submitError: null });
-  }, [modal]);
-
-  useKeyListener(
-    { key: KEYS.ESCAPE, allowInInput: true, handler: closeModal },
-    { enabled: Boolean(modal) },
-  );
+  const revision = useAppModalStore((s) => s.revision);
 
   if (!modal || !workspaceId) return null;
+  return (
+    <AppModalForm key={revision} workspaceId={workspaceId} modal={modal} revision={revision} />
+  );
+}
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const errors: Record<string, string> = {};
-    const payload: Record<string, Record<string, unknown>> = {};
+function AppModalForm({
+  workspaceId,
+  modal,
+  revision,
+}: {
+  workspaceId: string;
+  modal: AppViewSurface;
+  revision: number;
+}) {
+  const activeChannelId = useAppStore((s) => s.activeChannelId) ?? "";
+  const closeModal = useAppModalStore((s) => s.closeModal);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-    for (const b of modal.blocks) {
-      if (b.blockType !== "input" || !b.inputElement) continue;
-      const el = b.inputElement;
-      const raw = (formState.values[b.blockId] ?? "").trim();
-      if (!b.optional && !raw) {
-        errors[b.blockId] = `${b.label || "This field"} is required.`;
-        continue;
+  useKeyListener({ key: KEYS.ESCAPE, allowInInput: true, handler: closeModal });
+
+  const form = useForm({
+    defaultValues: { inputs: modal.blocks.map((block) => block.inputElement?.initialValue ?? "") },
+    onSubmit: async ({ value }) => {
+      setSubmitError(null);
+      try {
+        const payload = serializeAppModalState(modal.blocks, value.inputs);
+        const nextView = await tauriApi.submitAppModal(workspaceId, modal.viewId, payload);
+        const current = useAppModalStore.getState();
+        if (current.revision !== revision) return;
+        if (nextView) current.openModal(workspaceId, nextView);
+        else current.closeModal();
+      } catch (err) {
+        if (useAppModalStore.getState().revision === revision) {
+          setSubmitError(normalizeCommandError(err).message);
+        }
       }
-      if (el.elementType === "static_select") {
-        payload[b.blockId] = {
-          [el.actionId]: { type: "static_select", selected_option: raw ? { value: raw } : null },
-        };
-      } else if (el.elementType === "datepicker") {
-        payload[b.blockId] = { [el.actionId]: { type: "datepicker", selected_date: raw || null } };
-      } else if (el.elementType === "timepicker") {
-        payload[b.blockId] = { [el.actionId]: { type: "timepicker", selected_time: raw || null } };
-      } else {
-        payload[b.blockId] = { [el.actionId]: { type: "plain_text_input", value: raw } };
-      }
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFormState((p) => ({ ...p, errors }));
-      return;
-    }
-
-    setFormState((p) => ({ ...p, errors: {}, submitting: true, submitError: null }));
-    try {
-      const nextView = await tauriApi.submitAppModal(workspaceId, modal.viewId, payload);
-      if (nextView) openModal(workspaceId, nextView);
-      else closeModal();
-    } catch (err) {
-      setFormState((p) => ({
-        ...p,
-        submitting: false,
-        submitError: err instanceof Error ? err.message : "Failed to submit modal.",
-      }));
-    }
-  };
+    },
+  });
 
   return (
     <div
@@ -111,26 +84,45 @@ export function AppModalHost() {
           </button>
         </header>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex min-h-0 flex-1 flex-col">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!form.state.isSubmitting) void form.handleSubmit();
+          }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
           <div className="flex-1 overflow-y-auto p-5">
             <AppViewBlockList
               workspaceId={workspaceId}
               channelId={activeChannelId}
               viewId={modal.viewId}
               blocks={modal.blocks}
-              inputValues={formState.values}
-              inputErrors={formState.errors}
-              onInputChange={(blockId, value) =>
-                setFormState((p) => ({
-                  ...p,
-                  values: { ...p.values, [blockId]: value },
-                  errors: { ...p.errors, [blockId]: "" },
-                }))
-              }
+              renderInput={(block, index) => (
+                <form.Field
+                  name={`inputs[${index}]`}
+                  validators={{
+                    onSubmit: block.optional
+                      ? undefined
+                      : z
+                          .string()
+                          .trim()
+                          .min(1, `${block.label || "This field"} is required.`),
+                  }}
+                >
+                  {(field) => (
+                    <AppViewInput
+                      block={block}
+                      value={field.state.value}
+                      error={field.state.meta.errors[0]?.message}
+                      onChange={field.handleChange}
+                    />
+                  )}
+                </form.Field>
+              )}
             />
-            {formState.submitError && (
+            {submitError && (
               <p className="mt-3 rounded-md border border-[var(--sl-danger-border)] bg-[var(--sl-danger-bg)] px-3 py-2 text-xs text-[var(--sl-danger-text)]">
-                {formState.submitError}
+                {submitError}
               </p>
             )}
           </div>
@@ -144,15 +136,19 @@ export function AppModalHost() {
               {modal.closeLabel || "Cancel"}
             </button>
             {modal.submitLabel && (
-              <button
-                type="submit"
-                data-app-modal-submit="true"
-                disabled={formState.submitting}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--sl-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-50"
-              >
-                {formState.submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {modal.submitLabel}
-              </button>
+              <form.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <button
+                    type="submit"
+                    data-app-modal-submit="true"
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--sl-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sl-accent-fg)] hover:bg-[var(--sl-accent-hover)] disabled:opacity-50"
+                  >
+                    {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {modal.submitLabel}
+                  </button>
+                )}
+              </form.Subscribe>
             )}
           </footer>
         </form>

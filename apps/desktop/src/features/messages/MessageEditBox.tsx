@@ -1,45 +1,76 @@
-import { useRef, useState } from "react";
-import { useKeyBindings } from "@/hooks/useKeyListener";
-import { KEYS } from "@/lib/keyboard";
+import { useState } from "react";
+import { useAppStore } from "@/stores/useAppStore";
+import { ComposerSuggestPopover } from "./ComposerSuggestPopover";
+import { SlackMessageEditor } from "./SlackMessageEditor";
+import { useComposerKeyBindings } from "./useComposerKeyBindings";
+import { useComposerSuggestions } from "./useComposerSuggestions";
+import { useSlackMessageEditor } from "./useSlackMessageEditor";
 
 interface MessageEditBoxProps {
+  workspaceId: string;
   initialText: string;
   onSave: (text: string) => Promise<boolean>;
   onCancel: () => void;
 }
 
-export function MessageEditBox({ initialText, onSave, onCancel }: MessageEditBoxProps) {
+export function MessageEditBox({
+  workspaceId,
+  initialText,
+  onSave,
+  onCancel,
+}: MessageEditBoxProps) {
   const [draft, setDraft] = useState(initialText);
   const [saving, setSaving] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const enterBehavior = useAppStore((s) => s.composerEnterBehavior);
+  const customEmojis = useAppStore((s) => s.customEmojisByWorkspace[workspaceId] ?? null);
+  const editor = useSlackMessageEditor({
+    initialDraft: initialText,
+    placeholder: "Edit message",
+    customEmojis,
+    onChange: setDraft,
+    autofocus: true,
+  });
+  const suggest = useComposerSuggestions(
+    workspaceId,
+    editor.caretMatch?.kind === "slash" ? null : editor.caretMatch,
+  );
 
   const commit = async () => {
     if (!draft.trim() || saving) return;
     setSaving(true);
-    const ok = await onSave(draft);
-    setSaving(false);
-    if (ok) onCancel();
+    try {
+      if (await onSave(draft)) onCancel();
+    } finally {
+      setSaving(false);
+    }
   };
 
-  useKeyBindings(
-    [
-      { key: KEYS.ESCAPE, allowInInput: true, handler: onCancel },
-      { key: KEYS.ENTER, allowInInput: true, handler: () => void commit() },
-    ],
-    { targetRef: textareaRef },
-  );
+  useComposerKeyBindings({
+    editor,
+    enterBehavior,
+    onCancel,
+    onFormat: editor.handleFormat,
+    onSubmit: () => void commit(),
+    hasSuggest: Boolean(suggest.trigger && suggest.items.length),
+    onMoveSuggestUp: suggest.moveUp,
+    onMoveSuggestDown: suggest.moveDown,
+    onSelectSuggest: () => editor.handleSelectSuggestion(suggest.items[suggest.activeIndex]),
+    onDismissSuggest: suggest.dismiss,
+  });
 
   return (
-    <div className="mt-1 rounded-lg border border-[var(--sl-composer-focus-border)] bg-[var(--sl-composer-bg)] p-2.5">
-      <textarea
-        ref={textareaRef}
-        rows={2}
-        autoFocus
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        className="w-full resize-none bg-transparent text-[13px] text-[var(--sl-text-primary)] focus:outline-none"
-      />
-      <div className="mt-1.5 flex items-center justify-end gap-2">
+    <div className="relative mt-1 rounded-lg border border-[var(--sl-composer-focus-border)] bg-[var(--sl-composer-bg)]">
+      {suggest.trigger && (
+        <ComposerSuggestPopover
+          trigger={suggest.trigger}
+          items={suggest.items}
+          activeIndex={suggest.activeIndex}
+          onSelect={editor.handleSelectSuggestion}
+          onHover={suggest.setActiveIndex}
+        />
+      )}
+      <SlackMessageEditor editor={editor} size="edit" toolbar />
+      <div className="flex items-center justify-end gap-2 p-2">
         <button
           type="button"
           onClick={onCancel}
