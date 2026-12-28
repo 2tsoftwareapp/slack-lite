@@ -52,9 +52,32 @@ pub(super) fn process_memory_bytes(pid: Pid, fallback_rss: u64) -> u64 {
             return fp;
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    // PSS splits shared pages between processes, so summing the tree does not double-count them.
+    #[cfg(target_os = "linux")]
+    if let Some(pss) = linux_pss_bytes(pid.as_u32()) {
+        return pss;
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     let _ = pid;
     fallback_rss
+}
+
+#[cfg(target_os = "linux")]
+fn linux_pss_bytes(pid: u32) -> Option<u64> {
+    let rollup = std::fs::read_to_string(format!("/proc/{pid}/smaps_rollup")).ok()?;
+    let line = rollup.lines().find_map(|line| line.strip_prefix("Pss:"))?;
+    let kib: u64 = line.trim().strip_suffix("kB")?.trim().parse().ok()?;
+    Some(kib * 1024)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod linux_tests {
+    use super::*;
+
+    #[test]
+    fn reads_linux_pss_for_current_process() {
+        assert!(linux_pss_bytes(std::process::id()).is_some_and(|b| b > 0));
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]

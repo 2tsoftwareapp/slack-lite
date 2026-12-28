@@ -61,6 +61,10 @@ impl MetricsCollector {
 
         let mut children_map: HashMap<Pid, Vec<Pid>> = HashMap::new();
         for (&pid, proc_) in self.system.processes() {
+            // Linux lists every thread as a child entry reporting its process's memory.
+            if proc_.thread_kind().is_some() {
+                continue;
+            }
             if let Some(parent) = proc_.parent() {
                 children_map.entry(parent).or_default().push(pid);
             }

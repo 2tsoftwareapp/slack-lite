@@ -25,7 +25,7 @@ export function RuntimeFootprintCard() {
       {metrics ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <MetricBox
-            label="Process RSS"
+            label="Process memory"
             value={`${metrics.rssMb.toFixed(1)} MB`}
             sub={`Target < ${metrics.targetMb} MB`}
             tone={underBudget ? "ok" : "warn"}
