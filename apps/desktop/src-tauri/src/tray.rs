@@ -64,7 +64,7 @@ pub fn format_tray_tooltip(unread_count: u32, has_unreads: bool, dnd_active: boo
     }
 }
 
-fn show_main_window(app: &AppHandle) {
+pub(crate) fn show_main_window<R: tauri::Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();

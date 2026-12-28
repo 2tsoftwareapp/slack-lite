@@ -14,6 +14,8 @@ pub mod notifications;
 pub mod providers;
 pub mod realtime;
 pub mod session;
+#[cfg(not(debug_assertions))]
+mod single_instance;
 pub mod slack;
 pub mod state;
 pub mod sync;
@@ -33,7 +35,13 @@ pub fn run() {
         .unwrap_or_else(|_| EnvFilter::new("slacklite_lib=info,warn"));
     let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Must be the first plugin. Dev builds skip it so they can run beside the installed app,
+    // which shares the same identifier.
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(crate::single_instance::plugin());
+
+    builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             #[cfg(all(target_os = "linux", debug_assertions))]

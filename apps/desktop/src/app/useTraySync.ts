@@ -17,6 +17,26 @@ function pushTrayAndDockState(
   void tauriApi.updateTrayState(unreadCount, hasUnreads, dndActive, showDockBadge).catch(() => {});
 }
 
+function consumePendingDeepLink(): void {
+  void tauriApi
+    .takePendingDeepLink()
+    .then((target) => {
+      if (!target) return;
+      const s = useAppStore.getState();
+      void navigateToDeepLink(target, {
+        activeWorkspaceId: s.activeWorkspaceId,
+        setActivePanel: s.setActivePanel,
+        setRailView: s.setRailView,
+        setHomeSubView: s.setHomeSubView,
+        setSearchOpen: s.setSearchOpen,
+        selectWorkspace: s.selectWorkspace,
+        selectChannel: s.selectChannel,
+        openSearchHit: s.openSearchHit,
+      });
+    })
+    .catch(() => {});
+}
+
 /** Keeps the native System Tray / Menu Bar and OS Dock / Taskbar unread badge in sync. */
 export function useTraySync(): void {
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
@@ -28,23 +48,7 @@ export function useTraySync(): void {
     void tauriApi.setMinimizeToTray(prefs.minimizeToTray).catch(() => {});
 
     // Consume any cold-start slack:// deep link passed via OS protocol launch.
-    void tauriApi
-      .takePendingDeepLink()
-      .then((target) => {
-        if (!target) return;
-        const s = useAppStore.getState();
-        void navigateToDeepLink(target, {
-          activeWorkspaceId: s.activeWorkspaceId,
-          setActivePanel: s.setActivePanel,
-          setRailView: s.setRailView,
-          setHomeSubView: s.setHomeSubView,
-          setSearchOpen: s.setSearchOpen,
-          selectWorkspace: s.selectWorkspace,
-          selectChannel: s.selectChannel,
-          openSearchHit: s.openSearchHit,
-        });
-      })
-      .catch(() => {});
+    consumePendingDeepLink();
 
     let active = true;
     let unlisten: (() => void) | null = null;
@@ -54,7 +58,9 @@ export function useTraySync(): void {
         const s = useAppStore.getState();
         const wsId = s.activeWorkspaceId;
         const showBadge = loadTrayPrefs().showDockBadge;
-        if (action === "open_status") {
+        if (action === "deep_link") {
+          consumePendingDeepLink();
+        } else if (action === "open_status") {
           s.setActivePanel("messages");
           window.dispatchEvent(new CustomEvent("slacklite:open-status-modal"));
         } else if (action === "dnd_1h" && wsId) {

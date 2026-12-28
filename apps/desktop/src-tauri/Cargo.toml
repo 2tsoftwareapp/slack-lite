@@ -45,6 +45,7 @@ dirs = "6"
 chrono = { version = "0.4", features = ["serde"] }
 sysinfo = "0.33"
 unicode-normalization = "0.1"
+tauri-plugin-single-instance = "2"
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 dbus-secret-service = "4"
