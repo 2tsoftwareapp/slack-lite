@@ -83,7 +83,7 @@ jobs:
           releaseBody: "Native desktop installers for macOS (.dmg), Windows (.msi / .exe), and Linux (.deb / .AppImage / .rpm)."
           releaseDraft: true
           prerelease: false
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && '--config {\"bundle\":{\"createUpdaterArtifacts\":true}}' || '' }}
 
       - name: Upload platform bundle artifact
         uses: actions/upload-artifact@v4
