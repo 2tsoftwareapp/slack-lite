@@ -4,6 +4,8 @@ pub mod commands;
 pub mod database;
 pub mod deep_link;
 pub mod error;
+#[cfg(all(target_os = "linux", debug_assertions))]
+mod linux_dock;
 pub mod metrics;
 pub mod models;
 pub mod models_extras;
@@ -34,6 +36,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            #[cfg(all(target_os = "linux", debug_assertions))]
+            if let Err(err) = crate::linux_dock::register_dev_desktop_entry() {
+                tracing::warn!("Dock icon registration failed: {err}");
+            }
             let app_data_dir = app.path().app_data_dir()?;
             let db_path = app_data_dir.join("slacklite.db");
             let db = tauri::async_runtime::block_on(LocalDatabase::connect(&db_path))
